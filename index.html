@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>À deux</title>
+<meta name="description" content="Le budget partagé d’un couple : qui paie quoi, combien garder sur chaque paie, dettes, objectifs et calendrier.">
+<meta name="theme-color" content="#F5F6F8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0A0F1C" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="À deux">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/app-be2fdf82.css">
+<script type="module" src="assets/app-5IGSZ7XG.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="13" cy="17" r="10" fill="var(--a)"/><circle cx="21" cy="17" r="10" fill="var(--b)" fill-opacity=".85"/></svg>
+      <div style="display:grid;gap:0">
+        <h1>À deux</h1>
+        <span class="sub muted small"><i class="live" id="live"></i><span id="sync">Connexion…</span></span>
+      </div>
+    </div>
+    <a class="mechip" href="#moi" id="meChip"></a>
+  </header>
+
+  <div class="view" id="v-setup" hidden>
+    <section class="card" id="setWelcome" hidden>
+      <div class="card-h"><h2>Bienvenue dans À deux</h2></div>
+      <p class="lead">Votre budget à deux : qui paie quoi, combien garder sur chaque paie, vos dettes, vos objectifs et vos dates.</p>
+      <div class="choice">
+        <button class="primary big" id="startLocal" type="button">Commencer sur ce téléphone</button>
+        <span class="muted small">Vos chiffres restent sur ce téléphone. Vous pourrez passer au partage à deux plus tard, sans rien perdre.</span>
+      </div>
+      <div class="choice">
+        <button class="ghost big" id="startShared" type="button">Partager à deux (deux téléphones)</button>
+        <span class="muted small">Chacun son téléphone, les mêmes chiffres en direct. Il faut un projet Firebase gratuit, créé une seule fois.</span>
+      </div>
+    </section>
+
+    <section class="card" id="setConfig" hidden>
+      <div class="card-h"><h2>Configuration du partage</h2><span class="muted small">Une seule fois</span></div>
+      <p class="lead">Collez le bloc <b>firebaseConfig</b> de votre projet Firebase. Vous avez reçu un lien d’invitation ? Collez-le ici.</p>
+      <form id="cfgForm" class="stack" autocomplete="off">
+        <textarea id="cfgText" rows="7" spellcheck="false" placeholder="const firebaseConfig = {&#10;  apiKey: &quot;…&quot;,&#10;  authDomain: &quot;…&quot;,&#10;  projectId: &quot;…&quot;,&#10;  appId: &quot;…&quot;&#10;};" aria-label="Configuration Firebase ou lien d’invitation"></textarea>
+        <p class="err" id="cfgErr" hidden></p>
+        <button class="primary" type="submit">Continuer</button>
+      </form>
+      <a class="muted small" href="https://github.com/lapabitibi-max/a-deux#3-partager-à-deux" target="_blank" rel="noopener">Comment créer le projet Firebase (10 minutes)</a>
+    </section>
+
+    <section class="card" id="setAccount" hidden>
+      <div class="card-h"><h2>Votre compte</h2></div>
+      <p class="lead" id="acIntro">Chaque personne a son compte. Utilisez le même sur tous vos appareils.</p>
+      <form id="acForm" class="stack" autocomplete="on">
+        <label class="field"><span class="lbl">Courriel</span><input id="acEmail" type="email" autocomplete="username" inputmode="email" required></label>
+        <label class="field"><span class="lbl">Mot de passe</span><input id="acPw" type="password" autocomplete="current-password" minlength="6" required></label>
+        <p class="err" id="acErr" hidden></p>
+        <div class="actions"><button class="primary" id="acLogin" type="submit">Me connecter</button><button class="ghost" id="acCreate" type="button">Créer mon compte</button><span class="sp"></span><button class="edit" id="acReset" type="button">Mot de passe oublié ?</button></div>
+      </form>
+    </section>
+
+    <section class="card" id="setFoyer" hidden>
+      <div class="card-h"><h2>Votre foyer</h2></div>
+      <p class="lead">Le foyer, c’est votre budget commun. Une personne le crée, puis invite l’autre avec un lien.</p>
+      <p class="err" id="foyerErr" hidden></p>
+      <div class="choice">
+        <button class="primary big" id="foyerCreate" type="button">Créer notre foyer</button>
+        <span class="muted small">Vous serez la personne 1. Vous recevrez ensuite un lien à envoyer à votre partenaire.</span>
+      </div>
+      <form id="foyerJoinForm" class="choice" autocomplete="off">
+        <span class="lbl">J’ai reçu un lien d’invitation</span>
+        <textarea id="foyerLink" rows="3" spellcheck="false" placeholder="Collez le lien ici" aria-label="Lien d’invitation"></textarea>
+        <button class="ghost" type="submit">Rejoindre ce foyer</button>
+      </form>
+      <button class="edit" id="foyerLogout" type="button">Changer de compte</button>
+    </section>
+
+    <section class="card" id="setLoading" hidden><span class="muted">Connexion…</span></section>
+    <button class="ghost" id="setBack" type="button" hidden>‹ Retour</button>
+  </div>
+
+  <nav class="tabs" id="tabs" aria-label="Sections">
+    <a href="#moi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Accueil</a>
+    <a href="#budget"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M16 13h2M3 10h18M7 6V4h10v2"/></svg>Budget</a>
+    <a href="#dettes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>Dettes</a>
+    <a href="#objectifs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>Objectifs</a>
+    <a href="#calendrier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Calendrier</a>
+    <a href="#organisation"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>À faire</a>
+  </nav>
+
+  <div class="view" id="v-moi" hidden>
+    <section class="card install" id="installCard" hidden>
+      <div class="card-h"><h2>Installer l’app</h2><button class="edit" id="installHide" type="button">Plus tard</button></div>
+      <p id="installTxt" style="margin:0"></p>
+      <button class="primary" id="installBtn" type="button" hidden>Installer À deux</button>
+    </section>
+    <section class="card">
+      <div class="card-h"><h2>Rappels</h2><span class="muted small">14 prochains jours</span></div>
+      <div id="reminders"></div>
+    </section>
+    <section class="card">
+      <div class="card-h"><h2>C’est qui ?</h2><span class="muted small">Retenu sur cet appareil</span></div>
+      <div class="seg" role="group" aria-label="Choisir mon profil" id="meSeg"><button type="button" data-me="0"></button><button type="button" data-me="1"></button></div>
+    </section>
+    <div class="view" id="meBody" hidden>
+      <section class="hero me-hero" aria-label="Ma prochaine paie">
+        <span class="hero-label" id="meHello"></span>
+        <span class="next" id="meNext"></span>
+        <div class="hero-big" id="meKeep"></div>
+        <div class="hero-legend" id="meLegend"></div>
+        <p class="hero-note" id="meNote"></p>
+      </section>
+      <section class="card">
+        <div class="card-h"><h2>Mes factures (budget)</h2><span class="muted num" id="meBillsTot"></span></div>
+        <div id="meBills"></div>
+      </section>
+      <section class="card">
+        <div class="card-h"><h2>Mes dettes</h2><a class="muted small" href="#dettes">Tout voir</a></div>
+        <div id="meDebts"></div>
+      </section>
+      <section class="card">
+        <div class="card-h"><h2>Mes tâches</h2><a class="muted small" href="#organisation">Tout voir</a></div>
+        <div id="meTodos"></div>
+      </section>
+      <section class="card">
+        <div class="card-h"><h2>Mon profil</h2></div>
+        <div class="field"><span class="lbl">Ma couleur</span><div class="swatches" id="meColors"></div></div>
+        <label class="field"><span class="lbl">Date d’une de mes paies</span><input type="date" id="mePayday"></label>
+        <span class="muted small">Sert à calculer ta prochaine paie et à placer tes paies dans le calendrier. Ton prénom et le montant de ta paie se changent dans Budget.</span>
+      </section>
+    </div>
+    <section class="card" id="dataCard">
+      <div class="card-h"><h2>Nos données</h2></div>
+      <p id="dataMode" style="margin:0"></p>
+      <div class="actions">
+        <button class="primary" id="inviteBtn" type="button" hidden>Inviter mon ou ma partenaire</button>
+        <button class="primary" id="toSharedBtn" type="button" hidden>Passer au partage à deux</button>
+      </div>
+      <div class="stack" id="inviteBox" hidden>
+        <span class="muted small">Envoie ce lien à ton ou ta partenaire. Il ou elle crée son compte et arrive dans le même budget. Le lien ne sert qu’une fois : le foyer est complet à deux.</span>
+        <input id="inviteLink" readonly aria-label="Lien d’invitation">
+        <div class="actions"><button class="ghost" id="inviteCopy" type="button">Copier le lien</button><button class="ghost" id="inviteShare" type="button" hidden>Partager…</button></div>
+      </div>
+      <div class="actions">
+        <button class="ghost" id="exportBtn" type="button">Exporter une sauvegarde</button>
+        <button class="ghost" id="importBtn" type="button">Importer une sauvegarde</button>
+        <input type="file" id="importFile" accept="application/json,.json" hidden>
+        <span class="sp"></span>
+        <button class="ghost danger" id="logoutBtn" type="button" hidden>Se déconnecter</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="view" id="v-budget">
+
+  <section class="hero" aria-label="Ce qu’il vous reste">
+    <span class="hero-label">Après toutes vos dépenses fixes, il vous reste</span>
+    <div class="hero-big" id="hLeft">0 $<small>/ mois</small></div>
+    <div class="hero-bar" aria-hidden="true"><i class="spent" id="barSpent" style="width:0"></i><i class="left" id="barLeft" style="width:0"></i></div>
+    <div class="hero-legend">
+      <span><b id="hIn">0 $</b> de revenus</span>
+      <span><i class="sw spent"></i><b id="hOut">0 $</b> de dépenses fixes</span>
+      <span><i class="sw left"></i><b id="hPct">0 %</b> de vos revenus reste libre</span>
+    </div>
+    <p class="hero-note" id="hNote"></p>
+  </section>
+
+  <section class="people" id="people"></section>
+
+  <div class="transfer" id="transfer"><span class="ic" aria-hidden="true">⇄</span><p id="transferTxt"></p></div>
+
+  <section class="card">
+    <div class="card-h"><h2>Comment on partage</h2></div>
+    <div class="seg" role="group" aria-label="Mode de partage" id="splitSeg">
+      <button type="button" data-mode="half">Moitié-moitié</button>
+      <button type="button" data-mode="income">Selon nos revenus</button>
+      <button type="button" data-mode="ratio">Personnalisé</button>
+    </div>
+    <div class="ratio" id="ratioWrap" hidden>
+      <input id="ratio" type="range" min="0" max="100" step="5" aria-label="Pourcentage">
+    </div>
+    <p class="muted small" id="splitTxt" style="margin:0"></p>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><h2>Nos dépenses fixes</h2><span class="muted num" id="fxTotal"></span></div>
+    <div class="fxlist" id="fxList"></div>
+    <button class="addbtn" id="addFx" type="button">+ Ajouter une dépense fixe</button>
+  </section>
+  <section class="card">
+    <div class="card-h"><h2>Combien ça coûte</h2>
+      <div class="seg" role="group" aria-label="Période" id="periodSeg">
+        <button type="button" data-per="semaine">Semaine</button><button type="button" data-per="2sem">2 semaines</button><button type="button" data-per="3sem">3 semaines</button><button type="button" data-per="mois">Mois</button>
+      </div></div>
+    <div class="wf" id="weekly"></div>
+  </section>
+  <section class="card">
+    <div class="card-h"><h2>Où va l’argent</h2><span class="muted small" id="spendSum"></span></div>
+    <div class="spend" id="spendList"></div>
+  </section>
+  </div>
+
+  <div class="view" id="v-dettes" hidden>
+    <section class="hero" aria-label="Résumé des dettes">
+      <span class="hero-label">Total de vos dettes</span>
+      <div class="hero-big" id="dTotal">0 $</div>
+      <div class="hero-legend" id="dLegend"></div>
+    </section>
+    <section class="card" id="dFlowCard">
+      <div class="card-h"><h2>Budget d’abord, dettes ensuite</h2><span class="muted small">Par mois</span></div>
+      <p id="dHelp" style="margin:0"></p>
+      <div class="people" id="dFlow"></div>
+      <p class="muted small" style="margin:0"><i class="sw b"></i>budget &nbsp; <i class="sw d"></i>dettes &nbsp; <i class="sw h"></i>aide donnée &nbsp; couleur de la personne : ce qui lui reste</p>
+    </section>
+    <section class="card">
+      <div class="card-h"><h2>Nos dettes</h2></div>
+      <div class="goals" id="debtList"></div>
+      <button class="addbtn" id="addDebt" type="button">+ Ajouter une dette</button>
+    </section>
+  </div>
+
+  <div class="view" id="v-objectifs" hidden>
+    <section class="card">
+      <div class="card-h"><h2>Nos objectifs</h2><span class="muted small" id="goalsSum"></span></div>
+      <div class="goals" id="goalList"></div>
+      <button class="addbtn" id="addGoal" type="button">+ Ajouter un objectif</button>
+    </section>
+  </div>
+
+  <div class="view" id="v-calendrier" hidden>
+    <section class="card">
+      <div class="card-h"><h2 id="calTitle" style="text-transform:capitalize"></h2>
+        <div class="calnav"><button class="ghost" id="calPrev" type="button" aria-label="Mois précédent">‹</button><button class="ghost" id="calNext" type="button" aria-label="Mois suivant">›</button></div></div>
+      <div class="cal" id="cal"></div>
+    </section>
+    <section class="card" id="evCard">
+      <div class="card-h"><h2>Ajouter au calendrier</h2><span class="muted small">Touchez un jour pour choisir la date</span></div>
+      <form class="evform" id="evForm" autocomplete="off">
+        <input id="evTitle" required maxlength="60" placeholder="Quoi ? Ex. rendez-vous banque, anniversaire, vidange" aria-label="Quoi">
+        <input id="evDate" type="date" required aria-label="Date">
+        <div class="money"><input id="evAmt" inputmode="decimal" placeholder="Montant" aria-label="Montant (facultatif)"><span>$</span></div>
+        <select id="evWho" aria-label="Pour qui"><option value="">Les deux</option><option value="0"></option><option value="1"></option></select>
+        <input id="evNote" maxlength="140" placeholder="Rappel écrit (facultatif) : ex. apporter les papiers" aria-label="Rappel écrit">
+        <button class="primary" type="submit">Ajouter</button>
+      </form>
+    </section>
+    <section class="card">
+      <div class="card-h"><h2>Ce mois-ci</h2><span class="muted num" id="calTotal"></span></div>
+      <div id="agenda"></div>
+      <p class="muted small" id="calOther" style="margin:0"></p>
+    </section>
+  </div>
+
+  <div class="view" id="v-organisation" hidden>
+    <section class="card">
+      <div class="card-h"><h2>À faire à deux</h2><span class="muted" id="todoCount"></span></div>
+      <form class="todoform" id="todoForm" autocomplete="off">
+        <input id="tText" maxlength="80" required placeholder="Ex. Renouveler l’assurance, rendez-vous banque" aria-label="Tâche">
+        <select id="tWho" aria-label="Qui s’en occupe"><option value="">Les deux</option><option value="0"></option><option value="1"></option></select>
+        <input id="tDate" type="date" aria-label="Pour quand (facultatif)">
+        <button class="primary" type="submit">Ajouter</button>
+      </form>
+      <div id="todoList"></div>
+    </section>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
+</body>
+</html>

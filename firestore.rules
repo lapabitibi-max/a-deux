@@ -1,0 +1,28 @@
+rules_version = '2';
+// Règles Firestore d'À deux : à coller dans la console Firebase (Firestore Database → Règles).
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Chaque compte retient son foyer.
+    match /users/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+    match /foyers/{fid} {
+      function isMember() {
+        return request.auth != null && request.auth.uid in get(/databases/$(database)/documents/foyers/$(fid)).data.members;
+      }
+      // Créer un foyer : on en est le seul membre (Personne 1).
+      allow create: if request.auth != null && request.resource.data.members == [request.auth.uid];
+      allow get: if request.auth != null && request.auth.uid in resource.data.members;
+      // Un membre peut tout changer ; quelqu'un qui a le lien peut seulement s'ajouter, tant qu'il reste une place.
+      allow update: if request.auth != null && (
+        request.auth.uid in resource.data.members ||
+        (resource.data.members.size() < 2
+          && request.resource.data.members == resource.data.members.concat([request.auth.uid])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members'])));
+      // Réglages, dettes, objectifs, tâches, événements : les deux membres seulement.
+      match /{document=**} {
+        allow read, write: if isMember();
+      }
+    }
+  }
+}
