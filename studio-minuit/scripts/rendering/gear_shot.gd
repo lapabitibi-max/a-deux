@@ -10,6 +10,7 @@ static var _queue: Array = []
 var _busy := false
 var room: Room
 var cam: Camera3D
+var city: CityEnv
 
 
 static func request(slot: String, tier_id: String, target: Object) -> void:
@@ -50,6 +51,9 @@ func _ready() -> void:
 	add_child(sun)
 	room = Room.new()
 	add_child(room)
+	city = CityEnv.new()
+	city.visible = false
+	add_child(city)
 	cam = Camera3D.new()
 	cam.fov = 32
 	add_child(cam)
@@ -68,7 +72,23 @@ func _run() -> void:
 		var key := str(it[0]) + "|" + str(it[1])
 		if not _cache.has(key):
 			var st: Dictionary = Game.state.duplicate(true)
-			if str(it[0]) == "@home":
+			city.visible = str(it[0]) == "@city"
+			room.visible = true
+			if str(it[0]) == "@city":
+				# vignette illustrée de la ville : île, monument, ville et logement réels
+				var c := DB.city(str(it[1]))
+				st.properties.active = str(c.get("home", "small_room"))
+				st.city.current = str(it[1])
+				room.build(st)
+				city.build(str(it[1]), 3.0, 3.0)
+				city.set_phase("day")
+				# cadrage sur le monument (reconnaissable) au bout de son avenue
+				room.visible = false
+				var lm := Vector3(-(city.h0 + 4.2), 0, -(city.h0 + 4.2))
+				var p := lm + Vector3(0.8, 2.3, 0.8)
+				cam.position = p + Vector3(1.0, 0.72, 1.0).normalized() * 15.5
+				cam.look_at(p)
+			elif str(it[0]) == "@home":
 				# vue d'ensemble d'un logement (aperçu avant d'emménager)
 				st.properties.active = str(it[1])
 				room.build(st)

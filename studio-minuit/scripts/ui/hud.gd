@@ -36,6 +36,9 @@ var _coach_text: Label
 var _coach_btn: Button
 var _coach_arrow: TextureRect
 var coach_target := Callable()     # renvoie une position écran ou Vector2(-1,-1)
+var tiles := {}                     # tuiles latérales : missions, trophies, live, biz
+var _coach_skip: Button
+var _mis_head: Label
 var _toasts: VBoxContainer
 var _shown_coins := 0.0
 var _boost_l: Label
@@ -206,6 +209,7 @@ func _build_studio_controls() -> void:
 	studio_ui.add_child(left)
 	var mb := _side_tile("mission", Loc.t("hud_missions"))
 	mb.pressed.connect(func(): missions_pressed.emit())
+	tiles["missions"] = mb
 	_mission_badge = UI.badge("!")
 	_mission_badge.position = Vector2(80, -8)
 	_mission_badge.visible = false
@@ -213,12 +217,15 @@ func _build_studio_controls() -> void:
 	left.add_child(mb)
 	var tb := _side_tile("trophy", Loc.t("hud_trophies"))
 	tb.pressed.connect(func(): trophies_pressed.emit())
+	tiles["trophies"] = tb
 	left.add_child(tb)
 	var lb := _side_tile("live", Loc.t("hud_live"))
 	lb.pressed.connect(func(): live_pressed.emit())
+	tiles["live"] = lb
 	left.add_child(lb)
 	var bb := _side_tile("revenue", Loc.t("hud_biz"))
 	bb.pressed.connect(func(): biz_pressed.emit())
+	tiles["biz"] = bb
 	left.add_child(bb)
 	# caméra (petits boutons à droite)
 	var side := UI.vbox(10)
@@ -263,7 +270,9 @@ func _build_studio_controls() -> void:
 	mv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mv.alignment = BoxContainer.ALIGNMENT_CENTER
 	mv.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	mv.add_child(UI.label(Loc.t("hud_main_mission"), 18, Color("#7B4DFF"), "title_bold"))
+	_mis_head = UI.label(Loc.t("hud_main_mission"), 18, Color("#7B4DFF"), "title_bold")
+	_mis_head.clip_text = true
+	mv.add_child(_mis_head)
 	_mis_title = UI.label("", 22, UI.INK, "title_bold")
 	_mis_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_mis_title.max_lines_visible = 2
@@ -460,6 +469,9 @@ func refresh() -> void:
 	for mv in Game.mission_list():
 		if not mv.claimed and (main_m.is_empty() or (mv.done and not main_m.done)):
 			main_m = mv
+	var chn := Game.current_chapter()
+	if _mis_head and not chn.is_empty():
+		_mis_head.text = Loc.t("hud_chapter_line", {"n": int(chn.index) + 1, "c": str(chn.name)})
 	if not main_m.is_empty():
 		_mis_title.text = str(main_m.title)
 		_mis_bar.value = clampf(float(main_m.progress) / maxf(1.0, float(main_m.target)), 0.0, 1.0)
@@ -581,6 +593,13 @@ func _build_coach() -> void:
 	_coach_btn = UI.button(Loc.t("coach_claim"), "gold", "gift", UI.S, 72)
 	_coach_btn.pressed.connect(func(): claim_tutorial.emit(str(_coach_btn.get_meta("id", ""))))
 	v.add_child(_coach_btn)
+	_coach_skip = UI.button(Loc.t("coach_skip"), "dark", "", 16, 44)
+	_coach_skip.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_coach_skip.pressed.connect(func():
+		Game.state.profile.tutorial_done = true
+		Game.mark_dirty()
+		toast(Loc.t("coach_skipped"), "sparkle"))
+	v.add_child(_coach_skip)
 	h.add_child(v)
 	_coach.add_child(h)
 	add_child(_coach)
@@ -593,47 +612,69 @@ func _build_coach() -> void:
 	_coach_arrow.visible = false
 
 
+## Onglets où le coach peut apparaître pour chaque type d'action.
+const GOTO_TABS := {"create": ["studio"], "collect": ["studio"], "toby": ["studio"], "trophies": ["studio"],
+	"live": ["studio"], "biz": ["studio"], "arrange": ["studio"], "gear_buy": ["studio", "gear"],
+	"gear_upgrade": ["studio", "gear"], "channel": ["studio", "channel"], "reply": ["studio", "channel"],
+	"avatar": ["studio", "profile"], "world": ["studio", "world"]}
+
+
+func _hide_coach() -> void:
+	_coach.visible = false
+	_coach_arrow.visible = false
+
+
 func _update_coach() -> void:
 	var p: Dictionary = Game.state.profile
 	if p.get("tutorial_done", false) or not p.get("onboarding_done", false):
-		_coach.visible = false
-		_coach_arrow.visible = false
+		_hide_coach()
 		return
 	var cur := {}
 	for mv in Game.mission_list():
-		if mv.kind == "tutorial":
+		if mv.kind == "main" and (mv.done and not mv.claimed or str(mv.get("state", "")) == "current"):
 			cur = mv
 			break
-	if cur.is_empty():
+	# le tutoriel guidé couvre les chapitres 1 à 3 (tout le jeu de base)
+	if cur.is_empty() or (int(cur.get("chapter", 0)) >= 3 and not cur.done):
 		p.tutorial_done = true
 		Game.mark_dirty()
-		_coach.visible = false
-		_coach_arrow.visible = false
+		_hide_coach()
 		toast(Loc.t("coach_done"), "trophy")
 		return
-	# le coach n'apparaît que sur l'onglet concerné (jamais par-dessus une autre page)
-	var tabs_ok := {"tuto_upgrade": ["studio", "gear"], "tuto_channel": ["studio", "channel"]}.get(str(cur.id), ["studio"]) as Array
-	if not tab in tabs_ok:
-		_coach.visible = false
-		_coach_arrow.visible = false
-		return
+	var goto := str(cur.get("goto", "none"))
+	var need_lvl: bool = int(cur.get("level", 0)) > int(Game.state.res.level) and not cur.done
+	if need_lvl:
+		goto = "create"
+	var tabs_ok: Array = GOTO_TABS.get(goto, ["studio"])
+	var wrong_tab: bool = not tab in tabs_ok
 	_coach.visible = true
-	if cur.done:
+	_coach_skip.visible = not cur.done
+	if wrong_tab:
+		# mauvais onglet : on indique simplement où revenir, flèche sur l'onglet
+		var dest := str(tabs_ok[tabs_ok.size() - 1])
+		_coach_text.text = "%s\n%s" % [cur.title, Loc.t("coach_wrong_tab", {"t": Loc.t("tab_" + dest)})]
+		_coach_btn.visible = false
+		var tb := tab_button(dest)
+		_coach_arrow.visible = tb != null and tb.is_visible_in_tree()
+		if _coach_arrow.visible:
+			var r := tb.get_global_rect()
+			_coach_arrow.position = Vector2(r.get_center().x, r.position.y + 10) - Vector2(40, 92) + Vector2(0, sin(_t * 5.0) * 10.0)
+	elif cur.done:
 		_coach_text.text = Loc.t("coach_well_done", {"m": cur.title})
 		_coach_btn.visible = true
 		_coach_btn.set_meta("id", cur.id)
 		_coach_arrow.visible = false
 	else:
-		var key := "coach_" + str(cur.id)
-		if cur.id == "tuto_upgrade" and tab == "gear":
-			key = "coach_tuto_upgrade_gear"
-		if cur.id == "tuto_create" and Game.is_producing() and tab == "studio":
-			key = "coach_tuto_publish" if Game.production_stage() == "ready" else "coach_tuto_wait"
-		_coach_text.text = Loc.t(key)
+		var txt := "%s\n%s" % [cur.title, cur.get("hint", "")]
+		if need_lvl:
+			txt = "%s\n%s" % [cur.title, Loc.t("coach_need_level", {"n": int(cur.level)})]
+		if goto == "create" and Game.is_producing() and tab == "studio":
+			txt = "%s\n%s" % [cur.title, Loc.t("coach_tuto_publish" if Game.production_stage() == "ready" else "coach_tuto_wait")]
+		_coach_text.text = txt
 		_coach_btn.visible = false
 		var pos := Vector2(-1, -1)
 		if coach_target.is_valid():
-			pos = coach_target.call(str(cur.id))
+			pos = coach_target.call(goto)
 		_coach_arrow.visible = pos.x >= 0
 		if _coach_arrow.visible:
 			_coach_arrow.position = pos - Vector2(40, 92) + Vector2(0, sin(_t * 5.0) * 10.0)

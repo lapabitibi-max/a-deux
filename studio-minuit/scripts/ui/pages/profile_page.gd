@@ -11,6 +11,7 @@ var _vp: SubViewport
 var _av: Avatar
 var _box: VBoxContainer
 var _main: Node
+var edit_btn: Button
 
 
 func _ready() -> void:
@@ -84,6 +85,8 @@ func rebuild() -> void:
 		var b := UI.button(Loc.t(spec[0]), "primary", spec[1], UI.S, 100)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.pressed.connect(spec[2])
+		if spec[0] == "pf_edit_avatar":
+			edit_btn = b
 		g.add_child(b)
 	_box.add_child(g)
 	_box.add_child(UI.spacer(0, 10))
@@ -105,15 +108,20 @@ func _sheet(title_key: String, full := true) -> Widgets.Sheet:
 # ------------------------------------------------------------ avatar
 func _edit_avatar() -> void:
 	var sh := _sheet("pf_edit_avatar")
+	var edited := [false]
 	# l'aperçu 3D du profil reste visible au-dessus de l'éditeur
 	sh.set_fixed_top(0.4)
 	var ed := AvatarEditor.new(Game.state.profile.avatar)
 	ed.changed.connect(func(av: Dictionary):
 		Game.set_profile("avatar", av.duplicate(true))
+		edited[0] = true
 		_av.build(av)
 		_av.play("wave"))
 	sh.body.add_child(ed)
-	sh.closed.connect(func(): profile_edited.emit())
+	sh.closed.connect(func():
+		if edited[0]:
+			Game.bump("avatar_edits")
+		profile_edited.emit())
 
 
 # ------------------------------------------------------------ réponses

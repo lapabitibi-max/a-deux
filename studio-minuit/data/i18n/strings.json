@@ -607,6 +607,10 @@
   "en": "Tutorial complete! The studio is yours.",
   "fr": "Tutoriel terminé ! Le studio est à toi."
  },
+ "coach_need_level": {
+  "en": "First reach level {n}: publish videos to earn experience.",
+  "fr": "Atteins d'abord le niveau {n} : publie des vidéos pour gagner de l'expérience."
+ },
  "coach_replay": {
   "en": "The tutorial resumes from the current step.",
   "fr": "Le tutoriel reprend depuis l'étape en cours."
@@ -614,6 +618,14 @@
  "coach_reward": {
   "en": "Reward claimed!",
   "fr": "Récompense obtenue !"
+ },
+ "coach_skip": {
+  "en": "Skip tutorial",
+  "fr": "Passer le tutoriel"
+ },
+ "coach_skipped": {
+  "en": "Tutorial hidden. Replay it anytime: Profile → Replay tutorial.",
+  "fr": "Tutoriel masqué. Revois-le quand tu veux : Profil → Revoir le tutoriel."
  },
  "coach_tuto_channel": {
   "en": "Tap the “Channel” tab in the bottom bar to see your views and fans.",
@@ -654,6 +666,10 @@
  "coach_well_done": {
   "en": "Well done! “{m}” complete.",
   "fr": "Bravo ! « {m} » est réussi."
+ },
+ "coach_wrong_tab": {
+  "en": "For this step, go back to the “{t}” tab (arrow).",
+  "fr": "Pour cette étape, reviens à l'onglet « {t} » (flèche)."
  },
  "confirm_no": {
   "en": "Cancel",
@@ -750,6 +766,10 @@
  "hud_biz": {
   "en": "Career",
   "fr": "Carrière"
+ },
+ "hud_chapter_line": {
+  "en": "Chapter {n} · {c}",
+  "fr": "Chapitre {n} · {c}"
  },
  "hud_create": {
   "en": "Create a video",
@@ -943,6 +963,18 @@
   "en": "Oops!",
   "fr": "Oups !"
  },
+ "ms_chapter_done": {
+  "en": "Chapter complete: {c}",
+  "fr": "Chapitre terminé : {c}"
+ },
+ "ms_chapter_n": {
+  "en": "Chapter {n}",
+  "fr": "Chapitre {n}"
+ },
+ "ms_chapter_reward": {
+  "en": "Chapter reward: {c} coins · {x} XP",
+  "fr": "Récompense du chapitre : {c} pièces · {x} XP"
+ },
  "ms_claim": {
   "en": "Claim",
   "fr": "Récupérer"
@@ -955,6 +987,10 @@
   "en": "Done! Claim",
   "fr": "Terminée ! Réclamer"
  },
+ "ms_go": {
+  "en": "Go",
+  "fr": "Y aller"
+ },
  "ms_kind_career": {
   "en": "Career",
   "fr": "Carrière"
@@ -963,13 +999,37 @@
   "en": "Daily missions",
   "fr": "Missions du jour"
  },
+ "ms_kind_main": {
+  "en": "Main mission",
+  "fr": "Mission principale"
+ },
  "ms_kind_tutorial": {
   "en": "First steps",
   "fr": "Premiers pas"
  },
+ "ms_none": {
+  "en": "No missions here right now.",
+  "fr": "Aucune mission ici pour le moment."
+ },
+ "ms_now": {
+  "en": "NOW",
+  "fr": "EN COURS"
+ },
  "ms_reward": {
   "en": "Reward: {c} coins · {x} XP",
   "fr": "Récompense : {c} pièces · {x} XP"
+ },
+ "ms_tab_daily": {
+  "en": "Daily",
+  "fr": "Quotidiennes"
+ },
+ "ms_tab_main": {
+  "en": "Main",
+  "fr": "Principales"
+ },
+ "ms_tab_side": {
+  "en": "Side",
+  "fr": "Secondaires"
  },
  "ms_title": {
   "en": "Missions",
@@ -1867,13 +1927,41 @@
   "en": "Toby on the thumbnail",
   "fr": "Avec Toby sur la miniature"
  },
+ "wd_all_done": {
+  "en": "You conquered all 13 cities!",
+  "fr": "Tu as conquis les 13 villes !"
+ },
+ "wd_all_done_sub": {
+  "en": "Tap a city on the path to view its home and move back for free.",
+  "fr": "Touche une ville du parcours pour revoir son logement et y retourner gratuitement."
+ },
  "wd_bonus": {
   "en": "Views bonus",
   "fr": "Bonus de vues"
  },
+ "wd_bonus_quality": {
+  "en": "quality",
+  "fr": "qualité"
+ },
+ "wd_bonus_revenue": {
+  "en": "revenue",
+  "fr": "revenus"
+ },
+ "wd_bonus_views": {
+  "en": "views",
+  "fr": "vues"
+ },
  "wd_buy": {
   "en": "Buy · {c}",
   "fr": "Acheter · {c}"
+ },
+ "wd_compare_cur": {
+  "en": "Current home",
+  "fr": "Logement actuel"
+ },
+ "wd_compare_new": {
+  "en": "New home",
+  "fr": "Nouveau logement"
  },
  "wd_go": {
   "en": "Travel · {c}",
@@ -1895,6 +1983,22 @@
   "en": "A bigger home enlarges your studio, unlocks decor and boosts offline earnings.",
   "fr": "Un logement plus grand agrandit ton studio, débloque des décors et augmente tes gains hors ligne."
  },
+ "wd_lg_here": {
+  "en": "You are here",
+  "fr": "Tu es ici"
+ },
+ "wd_lg_locked": {
+  "en": "Locked",
+  "fr": "Verrouillée"
+ },
+ "wd_lg_next": {
+  "en": "Next",
+  "fr": "Prochaine"
+ },
+ "wd_lg_visited": {
+  "en": "Visited",
+  "fr": "Visitée"
+ },
  "wd_move": {
   "en": "Move in",
   "fr": "Emménager"
@@ -1907,9 +2011,65 @@
   "en": "Move in · {c}",
   "fr": "Emménager · {c}"
  },
+ "wd_need_level": {
+  "en": "Required level: {n} (now: {c})",
+  "fr": "Niveau requis : {n} (actuel : {c})"
+ },
+ "wd_need_money": {
+  "en": "Price: {p} (you have: {c})",
+  "fr": "Prix : {p} (tu as : {c})"
+ },
+ "wd_need_prev": {
+  "en": "Have lived in {c}",
+  "fr": "Avoir vécu à {c}"
+ },
+ "wd_next_bonus": {
+  "en": "Bonus: {list}",
+  "fr": "Bonus : {list}"
+ },
+ "wd_next_title": {
+  "en": "NEXT DESTINATION",
+  "fr": "PROCHAINE DESTINATION"
+ },
+ "wd_path_prog": {
+  "en": "{a} / {b} cities",
+  "fr": "{a} / {b} villes"
+ },
+ "wd_path_title": {
+  "en": "CITY JOURNEY",
+  "fr": "PARCOURS DES VILLES"
+ },
  "wd_perks": {
   "en": "Quality {q} · Views {v} · Offline +{o}h · Revenue {r}",
   "fr": "Qualité {q} · Vues {v} · Hors ligne +{o} h · Revenus {r}"
+ },
+ "wd_preview": {
+  "en": "3D preview",
+  "fr": "Aperçu 3D"
+ },
+ "wd_ready": {
+  "en": "Ready!",
+  "fr": "Prêt !"
+ },
+ "wd_st_available": {
+  "en": "Available!",
+  "fr": "Disponible !"
+ },
+ "wd_st_current": {
+  "en": "You are here",
+  "fr": "Tu es ici"
+ },
+ "wd_st_locked": {
+  "en": "Locked",
+  "fr": "Verrouillée"
+ },
+ "wd_st_next": {
+  "en": "Next stop",
+  "fr": "Prochaine étape"
+ },
+ "wd_st_visited": {
+  "en": "Visited",
+  "fr": "Visitée"
  },
  "wd_tab_homes": {
   "en": "Homes",
@@ -1922,6 +2082,10 @@
  "wd_trends": {
   "en": "Local trends",
   "fr": "Tendances locales"
+ },
+ "wd_viewer_hint": {
+  "en": "Drag to move, pinch to zoom, arrows to rotate.",
+  "fr": "Glisse pour te déplacer, pince pour zoomer, flèches pour tourner."
  },
  "wd_you_are_here": {
   "en": "You are here",

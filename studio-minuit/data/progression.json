@@ -1,109 +1,1490 @@
 {
-  "_doc": "Progression : coefficients de simulation, chapitres de carrière, missions, trophées. Tout est configurable ici, sans toucher au code.",
-  "economy": {
-    "start_coins": 150,
-    "base_audience": 90,
-    "audience_per_level": 0.22,
-    "new_channel_boost": [2.6, 2.0, 1.6],
-    "subs_reach": 0.55,
-    "subs_conversion": 0.045,
-    "like_rate": 0.065,
-    "comment_rate": 0.012,
-    "viral_base_chance": 0.025,
-    "viral_quality_chance": 0.06,
-    "viral_mult_min": 4.0,
-    "viral_mult_max": 14.0,
-    "variation_min": 0.78,
-    "variation_max": 1.3,
-    "tau_fast_s": 360,
-    "tau_slow_s": 28800,
-    "share_instant": 0.12,
-    "share_fast": 0.68,
-    "share_slow": 0.20,
-    "tail_per_day": 0.015,
-    "tail_max_days": 60,
-    "fatigue_minutes": 12,
-    "fatigue_min": 0.55,
-    "base_film_s": 8,
-    "base_edit_s": 10,
-    "offline_base_h": 2,
-    "offline_max_h": 24,
-    "xp_base": 60,
-    "xp_exp": 1.55,
-    "xp_per_video": 22,
-    "xp_per_quality": 36,
-    "max_level": 100,
-    "trend_epoch_s": 21600,
-    "trend_hot_min": 0.4,
-    "trend_hot_max": 1.2,
-    "trend_cold": -0.2,
-    "relevance_creator_type": 0.15,
-    "toby_boost": 0.08,
-    "toby_boost_minutes": 15,
-    "history_interval_s": 300,
-    "history_max": 600
+ "_doc": "Progression : coefficients de simulation, chapitres de carrière, missions, trophées. Tout est configurable ici, sans toucher au code.",
+ "economy": {
+  "start_coins": 150,
+  "base_audience": 90,
+  "audience_per_level": 0.22,
+  "new_channel_boost": [
+   2.6,
+   2.0,
+   1.6
+  ],
+  "subs_reach": 0.55,
+  "subs_conversion": 0.045,
+  "like_rate": 0.065,
+  "comment_rate": 0.012,
+  "viral_base_chance": 0.025,
+  "viral_quality_chance": 0.06,
+  "viral_mult_min": 4.0,
+  "viral_mult_max": 14.0,
+  "variation_min": 0.78,
+  "variation_max": 1.3,
+  "tau_fast_s": 360,
+  "tau_slow_s": 28800,
+  "share_instant": 0.12,
+  "share_fast": 0.68,
+  "share_slow": 0.2,
+  "tail_per_day": 0.015,
+  "tail_max_days": 60,
+  "fatigue_minutes": 12,
+  "fatigue_min": 0.55,
+  "base_film_s": 8,
+  "base_edit_s": 10,
+  "offline_base_h": 2,
+  "offline_max_h": 24,
+  "xp_base": 60,
+  "xp_exp": 1.55,
+  "xp_per_video": 22,
+  "xp_per_quality": 36,
+  "max_level": 100,
+  "trend_epoch_s": 21600,
+  "trend_hot_min": 0.4,
+  "trend_hot_max": 1.2,
+  "trend_cold": -0.2,
+  "relevance_creator_type": 0.15,
+  "toby_boost": 0.08,
+  "toby_boost_minutes": 15,
+  "history_interval_s": 300,
+  "history_max": 600
+ },
+ "chapters": [
+  {
+   "from": 1,
+   "name": {
+    "fr": "Créateur débutant",
+    "en": "Beginner creator"
+   }
   },
-  "chapters": [
-    {"from": 1, "name": {"fr": "Créateur débutant", "en": "Beginner creator"}},
-    {"from": 11, "name": {"fr": "Créateur émergent", "en": "Rising creator"}},
-    {"from": 21, "name": {"fr": "Créateur prometteur", "en": "Promising creator"}},
-    {"from": 31, "name": {"fr": "Créateur populaire", "en": "Popular creator"}},
-    {"from": 41, "name": {"fr": "Créateur professionnel", "en": "Professional creator"}},
-    {"from": 51, "name": {"fr": "Influenceur international", "en": "International influencer"}},
-    {"from": 61, "name": {"fr": "Entrepreneur média", "en": "Media entrepreneur"}},
-    {"from": 71, "name": {"fr": "Célébrité", "en": "Celebrity"}},
-    {"from": 81, "name": {"fr": "Producteur", "en": "Producer"}},
-    {"from": 91, "name": {"fr": "Légende", "en": "Legend"}}
-  ],
-  "tutorial": [
-    {"id": "tuto_create", "counter": "videos_published", "target": 1, "reward": {"coins": 100, "xp": 20},
-     "title": {"fr": "Publier ta première vidéo", "en": "Publish your first video"}},
-    {"id": "tuto_collect", "counter": "collects", "target": 1, "reward": {"coins": 50, "xp": 10},
-     "title": {"fr": "Récolter tes premiers revenus", "en": "Collect your first earnings"}},
-    {"id": "tuto_upgrade", "counter": "gear_bought", "target": 1, "reward": {"coins": 120, "xp": 25},
-     "title": {"fr": "Améliorer ton matériel", "en": "Upgrade your gear"}},
-    {"id": "tuto_channel", "counter": "channel_opened", "target": 1, "reward": {"coins": 60, "xp": 10},
-     "title": {"fr": "Découvrir ta chaîne", "en": "Discover your channel"}},
-    {"id": "tuto_toby", "counter": "toby_pets", "target": 1, "reward": {"coins": 60, "xp": 10},
-     "title": {"fr": "Jouer avec Toby", "en": "Play with Toby"}},
-    {"id": "tuto_subs10", "counter": "subs", "target": 10, "reward": {"coins": 150, "xp": 30},
-     "title": {"fr": "Atteindre 10 abonnés", "en": "Reach 10 subscribers"}}
-  ],
-  "career": [
-    {"id": "car_fav_3", "counter": "videos_fav", "target": 3, "reward": {"coins": 250, "xp": 40}, "title": {"fr": "Publier 3 vidéos {fav}", "en": "Publish 3 {fav} videos"}},
-    {"id": "car_short_2", "counter": "shorts_published", "target": 2, "reward": {"coins": 200, "xp": 30}, "title": {"fr": "Publier 2 Shorts", "en": "Publish 2 Shorts"}},
-    {"id": "car_subs_100", "counter": "subs", "target": 100, "reward": {"coins": 400, "xp": 60}, "title": {"fr": "Atteindre 100 abonnés", "en": "Reach 100 subscribers"}},
-    {"id": "car_reply_5", "counter": "replies", "target": 5, "reward": {"coins": 200, "xp": 30}, "title": {"fr": "Répondre à 5 fans", "en": "Reply to 5 fans"}},
-    {"id": "car_trend_1", "counter": "trend_videos", "target": 1, "reward": {"coins": 250, "xp": 40}, "title": {"fr": "Surfer sur une tendance", "en": "Ride a trend"}},
-    {"id": "car_gear_4", "counter": "gear_bought", "target": 4, "reward": {"coins": 600, "xp": 80}, "title": {"fr": "Acheter 4 équipements", "en": "Buy 4 pieces of gear"}},
-    {"id": "car_views_10k", "counter": "views_total", "target": 10000, "reward": {"coins": 800, "xp": 100}, "title": {"fr": "Cumuler 10 000 vues", "en": "Reach 10,000 views"}},
-    {"id": "car_travel_1", "counter": "cities_visited", "target": 2, "reward": {"coins": 500, "xp": 80}, "title": {"fr": "Voyager dans une nouvelle ville", "en": "Travel to a new city"}},
-    {"id": "car_subs_1k", "counter": "subs", "target": 1000, "reward": {"coins": 2000, "xp": 200}, "title": {"fr": "Atteindre 1 000 abonnés", "en": "Reach 1,000 subscribers"}},
-    {"id": "car_videos_25", "counter": "videos_published", "target": 25, "reward": {"coins": 2500, "xp": 250}, "title": {"fr": "Publier 25 vidéos", "en": "Publish 25 videos"}},
-    {"id": "car_property_2", "counter": "properties", "target": 2, "reward": {"coins": 3000, "xp": 300}, "title": {"fr": "Emménager dans un nouveau logement", "en": "Move into a new home"}},
-    {"id": "car_subs_10k", "counter": "subs", "target": 10000, "reward": {"coins": 12000, "xp": 600}, "title": {"fr": "Atteindre 10 000 abonnés", "en": "Reach 10,000 subscribers"}},
-    {"id": "car_views_1m", "counter": "views_total", "target": 1000000, "reward": {"coins": 40000, "xp": 1200}, "title": {"fr": "Cumuler 1 million de vues", "en": "Reach 1 million views"}},
-    {"id": "car_subs_100k", "counter": "subs", "target": 100000, "reward": {"coins": 150000, "xp": 3000}, "title": {"fr": "Atteindre 100 000 abonnés", "en": "Reach 100,000 subscribers"}},
-    {"id": "car_subs_1m", "counter": "subs", "target": 1000000, "reward": {"coins": 1000000, "xp": 9000}, "title": {"fr": "Atteindre 1 million d'abonnés", "en": "Reach 1 million subscribers"}}
-  ],
-  "daily_pool": [
-    {"id": "d_publish_2", "counter": "videos_published", "target": 2, "reward_mult": 1.0, "title": {"fr": "Publier 2 vidéos", "en": "Publish 2 videos"}},
-    {"id": "d_collect_3", "counter": "collects", "target": 3, "reward_mult": 0.6, "title": {"fr": "Récolter 3 fois tes revenus", "en": "Collect earnings 3 times"}},
-    {"id": "d_toby_3", "counter": "toby_pets", "target": 3, "reward_mult": 0.6, "title": {"fr": "Jouer 3 fois avec Toby", "en": "Play with Toby 3 times"}},
-    {"id": "d_reply_3", "counter": "replies", "target": 3, "reward_mult": 0.8, "title": {"fr": "Répondre à 3 commentaires", "en": "Reply to 3 comments"}},
-    {"id": "d_short_1", "counter": "shorts_published", "target": 1, "reward_mult": 0.8, "title": {"fr": "Publier un Short", "en": "Publish a Short"}},
-    {"id": "d_trend_1", "counter": "trend_videos", "target": 1, "reward_mult": 1.0, "title": {"fr": "Publier sur une tendance", "en": "Publish on a trend"}},
-    {"id": "d_minigame_2", "counter": "minigame_perfect", "target": 2, "reward_mult": 0.8, "title": {"fr": "Réussir 2 mini-jeux parfaits", "en": "Ace 2 mini-games"}}
-  ],
-  "trophies": [
-    {"id": "tr_10", "subs": 10, "tier": "wood", "color": "#C98A5B", "name": {"fr": "Trophée Bois — 10 abonnés", "en": "Wood trophy — 10 subscribers"}, "reward": 100},
-    {"id": "tr_100", "subs": 100, "tier": "bronze", "color": "#D98A4E", "name": {"fr": "Trophée Bronze — 100 abonnés", "en": "Bronze trophy — 100 subscribers"}, "reward": 400},
-    {"id": "tr_1k", "subs": 1000, "tier": "silver", "color": "#D9DDE8", "name": {"fr": "Trophée Argent — 1 000 abonnés", "en": "Silver trophy — 1,000 subscribers"}, "reward": 2500},
-    {"id": "tr_10k", "subs": 10000, "tier": "gold", "color": "#FFD45C", "name": {"fr": "Trophée Or — 10 000 abonnés", "en": "Gold trophy — 10,000 subscribers"}, "reward": 15000},
-    {"id": "tr_100k", "subs": 100000, "tier": "diamond", "color": "#9FF3FF", "name": {"fr": "Trophée Diamant — 100 000 abonnés", "en": "Diamond trophy — 100,000 subscribers"}, "reward": 90000},
-    {"id": "tr_1m", "subs": 1000000, "tier": "ruby", "color": "#FF5A6E", "name": {"fr": "Trophée Rubis — 1 million", "en": "Ruby trophy — 1 million"}, "reward": 600000},
-    {"id": "tr_10m", "subs": 10000000, "tier": "neon", "color": "#FF62D0", "name": {"fr": "Trophée Néon — 10 millions", "en": "Neon trophy — 10 million"}, "reward": 4000000},
-    {"id": "tr_100m", "subs": 100000000, "tier": "cosmic", "color": "#A83CFF", "name": {"fr": "Trophée Cosmique — 100 millions", "en": "Cosmic trophy — 100 million"}, "reward": 30000000},
-    {"id": "tr_1b", "subs": 1000000000, "tier": "legend", "color": "#FFF5E5", "name": {"fr": "Trophée Légende — 1 milliard", "en": "Legend trophy — 1 billion"}, "reward": 250000000}
-  ]
+  {
+   "from": 11,
+   "name": {
+    "fr": "Créateur émergent",
+    "en": "Rising creator"
+   }
+  },
+  {
+   "from": 21,
+   "name": {
+    "fr": "Créateur prometteur",
+    "en": "Promising creator"
+   }
+  },
+  {
+   "from": 31,
+   "name": {
+    "fr": "Créateur populaire",
+    "en": "Popular creator"
+   }
+  },
+  {
+   "from": 41,
+   "name": {
+    "fr": "Créateur professionnel",
+    "en": "Professional creator"
+   }
+  },
+  {
+   "from": 51,
+   "name": {
+    "fr": "Influenceur international",
+    "en": "International influencer"
+   }
+  },
+  {
+   "from": 61,
+   "name": {
+    "fr": "Entrepreneur média",
+    "en": "Media entrepreneur"
+   }
+  },
+  {
+   "from": 71,
+   "name": {
+    "fr": "Célébrité",
+    "en": "Celebrity"
+   }
+  },
+  {
+   "from": 81,
+   "name": {
+    "fr": "Producteur",
+    "en": "Producer"
+   }
+  },
+  {
+   "from": 91,
+   "name": {
+    "fr": "Légende",
+    "en": "Legend"
+   }
+  }
+ ],
+ "tutorial": [
+  {
+   "id": "tuto_create",
+   "counter": "videos_published",
+   "target": 1,
+   "reward": {
+    "coins": 100,
+    "xp": 20
+   },
+   "title": {
+    "fr": "Publier ta première vidéo",
+    "en": "Publish your first video"
+   }
+  },
+  {
+   "id": "tuto_collect",
+   "counter": "collects",
+   "target": 1,
+   "reward": {
+    "coins": 50,
+    "xp": 10
+   },
+   "title": {
+    "fr": "Récolter tes premiers revenus",
+    "en": "Collect your first earnings"
+   }
+  },
+  {
+   "id": "tuto_upgrade",
+   "counter": "gear_bought",
+   "target": 1,
+   "reward": {
+    "coins": 120,
+    "xp": 25
+   },
+   "title": {
+    "fr": "Améliorer ton matériel",
+    "en": "Upgrade your gear"
+   }
+  },
+  {
+   "id": "tuto_channel",
+   "counter": "channel_opened",
+   "target": 1,
+   "reward": {
+    "coins": 60,
+    "xp": 10
+   },
+   "title": {
+    "fr": "Découvrir ta chaîne",
+    "en": "Discover your channel"
+   }
+  },
+  {
+   "id": "tuto_toby",
+   "counter": "toby_pets",
+   "target": 1,
+   "reward": {
+    "coins": 60,
+    "xp": 10
+   },
+   "title": {
+    "fr": "Jouer avec Toby",
+    "en": "Play with Toby"
+   }
+  },
+  {
+   "id": "tuto_subs10",
+   "counter": "subs",
+   "target": 10,
+   "reward": {
+    "coins": 150,
+    "xp": 30
+   },
+   "title": {
+    "fr": "Atteindre 10 abonnés",
+    "en": "Reach 10 subscribers"
+   }
+  }
+ ],
+ "career": [
+  {
+   "id": "car_fav_3",
+   "counter": "videos_fav",
+   "target": 3,
+   "reward": {
+    "coins": 250,
+    "xp": 40
+   },
+   "title": {
+    "fr": "Publier 3 vidéos {fav}",
+    "en": "Publish 3 {fav} videos"
+   }
+  },
+  {
+   "id": "car_short_2",
+   "counter": "shorts_published",
+   "target": 2,
+   "reward": {
+    "coins": 200,
+    "xp": 30
+   },
+   "title": {
+    "fr": "Publier 2 Shorts",
+    "en": "Publish 2 Shorts"
+   }
+  },
+  {
+   "id": "car_subs_100",
+   "counter": "subs",
+   "target": 100,
+   "reward": {
+    "coins": 400,
+    "xp": 60
+   },
+   "title": {
+    "fr": "Atteindre 100 abonnés",
+    "en": "Reach 100 subscribers"
+   }
+  },
+  {
+   "id": "car_reply_5",
+   "counter": "replies",
+   "target": 5,
+   "reward": {
+    "coins": 200,
+    "xp": 30
+   },
+   "title": {
+    "fr": "Répondre à 5 fans",
+    "en": "Reply to 5 fans"
+   }
+  },
+  {
+   "id": "car_trend_1",
+   "counter": "trend_videos",
+   "target": 1,
+   "reward": {
+    "coins": 250,
+    "xp": 40
+   },
+   "title": {
+    "fr": "Surfer sur une tendance",
+    "en": "Ride a trend"
+   }
+  },
+  {
+   "id": "car_gear_4",
+   "counter": "gear_bought",
+   "target": 4,
+   "reward": {
+    "coins": 600,
+    "xp": 80
+   },
+   "title": {
+    "fr": "Acheter 4 équipements",
+    "en": "Buy 4 pieces of gear"
+   }
+  },
+  {
+   "id": "car_views_10k",
+   "counter": "views_total",
+   "target": 10000,
+   "reward": {
+    "coins": 800,
+    "xp": 100
+   },
+   "title": {
+    "fr": "Cumuler 10 000 vues",
+    "en": "Reach 10,000 views"
+   }
+  },
+  {
+   "id": "car_travel_1",
+   "counter": "cities_visited",
+   "target": 2,
+   "reward": {
+    "coins": 500,
+    "xp": 80
+   },
+   "title": {
+    "fr": "Voyager dans une nouvelle ville",
+    "en": "Travel to a new city"
+   }
+  },
+  {
+   "id": "car_subs_1k",
+   "counter": "subs",
+   "target": 1000,
+   "reward": {
+    "coins": 2000,
+    "xp": 200
+   },
+   "title": {
+    "fr": "Atteindre 1 000 abonnés",
+    "en": "Reach 1,000 subscribers"
+   }
+  },
+  {
+   "id": "car_videos_25",
+   "counter": "videos_published",
+   "target": 25,
+   "reward": {
+    "coins": 2500,
+    "xp": 250
+   },
+   "title": {
+    "fr": "Publier 25 vidéos",
+    "en": "Publish 25 videos"
+   }
+  },
+  {
+   "id": "car_property_2",
+   "counter": "properties",
+   "target": 2,
+   "reward": {
+    "coins": 3000,
+    "xp": 300
+   },
+   "title": {
+    "fr": "Emménager dans un nouveau logement",
+    "en": "Move into a new home"
+   }
+  },
+  {
+   "id": "car_subs_10k",
+   "counter": "subs",
+   "target": 10000,
+   "reward": {
+    "coins": 12000,
+    "xp": 600
+   },
+   "title": {
+    "fr": "Atteindre 10 000 abonnés",
+    "en": "Reach 10,000 subscribers"
+   }
+  },
+  {
+   "id": "car_views_1m",
+   "counter": "views_total",
+   "target": 1000000,
+   "reward": {
+    "coins": 40000,
+    "xp": 1200
+   },
+   "title": {
+    "fr": "Cumuler 1 million de vues",
+    "en": "Reach 1 million views"
+   }
+  },
+  {
+   "id": "car_subs_100k",
+   "counter": "subs",
+   "target": 100000,
+   "reward": {
+    "coins": 150000,
+    "xp": 3000
+   },
+   "title": {
+    "fr": "Atteindre 100 000 abonnés",
+    "en": "Reach 100,000 subscribers"
+   }
+  },
+  {
+   "id": "car_subs_1m",
+   "counter": "subs",
+   "target": 1000000,
+   "reward": {
+    "coins": 1000000,
+    "xp": 9000
+   },
+   "title": {
+    "fr": "Atteindre 1 million d'abonnés",
+    "en": "Reach 1 million subscribers"
+   }
+  }
+ ],
+ "daily_pool": [
+  {
+   "id": "d_publish_2",
+   "counter": "videos_published",
+   "target": 2,
+   "reward_mult": 1.0,
+   "title": {
+    "fr": "Publier 2 vidéos",
+    "en": "Publish 2 videos"
+   }
+  },
+  {
+   "id": "d_collect_3",
+   "counter": "collects",
+   "target": 3,
+   "reward_mult": 0.6,
+   "title": {
+    "fr": "Récolter 3 fois tes revenus",
+    "en": "Collect earnings 3 times"
+   }
+  },
+  {
+   "id": "d_toby_3",
+   "counter": "toby_pets",
+   "target": 3,
+   "reward_mult": 0.6,
+   "title": {
+    "fr": "Jouer 3 fois avec Toby",
+    "en": "Play with Toby 3 times"
+   }
+  },
+  {
+   "id": "d_reply_3",
+   "counter": "replies",
+   "target": 3,
+   "reward_mult": 0.8,
+   "title": {
+    "fr": "Répondre à 3 commentaires",
+    "en": "Reply to 3 comments"
+   }
+  },
+  {
+   "id": "d_short_1",
+   "counter": "shorts_published",
+   "target": 1,
+   "reward_mult": 0.8,
+   "title": {
+    "fr": "Publier un Short",
+    "en": "Publish a Short"
+   }
+  },
+  {
+   "id": "d_trend_1",
+   "counter": "trend_videos",
+   "target": 1,
+   "reward_mult": 1.0,
+   "title": {
+    "fr": "Publier sur une tendance",
+    "en": "Publish on a trend"
+   }
+  },
+  {
+   "id": "d_minigame_2",
+   "counter": "minigame_perfect",
+   "target": 2,
+   "reward_mult": 0.8,
+   "title": {
+    "fr": "Réussir 2 mini-jeux parfaits",
+    "en": "Ace 2 mini-games"
+   }
+  }
+ ],
+ "trophies": [
+  {
+   "id": "tr_10",
+   "subs": 10,
+   "tier": "wood",
+   "color": "#C98A5B",
+   "name": {
+    "fr": "Trophée Bois — 10 abonnés",
+    "en": "Wood trophy — 10 subscribers"
+   },
+   "reward": 100
+  },
+  {
+   "id": "tr_100",
+   "subs": 100,
+   "tier": "bronze",
+   "color": "#D98A4E",
+   "name": {
+    "fr": "Trophée Bronze — 100 abonnés",
+    "en": "Bronze trophy — 100 subscribers"
+   },
+   "reward": 400
+  },
+  {
+   "id": "tr_1k",
+   "subs": 1000,
+   "tier": "silver",
+   "color": "#D9DDE8",
+   "name": {
+    "fr": "Trophée Argent — 1 000 abonnés",
+    "en": "Silver trophy — 1,000 subscribers"
+   },
+   "reward": 2500
+  },
+  {
+   "id": "tr_10k",
+   "subs": 10000,
+   "tier": "gold",
+   "color": "#FFD45C",
+   "name": {
+    "fr": "Trophée Or — 10 000 abonnés",
+    "en": "Gold trophy — 10,000 subscribers"
+   },
+   "reward": 15000
+  },
+  {
+   "id": "tr_100k",
+   "subs": 100000,
+   "tier": "diamond",
+   "color": "#9FF3FF",
+   "name": {
+    "fr": "Trophée Diamant — 100 000 abonnés",
+    "en": "Diamond trophy — 100,000 subscribers"
+   },
+   "reward": 90000
+  },
+  {
+   "id": "tr_1m",
+   "subs": 1000000,
+   "tier": "ruby",
+   "color": "#FF5A6E",
+   "name": {
+    "fr": "Trophée Rubis — 1 million",
+    "en": "Ruby trophy — 1 million"
+   },
+   "reward": 600000
+  },
+  {
+   "id": "tr_10m",
+   "subs": 10000000,
+   "tier": "neon",
+   "color": "#FF62D0",
+   "name": {
+    "fr": "Trophée Néon — 10 millions",
+    "en": "Neon trophy — 10 million"
+   },
+   "reward": 4000000
+  },
+  {
+   "id": "tr_100m",
+   "subs": 100000000,
+   "tier": "cosmic",
+   "color": "#A83CFF",
+   "name": {
+    "fr": "Trophée Cosmique — 100 millions",
+    "en": "Cosmic trophy — 100 million"
+   },
+   "reward": 30000000
+  },
+  {
+   "id": "tr_1b",
+   "subs": 1000000000,
+   "tier": "legend",
+   "color": "#FFF5E5",
+   "name": {
+    "fr": "Trophée Légende — 1 milliard",
+    "en": "Legend trophy — 1 billion"
+   },
+   "reward": 250000000
+  }
+ ],
+ "story": [
+  {
+   "id": "ch1",
+   "name": {
+    "fr": "Mes premiers pas",
+    "en": "First steps"
+   },
+   "icon": "home",
+   "reward": {
+    "coins": 300,
+    "xp": 40
+   },
+   "missions": [
+    {
+     "id": "tuto_create",
+     "counter": "videos_published",
+     "target": 1,
+     "reward": {
+      "coins": 100,
+      "xp": 20
+     },
+     "goto": "create",
+     "title": {
+      "fr": "Publier ta première vidéo",
+      "en": "Publish your first video"
+     },
+     "hint": {
+      "fr": "Touche le bouton jaune « Créer une vidéo » en bas à droite, puis suis les étapes.",
+      "en": "Tap the yellow “Create a video” button at the bottom right, then follow the steps."
+     }
+    },
+    {
+     "id": "tuto_collect",
+     "counter": "collects",
+     "target": 1,
+     "reward": {
+      "coins": 50,
+      "xp": 10
+     },
+     "goto": "collect",
+     "title": {
+      "fr": "Récolter tes premiers revenus",
+      "en": "Collect your first earnings"
+     },
+     "hint": {
+      "fr": "Touche la pièce dorée qui flotte dans ton studio pour récolter tes revenus.",
+      "en": "Tap the golden coin floating in your studio to collect your earnings."
+     }
+    },
+    {
+     "id": "tuto_upgrade",
+     "counter": "gear_bought",
+     "target": 1,
+     "reward": {
+      "coins": 120,
+      "xp": 25
+     },
+     "goto": "gear_buy",
+     "title": {
+      "fr": "Acheter ton premier équipement",
+      "en": "Buy your first gear"
+     },
+     "hint": {
+      "fr": "Ouvre l'onglet Matériel puis touche « Acheter » sur le prochain équipement.",
+      "en": "Open the Gear tab, then tap “Buy” on the next item."
+     }
+    },
+    {
+     "id": "tuto_channel",
+     "counter": "channel_opened",
+     "target": 1,
+     "reward": {
+      "coins": 60,
+      "xp": 10
+     },
+     "goto": "channel",
+     "title": {
+      "fr": "Découvrir ta chaîne",
+      "en": "Discover your channel"
+     },
+     "hint": {
+      "fr": "Ouvre l'onglet Chaîne pour voir tes vidéos, tes vues et tes commentaires.",
+      "en": "Open the Channel tab to see your videos, views and comments."
+     }
+    },
+    {
+     "id": "tuto_toby",
+     "counter": "toby_pets",
+     "target": 1,
+     "reward": {
+      "coins": 60,
+      "xp": 10
+     },
+     "goto": "toby",
+     "title": {
+      "fr": "Jouer avec Toby",
+      "en": "Play with Toby"
+     },
+     "hint": {
+      "fr": "Touche Toby dans ton studio pour le caresser.",
+      "en": "Tap Toby in your studio to pet him."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ch2",
+   "name": {
+    "fr": "Créateur débutant",
+    "en": "Beginner creator"
+   },
+   "icon": "eq_camera",
+   "reward": {
+    "coins": 800,
+    "xp": 80
+   },
+   "missions": [
+    {
+     "id": "ch2_videos3",
+     "counter": "videos_published",
+     "target": 3,
+     "reward": {
+      "coins": 150,
+      "xp": 25
+     },
+     "goto": "create",
+     "title": {
+      "fr": "Publier 3 vidéos",
+      "en": "Publish 3 videos"
+     },
+     "hint": {
+      "fr": "Crée de nouvelles vidéos : varie les sujets pour trouver ton public.",
+      "en": "Create more videos: try different topics to find your audience."
+     }
+    },
+    {
+     "id": "tuto_subs10",
+     "counter": "subs",
+     "target": 10,
+     "reward": {
+      "coins": 150,
+      "xp": 25
+     },
+     "goto": "create",
+     "title": {
+      "fr": "Atteindre 10 abonnés",
+      "en": "Reach 10 subscribers"
+     },
+     "hint": {
+      "fr": "Chaque vidéo publiée t'apporte des abonnés. Continue à publier !",
+      "en": "Every video you publish brings subscribers. Keep publishing!"
+     }
+    },
+    {
+     "id": "ch2_trophy",
+     "counter": "trophies",
+     "target": 1,
+     "reward": {
+      "coins": 100,
+      "xp": 20
+     },
+     "goto": "trophies",
+     "title": {
+      "fr": "Obtenir ton premier trophée",
+      "en": "Earn your first trophy"
+     },
+     "hint": {
+      "fr": "Ton trophée Bois est dans ton studio : touche « Succès » pour le découvrir.",
+      "en": "Your Wood trophy is in your studio: tap “Achievements” to see it."
+     }
+    },
+    {
+     "id": "ch2_upgrade",
+     "counter": "gear_upgrades",
+     "target": 1,
+     "reward": {
+      "coins": 150,
+      "xp": 25
+     },
+     "goto": "gear_upgrade",
+     "title": {
+      "fr": "Améliorer un équipement",
+      "en": "Upgrade an item"
+     },
+     "hint": {
+      "fr": "Dans Matériel, touche « Améliorer » pour monter le niveau de ton équipement actuel.",
+      "en": "In Gear, tap “Upgrade” to level up your current item."
+     }
+    },
+    {
+     "id": "ch2_avatar",
+     "counter": "avatar_edits",
+     "target": 1,
+     "reward": {
+      "coins": 100,
+      "xp": 15
+     },
+     "goto": "avatar",
+     "title": {
+      "fr": "Personnaliser ton avatar",
+      "en": "Customize your avatar"
+     },
+     "hint": {
+      "fr": "Dans Profil, touche « Modifier l'avatar » et change ta tenue ou ta coiffure.",
+      "en": "In Profile, tap “Edit avatar” and change your outfit or hair."
+     }
+    },
+    {
+     "id": "ch2_move",
+     "counter": "cities_visited",
+     "target": 2,
+     "reward": {
+      "coins": 400,
+      "xp": 60
+     },
+     "goto": "world",
+     "title": {
+      "fr": "Emménager à Chambly",
+      "en": "Move to Chambly"
+     },
+     "hint": {
+      "fr": "Ouvre Monde : dès le niveau 4, touche « Emménager » sur la carte Prochaine destination.",
+      "en": "Open World: from level 4, tap “Move in” on the Next destination card."
+     },
+     "level": 4
+    }
+   ]
+  },
+  {
+   "id": "ch3",
+   "name": {
+    "fr": "Créateur en ascension",
+    "en": "Rising creator"
+   },
+   "icon": "chart",
+   "reward": {
+    "coins": 2500,
+    "xp": 150
+   },
+   "missions": [
+    {
+     "id": "ch3_sponsor",
+     "counter": "sponsors_done",
+     "target": 1,
+     "reward": {
+      "coins": 400,
+      "xp": 50
+     },
+     "goto": "biz",
+     "title": {
+      "fr": "Accepter une commandite",
+      "en": "Accept a sponsorship"
+     },
+     "hint": {
+      "fr": "Touche « Carrière » à gauche, onglet Commandites, puis accepte une offre.",
+      "en": "Tap “Career” on the left, Sponsors tab, then accept an offer."
+     },
+     "level": 4
+    },
+    {
+     "id": "ch3_live",
+     "counter": "lives_done",
+     "target": 1,
+     "reward": {
+      "coins": 400,
+      "xp": 50
+     },
+     "goto": "live",
+     "title": {
+      "fr": "Faire ton premier direct",
+      "en": "Do your first live"
+     },
+     "hint": {
+      "fr": "Touche « Direct » à gauche pour lancer un direct avec tes fans.",
+      "en": "Tap “Live” on the left to start a live with your fans."
+     },
+     "level": 5
+    },
+    {
+     "id": "ch3_arrange",
+     "counter": "arranged",
+     "target": 1,
+     "reward": {
+      "coins": 300,
+      "xp": 40
+     },
+     "goto": "arrange",
+     "title": {
+      "fr": "Réaménager ton studio",
+      "en": "Rearrange your studio"
+     },
+     "hint": {
+      "fr": "Touche le bouton « Réaménager » (pinceau) à droite, déplace un meuble puis valide.",
+      "en": "Tap the “Rearrange” button (brush) on the right, move a piece of furniture, then confirm."
+     }
+    },
+    {
+     "id": "ch3_collab",
+     "counter": "collabs_done",
+     "target": 1,
+     "reward": {
+      "coins": 600,
+      "xp": 70
+     },
+     "goto": "biz",
+     "title": {
+      "fr": "Faire une collaboration",
+      "en": "Do a collaboration"
+     },
+     "hint": {
+      "fr": "Dans Carrière, onglet Collabs, propose une collaboration puis publie une vidéo.",
+      "en": "In Career, Collabs tab, invite a creator, then publish a video."
+     },
+     "level": 8
+    },
+    {
+     "id": "ch3_staff",
+     "counter": "staff_hired",
+     "target": 1,
+     "reward": {
+      "coins": 800,
+      "xp": 80
+     },
+     "goto": "biz",
+     "title": {
+      "fr": "Recruter un employé",
+      "en": "Hire a staff member"
+     },
+     "hint": {
+      "fr": "Dans Carrière, onglet Équipe, recrute ton premier employé.",
+      "en": "In Career, Team tab, hire your first staff member."
+     },
+     "level": 10
+    },
+    {
+     "id": "ch3_subs100",
+     "counter": "subs",
+     "target": 100,
+     "reward": {
+      "coins": 500,
+      "xp": 60
+     },
+     "goto": "create",
+     "title": {
+      "fr": "Atteindre 100 abonnés",
+      "en": "Reach 100 subscribers"
+     },
+     "hint": {
+      "fr": "Publie régulièrement et suis les tendances pour gagner des abonnés.",
+      "en": "Publish regularly and follow trends to gain subscribers."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ch4",
+   "name": {
+    "fr": "Développement de la chaîne",
+    "en": "Growing the channel"
+   },
+   "icon": "video",
+   "reward": {
+    "coins": 8000,
+    "xp": 300
+   },
+   "missions": [
+    {
+     "id": "ch4_shorts",
+     "counter": "shorts_published",
+     "target": 3,
+     "reward": {
+      "coins": 800,
+      "xp": 60
+     },
+     "goto": "create",
+     "title": {
+      "fr": "Publier 3 Shorts",
+      "en": "Publish 3 Shorts"
+     },
+     "hint": {
+      "fr": "Dans « Créer une vidéo », choisis le format Short.",
+      "en": "In “Create a video”, pick the Short format."
+     }
+    },
+    {
+     "id": "ch4_replies",
+     "counter": "replies",
+     "target": 10,
+     "reward": {
+      "coins": 800,
+      "xp": 60
+     },
+     "goto": "reply",
+     "title": {
+      "fr": "Répondre à 10 fans",
+      "en": "Reply to 10 fans"
+     },
+     "hint": {
+      "fr": "Dans Chaîne, ouvre une vidéo et réponds aux commentaires.",
+      "en": "In Channel, open a video and reply to comments."
+     }
+    },
+    {
+     "id": "ch4_montreal",
+     "counter": "cities_visited",
+     "target": 3,
+     "reward": {
+      "coins": 2000,
+      "xp": 120
+     },
+     "goto": "world",
+     "title": {
+      "fr": "Emménager à Montréal",
+      "en": "Move to Montréal"
+     },
+     "hint": {
+      "fr": "Dans Monde, emménage à Montréal dès le niveau 7.",
+      "en": "In World, move to Montréal from level 7."
+     },
+     "level": 7
+    },
+    {
+     "id": "ch4_videos25",
+     "counter": "videos_published",
+     "target": 25,
+     "reward": {
+      "coins": 1500,
+      "xp": 100
+     },
+     "goto": "create",
+     "title": {
+      "fr": "Publier 25 vidéos",
+      "en": "Publish 25 videos"
+     },
+     "hint": {
+      "fr": "Ta régularité fait grandir ta chaîne.",
+      "en": "Consistency grows your channel."
+     }
+    },
+    {
+     "id": "ch4_subs1k",
+     "counter": "subs",
+     "target": 1000,
+     "reward": {
+      "coins": 2500,
+      "xp": 150
+     },
+     "goto": "create",
+     "title": {
+      "fr": "Atteindre 1 000 abonnés",
+      "en": "Reach 1,000 subscribers"
+     },
+     "hint": {
+      "fr": "Le trophée Argent t'attend à 1 000 abonnés.",
+      "en": "The Silver trophy awaits at 1,000 subscribers."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ch5",
+   "name": {
+    "fr": "Expansion professionnelle",
+    "en": "Going pro"
+   },
+   "icon": "revenue",
+   "reward": {
+    "coins": 40000,
+    "xp": 600
+   },
+   "missions": [
+    {
+     "id": "ch5_gear",
+     "counter": "gear_bought",
+     "target": 12,
+     "reward": {
+      "coins": 6000,
+      "xp": 200
+     },
+     "goto": "gear_buy",
+     "title": {
+      "fr": "Acheter 12 équipements",
+      "en": "Buy 12 gear items"
+     },
+     "hint": {
+      "fr": "Chaque nouvel équipement améliore la qualité de tes vidéos.",
+      "en": "Every new item boosts your video quality."
+     }
+    },
+    {
+     "id": "ch5_upg",
+     "counter": "gear_upgrades",
+     "target": 15,
+     "reward": {
+      "coins": 6000,
+      "xp": 200
+     },
+     "goto": "gear_upgrade",
+     "title": {
+      "fr": "Faire 15 améliorations",
+      "en": "Make 15 upgrades"
+     },
+     "hint": {
+      "fr": "Améliore le niveau de tes équipements actuels dans Matériel.",
+      "en": "Level up your current gear in Gear."
+     }
+    },
+    {
+     "id": "ch5_staff",
+     "counter": "staff_hired",
+     "target": 2,
+     "reward": {
+      "coins": 8000,
+      "xp": 250
+     },
+     "goto": "biz",
+     "title": {
+      "fr": "Recruter 2 employés",
+      "en": "Hire 2 staff"
+     },
+     "hint": {
+      "fr": "Une équipe travaille même quand tu es absent.",
+      "en": "A team works even while you're away."
+     },
+     "level": 14
+    },
+    {
+     "id": "ch5_paris",
+     "counter": "cities_visited",
+     "target": 5,
+     "reward": {
+      "coins": 15000,
+      "xp": 300
+     },
+     "goto": "world",
+     "title": {
+      "fr": "Emménager à Paris",
+      "en": "Move to Paris"
+     },
+     "hint": {
+      "fr": "Toronto puis Paris : suis le parcours dans Monde.",
+      "en": "Toronto then Paris: follow the path in World."
+     },
+     "level": 15
+    },
+    {
+     "id": "ch5_subs10k",
+     "counter": "subs",
+     "target": 10000,
+     "reward": {
+      "coins": 20000,
+      "xp": 400
+     },
+     "goto": "create",
+     "title": {
+      "fr": "Atteindre 10 000 abonnés",
+      "en": "Reach 10,000 subscribers"
+     },
+     "hint": {
+      "fr": "Le trophée Or récompense 10 000 abonnés.",
+      "en": "The Gold trophy rewards 10,000 subscribers."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ch6",
+   "name": {
+    "fr": "Nouvelles destinations",
+    "en": "New destinations"
+   },
+   "icon": "world",
+   "reward": {
+    "coins": 250000,
+    "xp": 1200
+   },
+   "missions": [
+    {
+     "id": "ch6_lives",
+     "counter": "lives_done",
+     "target": 10,
+     "reward": {
+      "coins": 30000,
+      "xp": 500
+     },
+     "goto": "live",
+     "title": {
+      "fr": "Faire 10 directs",
+      "en": "Do 10 lives"
+     },
+     "hint": {
+      "fr": "Les directs rapportent des dons et des abonnés.",
+      "en": "Lives bring donations and subscribers."
+     },
+     "level": 5
+    },
+    {
+     "id": "ch6_sponsors",
+     "counter": "sponsors_done",
+     "target": 5,
+     "reward": {
+      "coins": 40000,
+      "xp": 500
+     },
+     "goto": "biz",
+     "title": {
+      "fr": "Réussir 5 commandites",
+      "en": "Complete 5 sponsorships"
+     },
+     "hint": {
+      "fr": "Les marques paient bien les créateurs fiables.",
+      "en": "Brands pay reliable creators well."
+     },
+     "level": 4
+    },
+    {
+     "id": "ch6_ny",
+     "counter": "cities_visited",
+     "target": 7,
+     "reward": {
+      "coins": 120000,
+      "xp": 800
+     },
+     "goto": "world",
+     "title": {
+      "fr": "Emménager à New York",
+      "en": "Move to New York"
+     },
+     "hint": {
+      "fr": "Séoul puis New York : la grande ville t'attend.",
+      "en": "Seoul then New York: the big city awaits."
+     },
+     "level": 24
+    },
+    {
+     "id": "ch6_subs100k",
+     "counter": "subs",
+     "target": 100000,
+     "reward": {
+      "coins": 150000,
+      "xp": 1000
+     },
+     "goto": "create",
+     "title": {
+      "fr": "Atteindre 100 000 abonnés",
+      "en": "Reach 100,000 subscribers"
+     },
+     "hint": {
+      "fr": "Le trophée Diamant brille à 100 000 abonnés.",
+      "en": "The Diamond trophy shines at 100,000 subscribers."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ch7",
+   "name": {
+    "fr": "Gestion d'une équipe",
+    "en": "Leading a team"
+   },
+   "icon": "team",
+   "reward": {
+    "coins": 1500000,
+    "xp": 2500
+   },
+   "missions": [
+    {
+     "id": "ch7_staff",
+     "counter": "staff_hired",
+     "target": 4,
+     "reward": {
+      "coins": 400000,
+      "xp": 1200
+     },
+     "goto": "biz",
+     "title": {
+      "fr": "Recruter 4 employés",
+      "en": "Hire 4 staff"
+     },
+     "hint": {
+      "fr": "Monteur, caméraman, community manager et assistant.",
+      "en": "Editor, camera operator, community manager and assistant."
+     },
+     "level": 24
+    },
+    {
+     "id": "ch7_collabs",
+     "counter": "collabs_done",
+     "target": 5,
+     "reward": {
+      "coins": 400000,
+      "xp": 1200
+     },
+     "goto": "biz",
+     "title": {
+      "fr": "Faire 5 collaborations",
+      "en": "Do 5 collaborations"
+     },
+     "hint": {
+      "fr": "Collabore avec des créateurs plus connus pour gagner leur public.",
+      "en": "Team up with bigger creators to win their audience."
+     },
+     "level": 8
+    },
+    {
+     "id": "ch7_miami",
+     "counter": "cities_visited",
+     "target": 9,
+     "reward": {
+      "coins": 900000,
+      "xp": 1600
+     },
+     "goto": "world",
+     "title": {
+      "fr": "Emménager à Miami",
+      "en": "Move to Miami"
+     },
+     "hint": {
+      "fr": "Sydney puis Miami et sa villa avec piscine.",
+      "en": "Sydney then Miami and its pool villa."
+     },
+     "level": 36
+    },
+    {
+     "id": "ch7_subs1m",
+     "counter": "subs",
+     "target": 1000000,
+     "reward": {
+      "coins": 1000000,
+      "xp": 2000
+     },
+     "goto": "create",
+     "title": {
+      "fr": "Atteindre 1 million d'abonnés",
+      "en": "Reach 1 million subscribers"
+     },
+     "hint": {
+      "fr": "Le trophée Rubis récompense le million.",
+      "en": "The Ruby trophy rewards one million."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ch8",
+   "name": {
+    "fr": "Empire médiatique",
+    "en": "Media empire"
+   },
+   "icon": "crown",
+   "reward": {
+    "coins": 20000000,
+    "xp": 5000
+   },
+   "missions": [
+    {
+     "id": "ch8_videos",
+     "counter": "videos_published",
+     "target": 300,
+     "reward": {
+      "coins": 5000000,
+      "xp": 3000
+     },
+     "goto": "create",
+     "title": {
+      "fr": "Publier 300 vidéos",
+      "en": "Publish 300 videos"
+     },
+     "hint": {
+      "fr": "Ton catalogue rapporte des revenus en continu.",
+      "en": "Your catalog earns money around the clock."
+     }
+    },
+    {
+     "id": "ch8_dubai",
+     "counter": "cities_visited",
+     "target": 11,
+     "reward": {
+      "coins": 12000000,
+      "xp": 4000
+     },
+     "goto": "world",
+     "title": {
+      "fr": "Emménager à Dubaï",
+      "en": "Move to Dubai"
+     },
+     "hint": {
+      "fr": "Londres puis le penthouse de Dubaï.",
+      "en": "London then the Dubai penthouse."
+     },
+     "level": 49
+    },
+    {
+     "id": "ch8_level60",
+     "counter": "level",
+     "target": 60,
+     "reward": {
+      "coins": 8000000,
+      "xp": 0
+     },
+     "goto": "create",
+     "title": {
+      "fr": "Atteindre le niveau 60",
+      "en": "Reach level 60"
+     },
+     "hint": {
+      "fr": "Chaque vidéo te rapporte de l'expérience.",
+      "en": "Every video earns you experience."
+     }
+    },
+    {
+     "id": "ch8_subs10m",
+     "counter": "subs",
+     "target": 10000000,
+     "reward": {
+      "coins": 15000000,
+      "xp": 5000
+     },
+     "goto": "create",
+     "title": {
+      "fr": "Atteindre 10 millions d'abonnés",
+      "en": "Reach 10 million subscribers"
+     },
+     "hint": {
+      "fr": "Le trophée Néon s'allume à 10 millions.",
+      "en": "The Neon trophy lights up at 10 million."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ch9",
+   "name": {
+    "fr": "Légende",
+    "en": "Legend"
+   },
+   "icon": "star",
+   "reward": {
+    "coins": 500000000,
+    "xp": 10000
+   },
+   "missions": [
+    {
+     "id": "ch9_la",
+     "counter": "cities_visited",
+     "target": 13,
+     "reward": {
+      "coins": 200000000,
+      "xp": 8000
+     },
+     "goto": "world",
+     "title": {
+      "fr": "Emménager à Los Angeles",
+      "en": "Move to Los Angeles"
+     },
+     "hint": {
+      "fr": "Tokyo puis le domaine de célébrité de Los Angeles.",
+      "en": "Tokyo then the Los Angeles celebrity estate."
+     },
+     "level": 65
+    },
+    {
+     "id": "ch9_subs100m",
+     "counter": "subs",
+     "target": 100000000,
+     "reward": {
+      "coins": 150000000,
+      "xp": 8000
+     },
+     "goto": "create",
+     "title": {
+      "fr": "Atteindre 100 millions d'abonnés",
+      "en": "Reach 100 million subscribers"
+     },
+     "hint": {
+      "fr": "Le trophée Cosmique t'attend.",
+      "en": "The Cosmic trophy awaits."
+     }
+    },
+    {
+     "id": "ch9_level100",
+     "counter": "level",
+     "target": 100,
+     "reward": {
+      "coins": 300000000,
+      "xp": 0
+     },
+     "goto": "create",
+     "title": {
+      "fr": "Atteindre le niveau 100",
+      "en": "Reach level 100"
+     },
+     "hint": {
+      "fr": "Le sommet de la carrière.",
+      "en": "The peak of your career."
+     }
+    },
+    {
+     "id": "ch9_subs1b",
+     "counter": "subs",
+     "target": 1000000000,
+     "reward": {
+      "coins": 500000000,
+      "xp": 10000
+     },
+     "goto": "create",
+     "title": {
+      "fr": "Atteindre 1 milliard d'abonnés",
+      "en": "Reach 1 billion subscribers"
+     },
+     "hint": {
+      "fr": "Le trophée Légende : 1 milliard d'abonnés.",
+      "en": "The Legend trophy: 1 billion subscribers."
+     }
+    }
+   ]
+  }
+ ]
 }

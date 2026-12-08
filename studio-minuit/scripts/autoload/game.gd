@@ -275,6 +275,7 @@ func counter(id: String) -> float:
 		"revenue_total": return float(state.res.revenue_total)
 		"cities_visited": return float(state.city.visited.size())
 		"properties": return float(state.properties.owned.size())
+		"trophies": return float(state.trophies.size())
 		"videos_fav":
 			var fav: Array = state.profile.creator_types
 			var n := 0.0
@@ -285,6 +286,7 @@ func counter(id: String) -> float:
 
 
 func bump(id: String, amount := 1.0) -> void:
+	_story_frame = -1
 	state.stats.counters[id] = float(state.stats.counters.get(id, 0)) + amount
 	_check_missions()
 
@@ -622,9 +624,50 @@ func move_to(id: String) -> bool:
 # ----------------------------------------------------------------- villes
 ## Emménager dans une ville : on débloque la ville ET son logement en une fois.
 ## Matériel, trophées, tenues, argent, progression et Toby suivent le joueur.
+## Parcours des villes dans l'ordre : chaque ville demande d'avoir vécu dans la précédente.
+func city_status(id: String) -> Dictionary:
+	var cs: Array = DB.cities
+	var i := -1
+	for k in cs.size():
+		if str(cs[k].id) == id:
+			i = k
+	if i < 0:
+		return {}
+	var c: Dictionary = cs[i]
+	var visited: bool = id in state.city.visited
+	var home := str(c.get("home", ""))
+	var owned: bool = home in state.properties.owned
+	var prev_ok: bool = i == 0 or str(cs[i - 1].id) in state.city.visited or owned
+	var lvl_ok := int(state.res.level) >= int(c.level)
+	var price := 0.0 if owned else float(DB.prop(home).get("price", 0))
+	var money_ok := coins() >= price - 0.001
+	var stt := "locked"
+	if id == str(state.city.current):
+		stt = "current"
+	elif visited or owned:
+		stt = "visited"
+	elif prev_ok and lvl_ok and money_ok:
+		stt = "available"
+	elif prev_ok:
+		stt = "next"
+	return {"id": id, "index": i, "state": stt, "level_ok": lvl_ok, "money_ok": money_ok, "prev_ok": prev_ok,
+		"price": price, "owned": owned, "level": int(c.level), "home": home,
+		"prev": Loc.n(cs[i - 1].name) if i > 0 else ""}
+
+
+## Prochaine destination : première ville du parcours pas encore visitée.
+func next_city() -> String:
+	for c in DB.cities:
+		if not str(c.id) in state.city.visited and not str(c.get("home", "")) in state.properties.owned:
+			return str(c.id)
+	return ""
+
+
 func relocate(city_id: String) -> bool:
 	var c := DB.city(city_id)
 	if c.is_empty() or int(state.res.level) < int(c.level):
+		return false
+	if not bool(city_status(city_id).get("prev_ok", false)):
 		return false
 	var home := str(c.get("home", ""))
 	var p := DB.prop(home)
@@ -704,22 +747,93 @@ func _ensure_daily() -> void:
 		m.daily_base[pool[i].id] = counter(pool[i].counter)
 
 
+# ------------------------------------------------- parcours de carrière
+## Chapitres → missions principales ordonnées. Une mission est « faite » dès que son
+## compteur réel atteint la cible : rien n'est jamais à refaire après une mise à jour.
+var _story_cache: Array = []
+var _story_frame := -1
+
+
+func story_chapters() -> Array:
+	var f := Engine.get_process_frames()
+	if f == _story_frame and not _story_cache.is_empty():
+		return _story_cache
+	var out: Array = []
+	var cur_ch := -1
+	var chapters: Array = DB.progression.get("story", [])
+	for i in chapters.size():
+		var ch: Dictionary = chapters[i]
+		var ms: Array = []
+		var done_n := 0
+		for m in ch.missions:
+			var v := _mission_view(m, "main")
+			v["goto"] = str(m.get("goto", "none"))
+			v["hint"] = Loc.n(m.get("hint", {}))
+			v["level"] = int(m.get("level", 0))
+			v["chapter"] = i
+			if v.claimed:
+				v.done = true      # déjà accomplie avant une mise à jour : jamais à refaire
+			if v.done:
+				v["state"] = "done"
+				done_n += 1
+			elif cur_ch == -1 or cur_ch == i:
+				v["state"] = "current" if cur_ch == -1 else "todo"
+				cur_ch = i
+			else:
+				v["state"] = "locked"
+			ms.append(v)
+		var cid := "chapter:" + str(ch.id)
+		out.append({"id": str(ch.id), "index": i, "name": Loc.n(ch.name), "icon": str(ch.get("icon", "mission")),
+			"missions": ms, "done": done_n, "total": ms.size(), "complete": done_n == ms.size(),
+			"reward": ch.get("reward", {}), "claimed": cid in state.missions.claimed, "claim_id": cid,
+			"state": "done" if done_n == ms.size() else ("current" if cur_ch == i else ("locked" if cur_ch != -1 and i > cur_ch else "current"))})
+	_story_cache = out
+	_story_frame = f
+	return out
+
+
+## Mission principale en cours (ou {} si la carrière est terminée).
+func current_main() -> Dictionary:
+	for ch in story_chapters():
+		for mv in ch.missions:
+			if mv.state == "current":
+				return mv
+	return {}
+
+
+func current_chapter() -> Dictionary:
+	var chs := story_chapters()
+	for ch in chs:
+		if not ch.complete:
+			return ch
+	return chs.back() if not chs.is_empty() else {}
+
+
 func mission_list() -> Array:
-	## Missions actives : tutoriel (une à la fois), carrière (3), quotidiennes (3).
+	## Missions actives : principale (parcours), secondaires (2), quotidiennes (3).
 	var out: Array = []
 	var claimed: Array = state.missions.claimed
-	var tuto_left := false
-	for m in DB.progression.tutorial:
-		if not m.id in claimed:
-			out.append(_mission_view(m, "tutorial"))
-			tuto_left = true
-			break
+	# missions principales terminées à réclamer, puis la mission en cours
+	for ch in story_chapters():
+		for mv in ch.missions:
+			if mv.state == "done" and not mv.claimed:
+				out.append(mv)
+		if ch.complete and not ch.claimed:
+			out.append({"id": ch.claim_id, "kind": "main", "title": Loc.t("ms_chapter_done", {"c": ch.name}), "progress": 1.0, "target": 1.0,
+				"done": true, "claimed": false, "reward": ch.reward, "goto": "none", "hint": "", "state": "done", "chapter": ch.index})
+	var cm := current_main()
+	if not cm.is_empty():
+		out.append(cm)
+	var story_keys := {}
+	for ch in DB.progression.get("story", []):
+		for m in ch.missions:
+			story_keys[str(m.counter) + ":" + str(m.target)] = true
 	var n := 0
 	for m in DB.progression.career:
-		if not m.id in claimed:
+		if not m.id in claimed and not story_keys.has(str(m.counter) + ":" + str(m.target)):
 			out.append(_mission_view(m, "career"))
 			n += 1
-			if n >= (2 if tuto_left else 3):
+			if n >= 2:
 				break
 	_ensure_daily()
 	for id in state.missions.daily:
@@ -749,9 +863,11 @@ func _mission_view(m: Dictionary, kind: String) -> Dictionary:
 func claim_mission(id: String) -> bool:
 	if id in state.missions.claimed:
 		return false     # jamais deux fois la même récompense
+	_story_frame = -1
 	for mv in mission_list():
 		if mv.id == id and mv.done:
 			state.missions.claimed.append(id)
+			_story_frame = -1
 			give_coins(float(mv.reward.get("coins", 0)))
 			add_xp(float(mv.reward.get("xp", 0)))
 			Sfx.play("chime")

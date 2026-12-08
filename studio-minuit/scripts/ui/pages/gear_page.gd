@@ -11,6 +11,7 @@ var _total_lbl: Label
 
 
 var first_buy: Button = null
+var first_upgrade: Button = null
 
 
 func _ready() -> void:
@@ -47,6 +48,7 @@ func _on_coins(_a: float) -> void:
 
 func rebuild() -> void:
 	first_buy = null
+	first_upgrade = null
 	UI.clear(_list)
 	var g := Sim.gear_quality(Game.state)
 	_total.value = clampf(float(g.total), 0.0, 1.0)
@@ -91,6 +93,8 @@ func _slot_card(s: Dictionary) -> Control:
 		var cost := Sim.upgrade_cost(cur, glvl)
 		var up := UI.button(Loc.t("gear_upgrade", {"n": glvl + 1, "c": Loc.num(cost)}), "teal", "coin", UI.S, 80)
 		up.disabled = not Game.can_afford(cost)
+		if first_upgrade == null and not up.disabled:
+			first_upgrade = up
 		up.pressed.connect(func():
 			if Game.upgrade_gear(str(s.id)):
 				Sfx.play("purchase")

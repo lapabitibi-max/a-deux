@@ -117,6 +117,8 @@ func _find(p: Vector2, axis: int) -> ScrollContainer:
 		var c: Node = vp.call("gui_get_hovered_control")
 		if c != null:
 			while c != null:
+				if c.has_meta("no_scroll"):
+					return null      # zone 3D manipulable (aperçu de logement)
 				if c is ScrollContainer and _can(c, axis):
 					return c
 				c = c.get_parent()

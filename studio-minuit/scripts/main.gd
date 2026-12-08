@@ -632,45 +632,194 @@ func _open_missions() -> void:
 	_fill_missions(sh)
 
 
+var _ms_tab := "main"
+var _ms_ch := -1
+
+
 func _fill_missions(sh: Widgets.Sheet) -> void:
 	UI.clear(sh.body)
-	var last_kind := ""
+	# onglets : principales (parcours), secondaires, quotidiennes
+	var tabs := UI.hbox(8)
+	for spec in [["main", "ms_tab_main"], ["career", "ms_tab_side"], ["daily", "ms_tab_daily"]]:
+		var tb := UI.button(Loc.t(spec[1]), "gold" if _ms_tab == spec[0] else "dark", "", 20, 64)
+		tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var k: String = spec[0]
+		tb.pressed.connect(func():
+			_ms_tab = k
+			Sfx.play("tap")
+			_fill_missions(sh))
+		tabs.add_child(tb)
+	sh.body.add_child(tabs)
+	if _ms_tab == "main":
+		_fill_story(sh)
+		return
+	var any := false
 	for mv in Game.mission_list():
-		if mv.kind != last_kind:
-			last_kind = mv.kind
-			sh.body.add_child(UI.label(Loc.t("ms_kind_" + str(mv.kind)), UI.S, UI.LAVENDER, "title"))
-		var c := UI.card(Color("#3B2770"), 24, 16, UI.GOLD if mv.done and not mv.claimed else Color("#5A44A0"), 3)
-		var v := UI.vbox(8)
-		var h := UI.hbox(10)
-		h.add_child(UI.icon("mission" if mv.kind != "daily" else "calendar", 44))
-		var tl := UI.label(str(mv.title), UI.S, UI.WHITE, "title_bold")
-		tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		h.add_child(tl)
-		v.add_child(h)
+		if mv.kind != _ms_tab:
+			continue
+		any = true
+		sh.body.add_child(_mission_card(mv, sh, "current"))
+	if not any:
+		sh.body.add_child(UI.para(Loc.t("ms_none"), UI.S, UI.LAVENDER))
+
+
+func _fill_story(sh: Widgets.Sheet) -> void:
+	var chs := Game.story_chapters()
+	var cur := Game.current_chapter()
+	if _ms_ch < 0 or _ms_ch >= chs.size():
+		_ms_ch = int(cur.get("index", 0))
+	# fil des chapitres (défilement horizontal)
+	var sc := ScrollContainer.new()
+	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.custom_minimum_size = Vector2(0, 150)
+	var row := UI.hbox(10)
+	sc.add_child(row)
+	for ch in chs:
+		var cb := Button.new()
+		cb.focus_mode = Control.FOCUS_NONE
+		cb.custom_minimum_size = Vector2(170, 136)
+		var sel: bool = int(ch.index) == _ms_ch
+		var col := UI.GREEN if ch.complete else (UI.GOLD if ch.state == "current" else Color("#5A44A0"))
+		var sb := UI.flat(Color("#4A3290") if sel else Color("#2E2160"), 22, col if (sel or ch.state != "locked") else Color("#3B2C70"), 4 if sel else 2)
+		for st in ["normal", "hover", "pressed", "focus"]:
+			cb.add_theme_stylebox_override(st, sb)
+		var cv := UI.vbox(2)
+		cv.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		cv.offset_left = 10
+		cv.offset_right = -10
+		cv.offset_top = 8
+		cv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var ih := UI.hbox(6)
+		ih.add_child(UI.icon("check" if ch.complete else (str(ch.icon) if ch.state != "locked" else "lock"), 34))
+		ih.add_child(UI.label(Loc.t("ms_chapter_n", {"n": int(ch.index) + 1}), 17, col if ch.state != "locked" else UI.LAVENDER, "title_bold"))
+		cv.add_child(ih)
+		var nl := UI.label(str(ch.name), 17, UI.WHITE if ch.state != "locked" else Color(1, 1, 1, 0.5), "title")
+		nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		nl.max_lines_visible = 2
+		cv.add_child(nl)
+		cv.add_child(UI.label("%d / %d" % [int(ch.done), int(ch.total)], 16, UI.LAVENDER))
+		cb.add_child(cv)
+		var idx: int = ch.index
+		cb.pressed.connect(func():
+			_ms_ch = idx
+			Sfx.play("select")
+			_fill_missions(sh))
+		row.add_child(cb)
+	sh.body.add_child(sc)
+	var ch: Dictionary = chs[_ms_ch]
+	# en-tête du chapitre + progression globale
+	var hc := UI.card(Color("#FFF8EC"), 26, 16, UI.GOLD, 3)
+	var hv := UI.vbox(6)
+	hv.add_child(UI.label(Loc.t("ms_chapter_n", {"n": int(ch.index) + 1}) + " — " + str(ch.name), UI.M, UI.INK, "title_bold"))
+	var ph := UI.hbox(10)
+	var bar := UI.bar(float(ch.done) / maxf(1.0, float(ch.total)), UI.GREEN if ch.complete else Color("#7B4DFF"), 20, Color("#E6DCF7"))
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	ph.add_child(bar)
+	ph.add_child(UI.label("%d / %d" % [int(ch.done), int(ch.total)], 19, UI.INK, "title_bold"))
+	hv.add_child(ph)
+	var rw: Dictionary = ch.reward
+	hv.add_child(UI.label(Loc.t("ms_chapter_reward", {"c": Loc.num(float(rw.get("coins", 0))), "x": int(rw.get("xp", 0))}), 19, Color("#B07A12"), "title"))
+	if ch.complete and not ch.claimed:
+		var cbt := UI.button(Loc.t("ms_claim"), "gold", "gift", UI.S, 76)
+		cbt.pressed.connect(func():
+			if Game.claim_mission(str(ch.claim_id)):
+				world.burst_confetti(world.player.position + Vector3(0, 1.6, 0), 60)
+				Sfx.play("levelup")
+				hud.toast(Loc.t("coach_reward"), "gift")
+				_fill_missions(sh))
+		hv.add_child(cbt)
+	elif ch.claimed:
+		hv.add_child(UI.label(Loc.t("ms_claimed"), 19, Color("#2F9E3A"), "title"))
+	hc.add_child(hv)
+	sh.body.add_child(hc)
+	for mv in ch.missions:
+		sh.body.add_child(_mission_card(mv, sh, str(mv.state)))
+
+
+func _mission_card(mv: Dictionary, sh: Widgets.Sheet, state: String) -> Control:
+	var locked := state == "locked"
+	var cur := state == "current"
+	var border := UI.GOLD if (mv.done and not mv.claimed) else (Color("#FF8AD8") if cur else Color("#5A44A0"))
+	var c := UI.card(Color("#3B2770") if not locked else Color("#2A2050"), 24, 16, border, 4 if cur else 2)
+	var v := UI.vbox(8)
+	var h := UI.hbox(10)
+	var icn := "check" if mv.done else ("lock" if locked else ("sparkle" if cur else ("mission" if mv.kind != "daily" else "calendar")))
+	var ic := UI.icon(icn, 42)
+	ic.modulate = UI.GREEN if mv.done else (UI.LAVENDER if locked else Color.WHITE)
+	h.add_child(ic)
+	var tl := UI.label(str(mv.title), UI.S, UI.WHITE if not locked else Color(1, 1, 1, 0.55), "title_bold")
+	tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	h.add_child(tl)
+	if cur:
+		h.add_child(UI.label(Loc.t("ms_now"), 16, Color("#FF8AD8"), "title_bold"))
+	v.add_child(h)
+	if cur and str(mv.get("hint", "")) != "":
+		var hl := UI.para(str(mv.hint), 19, Color("#E6DCFF"))
+		v.add_child(hl)
+		if int(mv.get("level", 0)) > int(Game.state.res.level):
+			v.add_child(UI.label(Loc.t("coach_need_level", {"n": int(mv.level)}), 18, Color("#FFB3C7"), "title"))
+	if not locked:
 		var prog := clampf(float(mv.progress) / maxf(1.0, float(mv.target)), 0.0, 1.0)
 		var ph := UI.hbox(10)
-		var b := UI.bar(prog, UI.GREEN if mv.done else UI.PINK, 18)
+		var b := UI.bar(prog, UI.GREEN if mv.done else UI.PINK, 16)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		ph.add_child(b)
 		ph.add_child(UI.label("%s / %s" % [Loc.num(minf(float(mv.progress), float(mv.target))), Loc.num(float(mv.target))], UI.XS, UI.LAVENDER))
 		v.add_child(ph)
-		var rw: Dictionary = mv.reward
-		var rl := Loc.t("ms_reward", {"c": Loc.num(float(rw.get("coins", 0))), "x": int(rw.get("xp", 0))})
-		if mv.claimed:
-			v.add_child(UI.label(Loc.t("ms_claimed"), UI.XS, UI.GREEN, "title"))
-		elif mv.done:
-			var cb := UI.button(Loc.t("ms_claim") + " · " + rl, "gold", "gift", UI.S, 80)
-			cb.pressed.connect(func():
-				if Game.claim_mission(str(mv.id)):
-					world.burst_confetti(world.player.position + Vector3(0, 1.6, 0), 30)
-					hud.toast(Loc.t("coach_reward"), "gift")
-					_fill_missions(sh))
-			v.add_child(cb)
-		else:
-			v.add_child(UI.label(rl, UI.XS, UI.GOLD))
-		c.add_child(v)
-		sh.body.add_child(c)
+	var rw: Dictionary = mv.reward
+	var rl := Loc.t("ms_reward", {"c": Loc.num(float(rw.get("coins", 0))), "x": int(rw.get("xp", 0))})
+	if mv.claimed:
+		v.add_child(UI.label(Loc.t("ms_claimed"), UI.XS, UI.GREEN, "title"))
+	elif mv.done:
+		var cb := UI.button(Loc.t("ms_claim") + " · " + rl, "gold", "gift", UI.S, 80)
+		cb.pressed.connect(func():
+			if Game.claim_mission(str(mv.id)):
+				world.burst_confetti(world.player.position + Vector3(0, 1.6, 0), 30)
+				hud.toast(Loc.t("coach_reward"), "gift")
+				_fill_missions(sh))
+		v.add_child(cb)
+	else:
+		var rh := UI.hbox(10)
+		var rlab := UI.label(rl, UI.XS, UI.GOLD)
+		rlab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		rh.add_child(rlab)
+		if cur and str(mv.get("goto", "none")) != "none":
+			var go := UI.button(Loc.t("ms_go"), "primary", "chevron", 19, 60)
+			go.pressed.connect(func():
+				sh.close()
+				_goto(str(mv.goto)))
+			rh.add_child(go)
+		v.add_child(rh)
+	c.add_child(v)
+	return c
+
+
+## Emmène le joueur à l'endroit exact de l'action demandée (onglet, panneau…).
+func _goto(goto: String) -> void:
+	if int(Game.current_main().get("chapter", 9)) < 3:
+		Game.state.profile.tutorial_done = false     # le coach guide à nouveau jusqu'au bon bouton
+	match goto:
+		"gear_buy", "gear_upgrade": hud.set_tab("gear")
+		"channel", "reply": hud.set_tab("channel")
+		"avatar": hud.set_tab("profile")
+		"world": hud.set_tab("world")
+		"trophies":
+			hud.set_tab("studio")
+			_trophy_sheet()
+		"live":
+			hud.set_tab("studio")
+			_open_live()
+		"biz":
+			hud.set_tab("studio")
+			_open_biz()
+		"collect", "toby":
+			hud.set_tab("studio")
+			var p: Vector3 = world.coin_bubble.global_position if goto == "collect" else (world.toby.global_position if world.toby else world.player.global_position)
+			world.rig.focus(p, world.rig.size, 0.6)
+		_: hud.set_tab("studio")
 
 
 # =================================================================== événements
@@ -784,35 +933,51 @@ func _show_offline_summary() -> void:
 
 
 # =================================================================== coach
-func _coach_target(mission_id: String) -> Vector2:
+var _coach_focus_t := 0.0
+
+
+func _coach_target(goto: String) -> Vector2:
 	if has_modal():
 		return Vector2(-1, -1)
-	match mission_id:
-		"tuto_create":
-			if hud.tab != "studio":
-				return _center_top(hud.tab_button("studio"))
+	var page_tab := {"gear_buy": "gear", "gear_upgrade": "gear", "channel": "channel", "reply": "channel",
+		"avatar": "profile", "world": "world"}.get(goto, "studio") as String
+	if hud.tab != page_tab:
+		return _center_top(hud.tab_button(page_tab))
+	match goto:
+		"create":
 			if Game.production_stage() == "ready" or not Game.is_producing():
 				return _center_top(hud._prod_btn if Game.is_producing() else hud._create_btn)
-		"tuto_collect":
-			if hud.tab == "studio" and world.coin_bubble.visible:
-				return world.rig.cam.unproject_position(world.coin_bubble.global_position)
-		"tuto_upgrade":
-			if hud.tab != "gear":
-				return _center_top(hud.tab_button("gear"))
-			var gp: Variant = hud.pages.get("gear")
-			if gp != null and is_instance_valid(gp) and is_instance_valid(gp.get("first_buy")):
-				var fb: Button = gp.get("first_buy")
+		"collect":
+			if world.coin_bubble.visible:
+				return _world_point(world.coin_bubble.global_position)
+		"toby":
+			if world.toby:
+				return _world_point(world.toby.global_position + Vector3(0, 0.9, 0))
+		"trophies", "live", "biz", "missions":
+			return _center_top(hud.tiles.get(goto))
+		"arrange":
+			for b in hud.side_buttons():
+				if str(b.get_meta("act")) == "arrange":
+					return _center_top(b)
+		"gear_buy", "gear_upgrade", "avatar", "world":
+			var key := {"gear_buy": "first_buy", "gear_upgrade": "first_upgrade", "avatar": "edit_btn", "world": "move_btn"}[goto] as String
+			var pg: Variant = hud.pages.get(page_tab)
+			if pg != null and is_instance_valid(pg) and is_instance_valid(pg.get(key)):
+				var fb: Control = pg.get(key)
 				var r := fb.get_global_rect()
 				if fb.is_visible_in_tree() and r.position.y > 150 and r.end.y < hud.size.y - 150:
 					return Vector2(r.get_center().x, r.position.y + 10)
-		"tuto_channel":
-			return _center_top(hud.tab_button("channel"))
-		"tuto_toby":
-			if world.toby and hud.tab == "studio":
-				return world.rig.cam.unproject_position(world.toby.global_position + Vector3(0, 0.9, 0))
-			elif hud.tab != "studio":
-				return _center_top(hud.tab_button("studio"))
 	return Vector2(-1, -1)
+
+
+## Point 3D → écran ; si l'objet est hors de la zone visible, la caméra se recentre dessus.
+func _world_point(p: Vector3) -> Vector2:
+	var sp := world.rig.cam.unproject_position(p)
+	var vs := hud.size
+	if (sp.x < 40 or sp.x > vs.x - 40 or sp.y < vs.y * 0.12 or sp.y > vs.y * 0.72) and Time.get_ticks_msec() / 1000.0 - _coach_focus_t > 3.0:
+		_coach_focus_t = Time.get_ticks_msec() / 1000.0
+		world.rig.focus(p, world.rig.size, 0.6)
+	return sp
 
 
 func _center_top(c: Control) -> Vector2:

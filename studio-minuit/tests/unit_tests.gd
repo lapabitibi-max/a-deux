@@ -368,3 +368,28 @@ func test_relocate_keeps_toby_and_gear() -> void:
 	ok(Game.state.profile.toby_adopted, "Toby toujours là")
 	ok(Game.state.gear == gear_before, "matériel conservé")
 	ok(not Game.relocate("los_angeles"), "ville verrouillée refusée")
+
+
+func test_story_chapters_and_path() -> void:
+	Game._story_frame = -1
+	var chs: Array = Game.story_chapters()
+	ok(chs.size() == 9, "9 chapitres d'histoire")
+	var cur: Dictionary = Game.current_main()
+	ok(not cur.is_empty() and int(cur.get("chapter", -1)) >= 0, "une mission principale en cours")
+	ok(str(chs[0].state) == "current", "chapitre 1 en cours au départ")
+	ok(str(chs[1].state) == "locked", "chapitre 2 verrouillé au départ")
+	var has_main := false
+	for mv in Game.mission_list():
+		if mv.kind == "main":
+			has_main = true
+	ok(has_main, "la liste de missions montre la mission principale")
+	# parcours des villes
+	ok(str(Game.city_status("nova_bay").state) == "current", "Nova Bay = ville actuelle")
+	ok(str(Game.city_status("chambly").state) == "next", "Chambly = prochaine destination")
+	ok(str(Game.city_status("los_angeles").state) == "locked", "Los Angeles verrouillée")
+	ok(Game.next_city() == "chambly", "prochaine ville = Chambly")
+	# on ne peut pas sauter d'étape même avec niveau et argent
+	Game.state.res.level = 99
+	Game.state.res.coins = 1e12
+	ok(not bool(Game.city_status("los_angeles").prev_ok), "étape précédente requise")
+	ok(not Game.relocate("los_angeles"), "pas de saut direct vers Los Angeles")

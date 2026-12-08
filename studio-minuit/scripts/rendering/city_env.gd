@@ -201,7 +201,12 @@ func _buildings() -> void:
 			var pz := z + _rng.randf_range(-0.2, 0.2)
 			var inside := maxf(absf(px), absf(pz)) < start
 			var in_water := bool(th.get("water", false)) and pz > start - 0.2
-			if not inside and not in_water and Vector2(px, pz).length() < R - 0.9:
+			# esplanade dégagée autour du monument + avenue qui y mène depuis le logement
+			var lmv := Vector2(-(h0 + 4.2), -(h0 + 4.2))
+			var pv := Vector2(px, pz)
+			var tseg := clampf(pv.dot(lmv) / lmv.length_squared(), 0.0, 1.0)
+			var near_lm := pv.distance_to(lmv) < 3.0 or (pv.distance_to(lmv * tseg) < 1.6 and tseg > 0.3)
+			if not inside and not in_water and not near_lm and Vector2(px, pz).length() < R - 0.9:
 				xs.append(Vector3(px, 0, pz))
 			z += cell
 		x += cell

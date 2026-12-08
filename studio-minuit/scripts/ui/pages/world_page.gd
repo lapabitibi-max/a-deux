@@ -1,15 +1,16 @@
 extends Control
-## Onglet « Monde » : carte illustrée des villes (voyages, tendances locales,
-## bonus) et logements (achat, emménagement). Le studio 3D est reconstruit
-## à chaque déménagement.
+## Onglet « Monde » : parcours des 13 villes dans l'ordre (une ville = un logement
+## unique + un environnement unique), carte permanente « Prochaine destination »
+## et aperçu 3D manipulable du logement avant d'emménager.
 
 signal moved
 
-var tab := "map"
 var _box: VBoxContainer
-var _map: Control
 var _sel := ""
-var _city_card: VBoxContainer
+var _detail: VBoxContainer
+var _viewer: HomeViewer
+var _path: Control
+var move_btn: Button = null      # cible du tutoriel (Emménager)
 
 
 func _ready() -> void:
@@ -18,163 +19,330 @@ func _ready() -> void:
 	sc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	add_child(sc)
-	var m := UI.margin(24, 20, 24, 40)
+	var m := UI.margin(22, 20, 22, 40)
 	m.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc.add_child(m)
 	var v := UI.vbox(18)
 	m.add_child(v)
 	v.add_child(UI.title(Loc.t("tab_world"), UI.XL, UI.WHITE, HORIZONTAL_ALIGNMENT_LEFT))
-	# une seule carte : chaque ville débloque son logement
-	_box = UI.vbox(16)
+	_box = UI.vbox(18)
 	v.add_child(_box)
-	_sel = str(Game.state.city.current)
 	rebuild()
 
 
 func rebuild() -> void:
 	UI.clear(_box)
-	_build_map()
+	move_btn = null
+	_viewer = null
+	_build_next()
+	_build_path()
+	_detail = UI.vbox(12)
+	_box.add_child(_detail)
+	if _sel != "":
+		_show_city(_sel)
 
 
-# ------------------------------------------------------------ carte
-func _build_map() -> void:
-	var cur := DB.city(str(Game.state.city.current))
-	var here := UI.hbox(10)
-	here.add_child(UI.icon("pin", 44))
-	here.add_child(UI.label(Loc.t("wd_here", {"c": Loc.n(cur.name)}), UI.M, UI.WHITE, "title"))
-	_box.add_child(here)
-	_map = Control.new()
-	_map.custom_minimum_size = Vector2(0, 720)
-	_map.draw.connect(_draw_map)
-	_map.gui_input.connect(_on_map_input)
-	_map.mouse_filter = Control.MOUSE_FILTER_STOP
-	_box.add_child(_map)
-	_city_card = UI.vbox(12)
-	_box.add_child(_city_card)
-	_show_city(_sel)
+# ------------------------------------------------------------ prochaine destination
+func _cond_row(parent: Control, ok: bool, text: String) -> void:
+	var h := UI.hbox(10)
+	var ic := UI.icon("check" if ok else "lock", 34)
+	ic.modulate = Color("#2F9E3A") if ok else Color("#C24A6A")
+	h.add_child(ic)
+	var l := UI.label(text, 21, UI.INK, "title")
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(l)
+	parent.add_child(h)
 
 
-func _city_px(c: Dictionary) -> Vector2:
-	var p: Array = c.pos
-	var s := _map.size
-	return Vector2(s.x * (0.08 + (float(p[0]) + 4.0) / 12.4 * 0.84), s.y * (0.1 + (float(p[1]) + 4.0) / 9.0 * 0.8))
+func _thumb(kind: String, id: String, h: float) -> Control:
+	var frame := Panel.new()
+	frame.custom_minimum_size = Vector2(0, h)
+	frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	frame.add_theme_stylebox_override("panel", UI.flat(Color("#BFE0F7") if kind == "@city" else Color("#2B1A55"), 20))
+	frame.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var tr := TextureRect.new()
+	tr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_child(tr)
+	GearShot.request(kind, id, tr)
+	return frame
 
 
-func _blob(c: Vector2, r: float, seed: int, k := 1.0) -> PackedVector2Array:
-	var pts := PackedVector2Array()
-	for i in 28:
-		var a := TAU * i / 28.0
-		var n := 1.0 + 0.13 * sin(a * 3.0 + seed) + 0.08 * sin(a * 5.0 + seed * 1.7)
-		pts.append(c + Vector2(cos(a), sin(a) * 0.62) * r * n * k)
-	return pts
-
-
-## Carte illustrée : océan, îles avec plage, arbres et immeubles, routes, nuages, épingles.
-func _draw_map() -> void:
-	var s := _map.size
-	_map.draw_style_box(UI.flat(Color("#3FA7E8"), 30, UI.WHITE, 4), Rect2(Vector2.ZERO, s))
-	_map.draw_circle(s * 0.5, s.x * 0.42, Color(0.6, 0.9, 1.0, 0.18))
-	for i in 12:
-		var y := s.y * (i + 0.5) / 12.0
-		for k in 5:
-			var x := fmod(k * s.x / 4.0 + i * 53.0, s.x)
-			_map.draw_arc(Vector2(x, y), 12, PI * 1.15, PI * 1.85, 8, Color(1, 1, 1, 0.22), 3)
+func _build_next() -> void:
+	var nid := Game.next_city()
+	var card := UI.card(Color("#FFF8EC"), 30, 20, UI.GOLD, 4)
+	var v := UI.vbox(10)
+	var head := UI.hbox(10)
+	head.add_child(UI.icon("plane", 40))
+	var hl := UI.label(Loc.t("wd_next_title"), UI.S, Color("#B07A12"), "title_bold")
+	hl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(hl)
+	v.add_child(head)
+	if nid == "":
+		v.add_child(UI.label(Loc.t("wd_all_done"), UI.M, UI.INK, "title_bold"))
+		v.add_child(UI.para(Loc.t("wd_all_done_sub"), 20, Color("#5A4A88")))
+		card.add_child(v)
+		_box.add_child(card)
+		return
+	var c := DB.city(nid)
+	var cs := Game.city_status(nid)
+	var hp := DB.prop(str(c.get("home", "")))
+	v.add_child(UI.label("%d · %s" % [int(cs.index) + 1, Loc.n(c.name)], UI.L, UI.INK, "title_bold"))
+	v.add_child(UI.label(Loc.n(hp.get("name", {})), UI.S, Color("#7B4DFF"), "title"))
+	var pics := UI.hbox(10)
+	pics.add_child(_thumb("@city", nid, 190))
+	pics.add_child(_thumb("@home", str(hp.get("id", "")), 190))
+	v.add_child(pics)
 	var lvl := int(Game.state.res.level)
-	# routes vers les villes visitées
-	var home := _city_px(DB.city("nova_bay"))
-	for id in Game.state.city.visited:
-		if id != "nova_bay":
-			_dashed(home, _city_px(DB.city(id)))
-	for c in DB.cities:
-		var p := _city_px(c)
-		var seed := str(c.id).hash() % 1000
-		var ok := lvl >= int(c.level)
-		var grass := Color("#6CCB5F") if ok else Color("#8A93A8")
-		var sand := Color("#F4DDA6") if ok else Color("#B8B4C4")
-		_map.draw_colored_polygon(_blob(p + Vector2(0, 14), 64, seed), Color(0.05, 0.2, 0.45, 0.25))
-		_map.draw_colored_polygon(_blob(p + Vector2(0, 6), 64, seed), Color("#2E8A4A") if ok else Color("#6A6F80"))
-		_map.draw_colored_polygon(_blob(p, 64, seed), sand)
-		_map.draw_colored_polygon(_blob(p + Vector2(0, -4), 54, seed, 0.95), grass)
-		var rng := RandomNumberGenerator.new()
-		rng.seed = seed
-		# immeubles (couleur de la ville)
-		var bc := Color(str(c.color)) if ok else Color("#7C7890")
-		for bi in 4:
-			var bx := p.x - 28 + bi * 15 + rng.randf_range(-3, 3)
-			var bh := rng.randf_range(22, 46)
-			_map.draw_rect(Rect2(bx, p.y - 6 - bh, 13, bh), bc.darkened(0.15 * (bi % 2)))
-			for wy in range(int(p.y - bh), int(p.y - 10), 8):
-				_map.draw_rect(Rect2(bx + 3, wy, 3, 4), Color("#FFF1B8"))
-				_map.draw_rect(Rect2(bx + 8, wy, 3, 4), Color("#FFF1B8"))
-		# arbres
-		for ti in 4:
-			var tp := p + Vector2(rng.randf_range(-46, 46), rng.randf_range(4, 18))
-			if absf(tp.x - p.x) < 30 and tp.y < p.y + 8:
-				tp.x += 40.0 * signf(tp.x - p.x + 0.1)
-			_map.draw_rect(Rect2(tp.x - 2, tp.y - 6, 4, 10), Color("#8A5A3A"))
-			_map.draw_circle(tp + Vector2(0, -10), 9, Color("#3FA65A") if ok else Color("#7F8796"))
-	# nuages
-	for k in 3:
-		var cp := Vector2(s.x * (0.2 + 0.3 * k), s.y * (0.08 + 0.38 * (k % 2)))
-		for d in [Vector2(-18, 0), Vector2(0, -8), Vector2(18, 0)]:
-			_map.draw_circle(cp + d, 16, Color(1, 1, 1, 0.75))
-	var plane := UI.icon_tex("plane")
-	if plane:
-		_map.draw_texture_rect(plane, Rect2(Vector2(s.x * 0.42, s.y * 0.04), Vector2(56, 56)), false)
-	var f := UI.font("title_bold")
-	for c in DB.cities:
-		var p := _city_px(c)
-		var unlocked := lvl >= int(c.level)
-		var is_cur: bool = c.id == Game.state.city.current
-		if c.id == _sel:
-			# épingle rouge
-			_map.draw_circle(p + Vector2(0, -78), 22, Color("#FF4D5E"))
-			_map.draw_colored_polygon(PackedVector2Array([p + Vector2(-16, -66), p + Vector2(16, -66), p + Vector2(0, -40)]), Color("#FF4D5E"))
-			_map.draw_circle(p + Vector2(0, -78), 9, Color.WHITE)
-		var ic := UI.icon_tex("house" if is_cur else ("lock" if not unlocked else ""))
-		if ic and c.id != _sel:
-			_map.draw_texture_rect(ic, Rect2(p + Vector2(-20, -74), Vector2(40, 40)), false)
-		var name := Loc.n(c.name)
-		var fs := int(18 * UI.text_scale)
-		var w := f.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		var pill := Rect2(p + Vector2(-w / 2.0 - 12, 28), Vector2(w + 24, 32))
-		_map.draw_style_box(UI.flat(Color("#2A1A4A") if c.id != _sel else Color("#4A2C9A"), 16, UI.WHITE, 2), pill)
-		_map.draw_string(f, p + Vector2(-w / 2.0, 51), name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE)
+	_cond_row(v, bool(cs.level_ok), Loc.t("wd_need_level", {"n": int(cs.level), "c": lvl}))
+	if float(cs.price) > 0.0:
+		_cond_row(v, bool(cs.money_ok), Loc.t("wd_need_money", {"p": Loc.num(float(cs.price)), "c": Loc.num(Game.coins())}))
+	if int(cs.index) > 0:
+		_cond_row(v, bool(cs.prev_ok), Loc.t("wd_need_prev", {"c": str(cs.prev)}))
+	var perks: Dictionary = hp.get("perks", {})
+	# n'afficher que les bonus non nuls
+	var parts: PackedStringArray = []
+	for e in [["views", float(c.bonus.get("views", 0.0)) + float(perks.get("views", 0.0))],
+			["revenue", float(perks.get("revenue", 0.0))], ["quality", float(perks.get("quality", 0.0))]]:
+		if absf(float(e[1])) > 0.0001:
+			parts.append("%s %s" % [Loc.t("wd_bonus_" + str(e[0])), Loc.percent(float(e[1]))])
+	var bonus := Loc.t("wd_next_bonus", {"list": " · ".join(parts)})
+	var bl := UI.label(bonus, 20, Color("#2F9E3A"), "title")
+	bl.visible = not parts.is_empty()
+	bl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(bl)
+	# progression vers le déblocage (niveau et argent)
+	var pl := clampf(float(lvl) / maxf(1.0, float(cs.level)), 0.0, 1.0)
+	var pm := 1.0 if float(cs.price) <= 0.0 else clampf(Game.coins() / float(cs.price), 0.0, 1.0)
+	var prog := minf(pl, pm) if bool(cs.prev_ok) else 0.0
+	var ph := UI.hbox(10)
+	var bar := UI.bar(prog, UI.GREEN if prog >= 1.0 else Color("#7B4DFF"), 22, Color("#E6DCF7"))
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	ph.add_child(bar)
+	ph.add_child(UI.label(Loc.t("wd_ready") if prog >= 1.0 else "%d %%" % int(prog * 100.0), 19, UI.INK, "title_bold"))
+	v.add_child(ph)
+	var row := UI.hbox(10)
+	var see := UI.button(Loc.t("wd_preview"), "dark", "views", UI.S, 84)
+	see.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	see.pressed.connect(func(): _select(nid))
+	row.add_child(see)
+	var b := _move_button(nid, cs)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(b)
+	v.add_child(row)
+	card.add_child(v)
+	_box.add_child(card)
 
 
-func _dashed(a: Vector2, b: Vector2) -> void:
-	var n := int(a.distance_to(b) / 18.0)
+func _move_button(id: String, cs: Dictionary) -> Button:
+	var b: Button
+	if str(cs.state) == "current":
+		b = UI.button(Loc.t("wd_you_are_here"), "dark", "pin", UI.S, 84)
+		b.disabled = true
+		return b
+	var ok: bool = bool(cs.level_ok) and bool(cs.prev_ok) and bool(cs.money_ok)
+	var price: float = float(cs.price)
+	b = UI.button(Loc.t("wd_move_in") if price <= 0.0 else Loc.t("wd_move_in_c", {"c": Loc.num(price)}), "gold" if ok else "dark", "house" if ok else "lock", UI.S, 84)
+	b.disabled = not ok
+	if ok and move_btn == null:
+		move_btn = b
+	b.pressed.connect(func():
+		if Game.relocate(id):
+			Sfx.play("door")
+			Sfx.play("chime")
+			_sel = ""
+			moved.emit()
+			rebuild())
+	return b
+
+
+# ------------------------------------------------------------ parcours
+func _cols() -> int:
+	var w := get_viewport_rect().size.x
+	return 5 if w > 1100 else (4 if w > 800 else 3)
+
+
+func _build_path() -> void:
+	var card := UI.card(Color("#2A1F52"), 30, 18, Color("#5A44A0"), 3)
+	var v := UI.vbox(12)
+	var head := UI.hbox(10)
+	var t := UI.label(Loc.t("wd_path_title"), UI.S, UI.WHITE, "title_bold")
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(t)
+	var n_vis := 0
+	for c in DB.cities:
+		if str(c.id) in Game.state.city.visited:
+			n_vis += 1
+	head.add_child(UI.label(Loc.t("wd_path_prog", {"a": n_vis, "b": DB.cities.size()}), UI.XS, UI.GOLD, "title"))
+	v.add_child(head)
+	v.add_child(UI.bar(float(n_vis) / float(DB.cities.size()), UI.GOLD, 14, Color("#3B2C70")))
+	var lg := HFlowContainer.new()
+	lg.add_theme_constant_override("h_separation", 14)
+	for spec in [["pin", "wd_lg_here", UI.GOLD], ["check", "wd_lg_visited", UI.GREEN], ["sparkle", "wd_lg_next", Color("#FF8AD8")], ["lock", "wd_lg_locked", UI.LAVENDER]]:
+		var h := UI.hbox(4)
+		var ic := UI.icon(spec[0], 26)
+		ic.modulate = spec[2]
+		h.add_child(ic)
+		h.add_child(UI.label(Loc.t(spec[1]), 17, UI.LAVENDER))
+		lg.add_child(h)
+	v.add_child(lg)
+	var n: int = DB.cities.size()
+	var rows := int(ceil(float(n) / _cols()))
+	_path = Control.new()
+	_path.custom_minimum_size = Vector2(0, rows * 236.0 + 10.0)
+	_path.draw.connect(_draw_path)
+	v.add_child(_path)
 	for i in n:
-		if i % 2 == 0:
-			_map.draw_line(a.lerp(b, float(i) / n), a.lerp(b, float(i + 1) / n), Color(1, 1, 1, 0.55), 4)
+		_path.add_child(_stop(DB.cities[i], i))
+	_path.resized.connect(_layout_path)
+	card.add_child(v)
+	_box.add_child(card)
+	_layout_path.call_deferred()
 
 
-func _on_map_input(ev: InputEvent) -> void:
-	if ev is InputEventScreenTouch and not ev.pressed:
-		var best := ""
-		var bd := 90.0
-		for c in DB.cities:
-			var d := (ev.position as Vector2).distance_to(_city_px(c) + Vector2(0, -20))
-			if d < bd:
-				bd = d
-				best = c.id
-		if best != "":
-			_sel = best
-			Sfx.play("select")
-			_map.queue_redraw()
-			_show_city(best)
+## Position (en serpentin) du i-ème arrêt.
+func _stop_center(i: int) -> Vector2:
+	var cols := _cols()
+	var r := i / cols
+	var k := i % cols
+	if r % 2 == 1:
+		k = cols - 1 - k
+	var cw := _path.size.x / cols
+	return Vector2(cw * (k + 0.5), 236.0 * r + 112.0)
+
+
+func _layout_path() -> void:
+	if _path == null or not is_instance_valid(_path):
+		return
+	var cw := _path.size.x / _cols()
+	for i in _path.get_child_count():
+		var node: Control = _path.get_child(i)
+		var w := minf(cw - 14.0, 220.0)
+		node.size = Vector2(w, 214)
+		node.position = _stop_center(i) - Vector2(w / 2.0, 104)
+	_path.queue_redraw()
+
+
+func _draw_path() -> void:
+	var n: int = DB.cities.size()
+	for i in n - 1:
+		var a := _stop_center(i)
+		var b := _stop_center(i + 1)
+		var done: bool = str(DB.cities[i + 1].id) in Game.state.city.visited
+		var col := UI.GOLD if done else Color(0.75, 0.68, 1.0, 0.55)
+		var d := b - a
+		var steps := maxi(2, int(d.length() / 18.0))
+		for s in steps:
+			if s % 2 == 0:
+				_path.draw_line(a + d * (float(s) / steps), a + d * (float(s + 1) / steps), col, 7.0 if done else 5.0, true)
+
+
+func _stop(c: Dictionary, i: int) -> Control:
+	var cs := Game.city_status(str(c.id))
+	var stt := str(cs.state)
+	var is_next := str(c.id) == Game.next_city()
+	var b := Button.new()
+	b.focus_mode = Control.FOCUS_NONE
+	var border := {"current": UI.GOLD, "visited": UI.GREEN, "available": Color("#FF8AD8")}.get(stt, Color("#5A44A0")) as Color
+	if is_next:
+		border = Color("#FF8AD8")
+	var sb := UI.flat(Color("#3B2C70") if stt != "locked" or is_next else Color("#2B2250"), 24, border, 4 if (stt != "locked" or is_next) else 2)
+	for st in ["normal", "hover", "pressed", "focus"]:
+		b.add_theme_stylebox_override(st, sb)
+	b.pressed.connect(func(): _select(str(c.id)))
+	var v := VBoxContainer.new()
+	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	v.offset_left = 6
+	v.offset_right = -6
+	v.offset_top = 6
+	v.offset_bottom = -6
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_theme_constant_override("separation", 2)
+	b.add_child(v)
+	var th := _thumb("@city", str(c.id), 150)
+	if stt == "locked" and not is_next:
+		th.modulate = Color(0.78, 0.78, 0.86)
+	v.add_child(th)
+	var nl := UI.label(Loc.n(c.name), 19, UI.WHITE, "title_bold", HORIZONTAL_ALIGNMENT_CENTER)
+	nl.clip_text = true
+	nl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(nl)
+	var sub := Loc.t("lock_level", {"n": int(c.level)}) if not bool(cs.level_ok) else Loc.t("wd_st_" + ("next" if is_next and stt == "next" else stt))
+	var sl := UI.label(sub, 15, UI.LAVENDER, "body", HORIZONTAL_ALIGNMENT_CENTER)
+	sl.clip_text = true
+	sl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(sl)
+	# numéro d'étape
+	var num := Label.new()
+	num.text = str(i + 1)
+	num.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	num.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	num.add_theme_font_size_override("font_size", 22)
+	num.add_theme_color_override("font_color", UI.INK)
+	var np := PanelContainer.new()
+	np.add_theme_stylebox_override("panel", UI.flat(border if (stt != "locked" or is_next) else Color("#9C8FD0"), 20))
+	np.custom_minimum_size = Vector2(40, 40)
+	np.position = Vector2(-8, -8)
+	np.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	np.add_child(num)
+	b.add_child(np)
+	# badge d'état
+	var icon := {"current": "pin", "visited": "check", "available": "sparkle"}.get(stt, "sparkle" if is_next else "lock") as String
+	var ic := UI.icon(icon, 36)
+	ic.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	ic.offset_left = -30
+	ic.offset_right = 6
+	ic.offset_top = -10
+	ic.offset_bottom = 26
+	ic.modulate = border if (stt != "locked" or is_next) else UI.LAVENDER
+	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(ic)
+	return b
+
+
+# ------------------------------------------------------------ détail d'une ville
+func _select(id: String) -> void:
+	_sel = id
+	Sfx.play("select")
+	_show_city(id)
+	await get_tree().process_frame
+	var sc := get_child(0) as ScrollContainer
+	if sc and is_instance_valid(_detail):
+		sc.ensure_control_visible(_detail)
 
 
 func _show_city(id: String) -> void:
-	UI.clear(_city_card)
+	UI.clear(_detail)
+	_viewer = null
 	var c := DB.city(id)
 	if c.is_empty():
 		return
-	var lvl := int(Game.state.res.level)
+	var cs := Game.city_status(id)
+	var hp := DB.prop(str(c.get("home", "")))
 	var card := UI.card(Color("#F6F1FF"), 28, 20, Color("#B99BFF"), 3)
 	var v := UI.vbox(10)
-	v.add_child(UI.title(Loc.n(c.name), UI.L, UI.INK, HORIZONTAL_ALIGNMENT_LEFT))
+	v.add_child(UI.title("%d · %s" % [int(cs.index) + 1, Loc.n(c.name)], UI.L, UI.INK, HORIZONTAL_ALIGNMENT_LEFT))
 	v.add_child(UI.para(Loc.n(c.desc), 20, Color("#5A4A88")))
+	# aperçu 3D manipulable : vraie scène du logement + ville
+	_viewer = HomeViewer.new()
+	v.add_child(_viewer)
+	_viewer.show_home(str(hp.get("id", "small_room")), id)
+	var cmp := UI.hbox(10)
+	var b_new := UI.button(Loc.t("wd_compare_new"), "primary", "house", 19, 64)
+	b_new.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var b_cur := UI.button(Loc.t("wd_compare_cur"), "dark", "back", 19, 64)
+	b_cur.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b_new.pressed.connect(func(): _viewer.show_home(str(hp.get("id", "small_room")), id))
+	b_cur.pressed.connect(func(): _viewer.show_home(str(Game.state.properties.active), str(Game.state.city.current)))
+	cmp.add_child(b_new)
+	cmp.add_child(b_cur)
+	v.add_child(cmp)
+	v.add_child(UI.label(Loc.t("wd_viewer_hint"), 17, Color("#7A6AA8")))
 	var tr: Array = []
 	for t in c.get("trends", []):
 		tr.append(Loc.n(DB.cat(str(t)).get("name", {})))
@@ -183,19 +351,7 @@ func _show_city(id: String) -> void:
 	for r in [r1, r2]:
 		(r.get_child(1) as Label).add_theme_color_override("font_color", Color("#5A4A88"))
 		v.add_child(r)
-	var hp := DB.prop(str(c.get("home", "")))
 	if not hp.is_empty():
-		var frame := Panel.new()
-		frame.custom_minimum_size = Vector2(0, 260)
-		frame.add_theme_stylebox_override("panel", UI.flat(Color("#2B1A55"), 22))
-		frame.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
-		var shot_tr := TextureRect.new()
-		shot_tr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		shot_tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		shot_tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		frame.add_child(shot_tr)
-		GearShot.request("@home", str(hp.id), shot_tr)
-		v.add_child(frame)
 		var hh := UI.hbox(10)
 		hh.add_child(UI.icon("house", 48))
 		var hv := UI.vbox(2)
@@ -206,72 +362,16 @@ func _show_city(id: String) -> void:
 		v.add_child(hh)
 		v.add_child(UI.para(Loc.n(hp.desc), 19, Color("#5A4A88")))
 		var perks: Dictionary = hp.perks
-		v.add_child(UI.label(Loc.t("wd_perks", {"q": Loc.percent(float(perks.quality)), "v": Loc.percent(float(perks.views)), "o": int(perks.offline_h), "r": Loc.percent(float(perks.revenue))}), UI.XS, Color("#2F9E3A"), "title"))
-	var b: Button
-	var owned: bool = str(c.get("home", "")) in Game.state.properties.owned
-	if id == Game.state.city.current and str(c.get("home", "")) == str(Game.state.properties.active):
-		b = UI.button(Loc.t("wd_you_are_here"), "dark", "pin", UI.S, 84)
-		b.disabled = true
-	elif lvl < int(c.level):
-		b = UI.button(Loc.t("lock_level", {"n": int(c.level)}), "dark", "lock", UI.S, 84)
-		b.disabled = true
-	else:
-		var price := 0.0 if owned or hp.is_empty() else float(hp.price)
-		b = UI.button(Loc.t("wd_move_in") if price <= 0.0 else Loc.t("wd_move_in_c", {"c": Loc.num(price)}), "gold", "house", UI.M, 90)
-		b.disabled = price > 0.0 and not Game.can_afford(price)
-		b.pressed.connect(func():
-			if Game.relocate(id):
-				Sfx.play("door")
-				Sfx.play("chime")
-				moved.emit()
-				rebuild())
-	v.add_child(b)
+		var pk := UI.label(Loc.t("wd_perks", {"q": Loc.percent(float(perks.quality)), "v": Loc.percent(float(perks.views)), "o": int(perks.offline_h), "r": Loc.percent(float(perks.revenue))}), UI.XS, Color("#2F9E3A"), "title")
+		pk.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		v.add_child(pk)
+	if str(cs.state) != "current":
+		_cond_row(v, bool(cs.level_ok), Loc.t("wd_need_level", {"n": int(cs.level), "c": int(Game.state.res.level)}))
+		if float(cs.price) > 0.0:
+			_cond_row(v, bool(cs.money_ok), Loc.t("wd_need_money", {"p": Loc.num(float(cs.price)), "c": Loc.num(Game.coins())}))
+		if int(cs.index) > 0:
+			_cond_row(v, bool(cs.prev_ok), Loc.t("wd_need_prev", {"c": str(cs.prev)}))
+	v.add_child(_move_button(id, cs))
 	card.add_child(v)
-	_city_card.add_child(card)
+	_detail.add_child(card)
 	UI.pop_in(card)
-
-
-# ------------------------------------------------------------ logements
-func _build_homes() -> void:
-	_box.add_child(UI.para(Loc.t("wd_homes_note"), UI.S, UI.LAVENDER))
-	var lvl := int(Game.state.res.level)
-	var owned: Array = Game.state.properties.owned
-	for p in DB.properties:
-		var card := UI.card(Color("#3B2770"), 28, 20, UI.GOLD if p.id == Game.state.properties.active else Color("#5A44A0"), 3)
-		var v := UI.vbox(10)
-		var h := UI.hbox(12)
-		h.add_child(UI.icon("house", 64))
-		var tv := UI.vbox(2)
-		tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tv.add_child(UI.label(Loc.n(p.name), UI.M, UI.WHITE, "title_bold"))
-		tv.add_child(UI.label("%s · %d m²" % [Loc.n(DB.city(str(p.city)).get("name", {})), int(p.area)], UI.XS, UI.LAVENDER))
-		h.add_child(tv)
-		v.add_child(h)
-		v.add_child(UI.para(Loc.n(p.desc), UI.XS, Color(1, 1, 1, 0.8)))
-		var perks: Dictionary = p.perks
-		var pl := Loc.t("wd_perks", {"q": Loc.percent(float(perks.quality)), "v": Loc.percent(float(perks.views)), "o": int(perks.offline_h), "r": Loc.percent(float(perks.revenue))})
-		v.add_child(UI.label(pl, UI.XS, UI.GREEN))
-		var b: Button
-		if p.id == Game.state.properties.active:
-			b = UI.button(Loc.t("wd_home_current"), "dark", "check", UI.S, 80)
-			b.disabled = true
-		elif p.id in owned:
-			b = UI.button(Loc.t("wd_move"), "teal", "house", UI.S, 84)
-			b.pressed.connect(func():
-				if Game.move_to(str(p.id)):
-					Sfx.play("door")
-					moved.emit()
-					rebuild())
-		elif lvl < int(p.level):
-			b = UI.button(Loc.t("lock_level", {"n": int(p.level)}), "dark", "lock", UI.S, 80)
-			b.disabled = true
-		else:
-			b = UI.button(Loc.t("wd_buy", {"c": Loc.num(float(p.price))}), "gold", "coin", UI.S, 84)
-			b.disabled = not Game.can_afford(float(p.price))
-			b.pressed.connect(func():
-				if Game.buy_property(str(p.id)):
-					Sfx.play("purchase")
-					rebuild())
-		v.add_child(b)
-		card.add_child(v)
-		_box.add_child(card)
