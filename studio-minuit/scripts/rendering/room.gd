@@ -506,8 +506,12 @@ func _build_audio(desk: Node3D, i: int, dd: float) -> void:
 	match i:
 		0:
 			# micro du téléphone : un téléphone posé
-			MK.add(g, MK.rounded_box(Vector3(0.08, 0.012, 0.16), 0.01), MK.mat(DARK), Vector3(0, 0.006, 0.12), Vector3(0, 20, 0))
-			_screen(g, Vector2(0.07, 0.14), Vector3(0, 0.0135, 0.12), "chat", Vector3(-90, 20, 0))
+			MK.add(g, MK.rounded_box(Vector3(0.12, 0.02, 0.08), 0.008), MK.mat(DARK), Vector3(0, 0.01, 0.1), Vector3(0, 20, 0))
+			var ph := MK.node(g, "Phone", Vector3(0, 0.02, 0.1))
+			ph.rotation_degrees = Vector3(-18, 20, 0)
+			MK.add(ph, MK.rounded_box(Vector3(0.09, 0.17, 0.014), 0.014), MK.mat(Color("#4A4560"), "gloss"), Vector3(0, 0.085, 0))
+			_screen(ph, Vector2(0.078, 0.15), Vector3(0, 0.085, 0.0085), "chat")
+			MK.add(ph, MK.capsule_mesh(0.012, 0.05), MK.mat(Color("#FF62D0"), "glow", 1.4), Vector3(0, 0.2, 0.02), Vector3.ZERO, Vector3.ONE, false)
 		1:
 			# micro-cravate + câble enroulé
 			MK.add(g, MK.rounded_box(Vector3(0.06, 0.02, 0.09), 0.01), MK.mat(DARK), Vector3(0, 0.01, 0.12))
@@ -632,13 +636,25 @@ func _build_camera(pos: Vector3, i: int) -> void:
 	var n := MK.node(self, "CameraRig", pos)
 	n.rotation_degrees.y = 180.0
 	gear_nodes["camera"] = n
-	var th := 1.3
+	var th := 1.25
 	var heavy := i >= 6
-	# trépied
+	# vrai trépied : 3 pieds écartés qui se rejoignent sur une rotule + colonne centrale
+	var lm := MK.mat(Color("#3A3550") if i < 8 else GOLD, "metal")
+	var lr := 0.016 if not heavy else 0.024
+	var hub_y := th - 0.32
 	for a in 3:
 		var ang := TAU * a / 3.0 + PI / 2.0
-		MK.add(n, MK.cyl_mesh(0.014 if not heavy else 0.022, 0.014 if not heavy else 0.022, th * 1.02, 8), MK.mat(DARK if i < 8 else GOLD, "metal" if i >= 4 else "matte"), Vector3(cos(ang) * 0.17, th / 2.0, sin(ang) * 0.17), Vector3(sin(ang) * 10, 0, -cos(ang) * 10))
-	MK.add(n, MK.cyl_mesh(0.04, 0.05, 0.08, 12), MK.mat(DARK), Vector3(0, th, 0))
+		var foot := Vector3(cos(ang) * 0.34, 0.0, sin(ang) * 0.34)
+		var top := Vector3(cos(ang) * 0.04, hub_y, sin(ang) * 0.04)
+		MK.add(n, MK.strand([foot + Vector3(0, 0.02, 0), foot.lerp(top, 0.5), top], lr, lr * 0.8, 1.0, 3, 7), lm)
+		MK.add(n, MK.sphere_mesh(lr * 1.7), MK.mat(Color("#1B1726"), "soft"), foot + Vector3(0, lr * 0.9, 0), Vector3.ZERO, Vector3(1, 0.6, 1))
+		# entretoise vers la colonne
+		MK.add(n, MK.strand([foot.lerp(top, 0.55), Vector3(0, hub_y * 0.52, 0)], lr * 0.5, lr * 0.5, 1.0, 2, 5), lm)
+	MK.add(n, MK.cyl_mesh(0.045, 0.05, 0.07, 14), MK.mat(DARK), Vector3(0, hub_y, 0))
+	MK.add(n, MK.cyl_mesh(0.016, 0.016, th - hub_y + 0.02, 10), MK.mat(GREY, "metal"), Vector3(0, (hub_y + th) / 2.0, 0))
+	MK.add(n, MK.sphere_mesh(0.032), MK.mat(DARK, "gloss"), Vector3(0, th, 0))
+	# poignée de rotule
+	MK.add(n, MK.strand([Vector3(0, th, 0), Vector3(0.12, th - 0.03, 0.12), Vector3(0.22, th - 0.07, 0.22)], 0.011, 0.014, 1.0, 3, 6), MK.mat(DARK))
 	if i >= 8:
 		# rails de travelling
 		for sx in [-1, 1]:
@@ -648,11 +664,17 @@ func _build_camera(pos: Vector3, i: int) -> void:
 	# le « devant » de la caméra regarde -z du nœud (vers le joueur après rotation)
 	match i:
 		0, 1:
-			MK.add(head, MK.rounded_box(Vector3(0.12, 0.03, 0.03), 0.01), MK.mat(DARK), Vector3(0, 0.0, 0))
-			MK.add(head, MK.rounded_box(Vector3(0.09, 0.17, 0.012), 0.012), MK.mat(Color("#4A4560") if i == 0 else accent.darkened(0.3), "gloss"), Vector3(0, 0.08, 0))
-			MK.add(head, MK.cyl_mesh(0.012, 0.012, 0.01, 10), MK.mat(DARK.darkened(0.3), "gloss"), Vector3(0.025, 0.13, -0.008), Vector3(90, 0, 0))
+			# pince + téléphone bien visible, écran allumé côté opérateur
+			MK.add(head, MK.rounded_box(Vector3(0.16, 0.035, 0.05), 0.012), MK.mat(DARK), Vector3(0, 0.0, 0))
+			MK.add(head, MK.rounded_box(Vector3(0.022, 0.07, 0.05), 0.008), MK.mat(DARK), Vector3(-0.075, 0.03, 0))
+			MK.add(head, MK.rounded_box(Vector3(0.022, 0.07, 0.05), 0.008), MK.mat(DARK), Vector3(0.075, 0.03, 0))
+			MK.add(head, MK.rounded_box(Vector3(0.13, 0.24, 0.018), 0.018), MK.mat(Color("#4A4560") if i == 0 else accent.darkened(0.3), "gloss"), Vector3(0, 0.12, 0))
+			_screen(head, Vector2(0.11, 0.21), Vector3(0, 0.12, 0.0105), "edit")
+			MK.add(head, MK.cyl_mesh(0.016, 0.016, 0.012, 12), MK.mat(DARK.darkened(0.3), "gloss"), Vector3(0.03, 0.2, -0.012), Vector3(90, 0, 0))
 			if i == 1:
-				MK.add(head, MK.cyl_mesh(0.012, 0.012, 0.01, 10), MK.mat(DARK.darkened(0.3), "gloss"), Vector3(0.025, 0.1, -0.008), Vector3(90, 0, 0))
+				MK.add(head, MK.cyl_mesh(0.016, 0.016, 0.012, 12), MK.mat(DARK.darkened(0.3), "gloss"), Vector3(0.03, 0.165, -0.012), Vector3(90, 0, 0))
+			var rec0 := MK.add(head, MK.sphere_mesh(0.012), MK.mat(Color("#FF4D5E"), "glow", 2.5), Vector3(-0.04, 0.22, 0.012), Vector3.ZERO, Vector3.ONE, false)
+			_blinkers.append(rec0)
 		2:
 			MK.add(head, MK.capsule_mesh(0.04, 0.16), MK.mat(DARK.lightened(0.1), "gloss"), Vector3(0, 0.03, 0), Vector3(0, 0, 90))
 			MK.add(head, MK.cyl_mesh(0.025, 0.025, 0.02, 14), MK.mat(Color("#1A1424"), "gloss"), Vector3(0, 0.03, -0.035), Vector3(90, 0, 0))
@@ -773,6 +795,13 @@ func _build_trophies(won: Array) -> void:
 	MK.add(n, MK.rounded_box(Vector3(0.28, 0.05, 1.45), 0.02), MK.mat(wood.lightened(0.12)), Vector3(0.14, 0.45, 0))
 	for sz in [-1, 1]:
 		MK.add(n, MK.rounded_box(Vector3(0.05, 0.14, 0.05), 0.01), MK.mat(DARK), Vector3(0.06, -0.08, sz * 0.6))
+	# vitrine : fond sombre, rubans lumineux et plaque « Trophées » (liée au menu Trophées)
+	MK.add(n, MK.rounded_box(Vector3(0.02, 1.0, 1.55), 0.03), MK.mat(DARK.lightened(0.08), "gloss"), Vector3(0.012, 0.36, 0), Vector3.ZERO, Vector3.ONE, false)
+	for yy in [0.42, -0.03]:
+		MK.add(n, MK.rounded_box(Vector3(0.012, 0.012, 1.4), 0.004), MK.mat(GOLD, "glow", 2.0), Vector3(0.27, yy, 0), Vector3.ZERO, Vector3.ONE, false)
+	var plate := MK.label3d(n, Loc.t("pf_trophies").to_upper(), 64, GOLD, Vector3(0.03, 0.93, 0))
+	plate.rotation_degrees.y = 90
+	plate.pixel_size = 0.0035
 	var list: Array = []
 	for t in DB.progression.trophies:
 		if t.id in won:
@@ -792,6 +821,7 @@ func _build_trophies(won: Array) -> void:
 
 func _trophy(parent: Node3D, p: Vector3, c: Color, tier: String, k: int) -> void:
 	var t := MK.node(parent, "Trophy%d" % k, p)
+	t.scale = Vector3.ONE * 1.3
 	var kind := "metal"
 	if tier in ["neon", "cosmic", "legend"]:
 		kind = "glow"

@@ -10,6 +10,9 @@ var _total: ProgressBar
 var _total_lbl: Label
 
 
+var first_buy: Button = null
+
+
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var sc := ScrollContainer.new()
@@ -43,6 +46,7 @@ func _on_coins(_a: float) -> void:
 
 
 func rebuild() -> void:
+	first_buy = null
 	UI.clear(_list)
 	var g := Sim.gear_quality(Game.state)
 	_total.value = clampf(float(g.total), 0.0, 1.0)
@@ -99,6 +103,15 @@ func _slot_card(s: Dictionary) -> Control:
 	else:
 		var nc := UI.card(Color("#2B1A55"), 22, 16, Color("#FFD45C") if lvl >= int(nxt.level) and Game.can_afford(float(nxt.price)) else Color("#5A44A0"), 3)
 		var nv := UI.vbox(8)
+		# aperçu 3D : l'objet actuel dans le studio → le prochain modèle
+		var pv := UI.hbox(6)
+		pv.alignment = BoxContainer.ALIGNMENT_CENTER
+		pv.add_child(_shot(str(s.id), str(cur.id), Loc.t("gear_now")))
+		var ar := UI.icon("chevron", 40)
+		ar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		pv.add_child(ar)
+		pv.add_child(_shot(str(s.id), str(nxt.id), Loc.t("gear_then")))
+		nv.add_child(pv)
 		var nh := UI.hbox(10)
 		nh.add_child(UI.icon("sparkle", 36))
 		var nl := UI.label(Loc.t("gear_next", {"n": Loc.n(nxt.name)}), UI.S, UI.WHITE, "title_bold")
@@ -115,6 +128,8 @@ func _slot_card(s: Dictionary) -> Control:
 		else:
 			buy = UI.button(Loc.t("gear_buy", {"c": Loc.num(float(nxt.price))}), "gold", "coin", UI.S, 84)
 			buy.disabled = not Game.can_afford(float(nxt.price))
+			if first_buy == null and not buy.disabled:
+				first_buy = buy
 			buy.pressed.connect(func():
 				if Game.buy_next_gear(str(s.id)):
 					Sfx.play("purchase")
@@ -126,3 +141,24 @@ func _slot_card(s: Dictionary) -> Control:
 		v.add_child(nc)
 	c.add_child(v)
 	return c
+
+
+## Vignette 3D d'un modèle de matériel posé dans le studio du joueur.
+func _shot(slot: String, tier_id: String, caption: String) -> Control:
+	var v := UI.vbox(4)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var frame := Panel.new()
+	frame.custom_minimum_size = Vector2(150, 110)
+	frame.add_theme_stylebox_override("panel", UI.flat(Color("#4A2F8F"), 18))
+	frame.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+	var tr := TextureRect.new()
+	tr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	frame.add_child(tr)
+	v.add_child(frame)
+	var l := UI.label(caption, UI.XS, UI.LAVENDER, "title")
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(l)
+	GearShot.request(slot, tier_id, tr)
+	return v

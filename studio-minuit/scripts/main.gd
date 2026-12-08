@@ -15,6 +15,7 @@ var _in_cinematic := false
 
 func _ready() -> void:
 	name = "Main"
+	add_child(TouchScroll.new())
 	var s: Dictionary = Game.state.settings
 	UI.text_scale = float(s.get("text_scale", 1.0))
 	UI.reduced_motion = bool(s.get("reduced_motion", false))
@@ -798,6 +799,12 @@ func _coach_target(mission_id: String) -> Vector2:
 		"tuto_upgrade":
 			if hud.tab != "gear":
 				return _center_top(hud.tab_button("gear"))
+			var gp: Variant = hud.pages.get("gear")
+			if gp != null and is_instance_valid(gp) and is_instance_valid(gp.get("first_buy")):
+				var fb: Button = gp.get("first_buy")
+				var r := fb.get_global_rect()
+				if fb.is_visible_in_tree() and r.position.y > 150 and r.end.y < hud.size.y - 150:
+					return Vector2(r.get_center().x, r.position.y + 10)
 		"tuto_channel":
 			return _center_top(hud.tab_button("channel"))
 		"tuto_toby":

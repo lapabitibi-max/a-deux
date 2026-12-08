@@ -44,12 +44,13 @@ static func dress(r: Room, n_windows: int, extras: Array) -> void:
 		MK.add(r, MK.rounded_box(Vector3(0.016, 0.82, D), 0.006), Tex.tri_mat(Tex.wall_tex("panels", low), 0.9, "soft"), Vector3(bx + 0.009, 0.41, 0), Vector3.ZERO, Vector3.ONE, false)
 		MK.add(r, MK.rounded_box(Vector3(0.045, 0.045, D), 0.015), MK.mat(rail, "gloss"), Vector3(bx + 0.02, 0.84, 0), Vector3.ZERO, Vector3.ONE, false)
 	# --- galerie de cadres sur le mur de gauche (entre le lit et la porte)
-	if n_left < 2:
-		var zc := 0.4
-		_frame(r, Vector2(0.56, 0.74), Vector3(bx + 0.02, 1.62, zc), 0, r.primary, r.accent, wood)
-		_frame(r, Vector2(0.34, 0.42), Vector3(bx + 0.02, 1.86, zc + 0.58), 1, r.accent, Color("#4FE3C1"), Room.DARK)
-		_frame(r, Vector2(0.34, 0.3), Vector3(bx + 0.02, 1.36, zc + 0.58), 2, Color("#FFB347"), r.primary, Room.OFFWHITE)
-		_frame(r, Vector2(0.3, 0.38), Vector3(bx + 0.02, 1.78, zc - 0.55), 3, Color("#7FD4FF"), r.accent, wood)
+	# (l'étagère à trophées occupe le mur de gauche : cadres entre elle et la porte)
+	var zt := bz + 2.95 + 0.85
+	if n_left < 2 and zt + 0.25 < D / 2.0 - 1.35:
+		_frame(r, Vector2(0.32, 0.4), Vector3(bx + 0.02, 1.85, zt + 0.1), 1, r.accent, Color("#4FE3C1"), Room.DARK)
+		_frame(r, Vector2(0.32, 0.28), Vector3(bx + 0.02, 1.38, zt + 0.1), 2, Color("#FFB347"), r.primary, Room.OFFWHITE)
+	if n_left == 0:
+		_frame(r, Vector2(0.44, 0.56), Vector3(bx + 0.02, 2.1, bz + 0.55), 0, r.primary, r.accent, wood)
 	# --- étagère murale garnie au-dessus du lit (si pas de fenêtre à gauche)
 	if n_left == 0:
 		_book_shelf(r, Vector3(bx + 0.13, 1.5, bz + 1.15), 1.1, wood)

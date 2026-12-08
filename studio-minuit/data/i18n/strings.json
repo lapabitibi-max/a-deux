@@ -616,36 +616,40 @@
   "fr": "Récompense obtenue !"
  },
  "coach_tuto_channel": {
-  "en": "Visit your channel to follow your views and reply to fans.",
-  "fr": "Va voir ta chaîne pour suivre tes vues et répondre à tes fans."
+  "en": "Tap the “Channel” tab in the bottom bar to see your views and fans.",
+  "fr": "Appuie sur l'onglet « Chaîne » dans la barre du bas pour voir tes vues et tes fans."
  },
  "coach_tuto_collect": {
-  "en": "Coins are floating above your desk: tap the golden bubble to collect them!",
-  "fr": "Des pièces flottent au-dessus de ton bureau : touche la bulle dorée pour les récolter !"
+  "en": "Coins are floating above your desk: tap the golden bubble shown by the arrow.",
+  "fr": "Des pièces flottent au-dessus de ton bureau : touche la bulle dorée indiquée par la flèche."
  },
  "coach_tuto_create": {
-  "en": "Woof! Tap “Create a video” to make your first video.",
-  "fr": "Ouaf ! Touche « Créer une vidéo » pour préparer ta première vidéo."
+  "en": "Step 1: tap the big yellow “Create a video” button, bottom right of the screen.",
+  "fr": "Étape 1 : appuie sur le gros bouton jaune « Créer une vidéo », en bas à droite de l'écran."
  },
  "coach_tuto_publish": {
-  "en": "It's ready! Tap “Publish!” to show it to the world.",
-  "fr": "Elle est prête ! Touche « Publier ! » pour la montrer au monde."
+  "en": "It's ready! Tap the “Publish!” button at the bottom of the screen.",
+  "fr": "Elle est prête ! Appuie sur le bouton « Publier ! » en bas de l'écran."
  },
  "coach_tuto_subs10": {
   "en": "Publish more videos to reach 10 subscribers. Try a trend!",
   "fr": "Publie d'autres vidéos pour atteindre 10 abonnés. Essaie une tendance !"
  },
  "coach_tuto_toby": {
-  "en": "Tap me in the studio to play with me!",
-  "fr": "Touche-moi dans le studio pour jouer avec moi !"
+  "en": "Tap me in the studio (the little white dog) to play with me!",
+  "fr": "Touche-moi dans le studio (le petit chien blanc) pour jouer avec moi !"
  },
  "coach_tuto_upgrade": {
-  "en": "Open the Gear tab and upgrade something: you'll see it appear in the studio.",
-  "fr": "Ouvre l'onglet Matériel et améliore un équipement : tu le verras apparaître dans le studio."
+  "en": "Tap the “Gear” tab in the bottom bar (shown by the arrow).",
+  "fr": "Appuie sur l'onglet « Matériel » dans la barre du bas (indiqué par la flèche)."
+ },
+ "coach_tuto_upgrade_gear": {
+  "en": "Tap the yellow “Buy” button shown by the arrow: the new item will appear in your studio right away.",
+  "fr": "Appuie sur le bouton jaune « Acheter » indiqué par la flèche : le nouvel objet apparaîtra aussitôt dans ton studio."
  },
  "coach_tuto_wait": {
-  "en": "Your video is in the works! While you wait, try the bonus mini-game to boost quality.",
-  "fr": "Ta vidéo se prépare ! Pendant l'attente, tente le mini-jeu bonus pour améliorer la qualité."
+  "en": "Your video is in the works: watch the bar at the bottom. Meanwhile, play the bonus mini-game to boost quality.",
+  "fr": "Ta vidéo se prépare : suis la barre en bas de l'écran. En attendant, tu peux jouer au mini-jeu bonus pour améliorer la qualité."
  },
  "coach_well_done": {
   "en": "Well done! “{m}” complete.",
@@ -715,6 +719,10 @@
   "en": "Every purchase replaces the object in your 3D studio and raises video quality.",
   "fr": "Chaque achat remplace l'objet dans ton studio 3D et augmente la qualité de tes vidéos."
  },
+ "gear_now": {
+  "en": "In your studio",
+  "fr": "Dans ton studio"
+ },
  "gear_open_shop": {
   "en": "Open the gear shop",
   "fr": "Voir le matériel"
@@ -722,6 +730,10 @@
  "gear_see": {
   "en": "See in studio",
   "fr": "Voir dans le studio"
+ },
+ "gear_then": {
+  "en": "After buying",
+  "fr": "Après l'achat"
  },
  "gear_tier": {
   "en": "model {n}/{m}",

@@ -625,6 +625,8 @@ func _update_coach() -> void:
 		_coach_arrow.visible = false
 	else:
 		var key := "coach_" + str(cur.id)
+		if cur.id == "tuto_upgrade" and tab == "gear":
+			key = "coach_tuto_upgrade_gear"
 		if cur.id == "tuto_create" and Game.is_producing() and tab == "studio":
 			key = "coach_tuto_publish" if Game.production_stage() == "ready" else "coach_tuto_wait"
 		_coach_text.text = Loc.t(key)

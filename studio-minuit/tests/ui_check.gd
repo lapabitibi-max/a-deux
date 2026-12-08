@@ -65,6 +65,32 @@ func _do(cmd: String, arg: String) -> void:
 				ob.step = int(arg)
 				ob._show_step(false)
 			await get_tree().create_timer(0.8).timeout
+		"drag":
+			# glissé simulé (souris = tactile émulé) : x,y,dy
+			var a := arg.split(",")
+			var p0 := Vector2(float(a[0]), float(a[1]))
+			var dy := float(a[2])
+			var ev := InputEventMouseButton.new()
+			ev.button_index = MOUSE_BUTTON_LEFT
+			ev.pressed = true
+			ev.position = p0
+			ev.global_position = p0
+			get_viewport().push_input(ev)
+			for i in 12:
+				await get_tree().process_frame
+				var mm := InputEventMouseMotion.new()
+				mm.button_mask = MOUSE_BUTTON_MASK_LEFT
+				mm.position = p0 + Vector2(0, dy * (i + 1) / 12.0)
+				mm.global_position = mm.position
+				mm.relative = Vector2(0, dy / 12.0)
+				mm.velocity = Vector2(0, dy * 4.0)
+				get_viewport().push_input(mm)
+			var up := ev.duplicate() as InputEventMouseButton
+			up.pressed = false
+			up.position = p0 + Vector2(0, dy)
+			up.global_position = up.position
+			get_viewport().push_input(up)
+			await get_tree().create_timer(1.0).timeout
 		"toast":
 			main.hud.toast(arg)
 			await get_tree().create_timer(0.5).timeout
