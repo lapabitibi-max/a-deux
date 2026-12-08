@@ -207,6 +207,8 @@ static func expected(state: Dictionary, draft: Dictionary, now: float) -> Dictio
 	return {
 		"potential": potential, "quality": q, "trend": trend_v, "fatigue": fatigue,
 		"relevance": relevance, "audience": audience + subs_part, "new_boost": newb,
+		# part de spectateurs qui ne sont pas encore abonnés (seuls eux peuvent s'abonner)
+		"new_share": clampf(audience / maxf(1.0, audience + subs_part), 0.03, 1.0),
 	}
 
 
@@ -226,7 +228,7 @@ static func make_video(state: Dictionary, draft: Dictionary, now: float, rng: Ra
 	var b := bonuses(state, now)
 	var fm := DB.fmt(draft.get("format", "video"))
 	var cat := DB.cat(draft.get("category", "vlog"))
-	var conv := E("subs_conversion") * (0.6 + 0.7 * q) * float(fm.get("subs", 1.0))
+	var conv := E("subs_conversion") * (0.6 + 0.7 * q) * float(fm.get("subs", 1.0)) * float(ex.new_share)
 	var rpv := float(cat.get("rpm", 200)) / 1000.0 * float(fm.get("revenue", 1.0)) * (1.0 + float(b.revenue))
 	var potential := float(ex.potential) * variation * vm
 	return {
@@ -330,7 +332,9 @@ static func xp_for_video(video: Dictionary, state: Dictionary, now: float) -> in
 	var fm := DB.fmt(video.get("format", "video"))
 	var b := bonuses(state, now)
 	var base := E("xp_per_video") + E("xp_per_quality") * float(video.get("quality", 0.4))
-	return int(round(base * float(fm.get("xp", 1.0)) * (1.0 + float(b.xp_mult))))
+	# l'XP suit le niveau pour que la fin de carrière (niv. 100) reste atteignable sur le long terme
+	var lvl_k := 1.0 + 0.04 * float(state.get("res", {}).get("level", 1))
+	return int(round(base * lvl_k * float(fm.get("xp", 1.0)) * (1.0 + float(b.xp_mult))))
 
 
 ## Durées de production (tournage, montage) en secondes.
@@ -338,4 +342,5 @@ static func production_times(state: Dictionary, format_id: String, now: float) -
 	var fm := DB.fmt(format_id)
 	var tm := float(fm.get("time", 1.0))
 	var spd := prod_speed(state, now)
-	return {"film": maxf(3.0, E("base_film_s") * tm), "edit": maxf(3.0, E("base_edit_s") * tm / spd)}
+	var st := Biz.effects(state)
+	return {"film": maxf(3.0, E("base_film_s") * tm / (1.0 + float(st.film_speed))), "edit": maxf(3.0, E("base_edit_s") * tm / spd / (1.0 + float(st.edit_speed)))}

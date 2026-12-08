@@ -97,6 +97,8 @@ func _start_game() -> void:
 	hud.minigame_pressed.connect(_open_minigame)
 	hud.missions_pressed.connect(_open_missions)
 	hud.trophies_pressed.connect(_trophy_sheet)
+	hud.live_pressed.connect(_open_live)
+	hud.biz_pressed.connect(_open_biz)
 	hud.settings_pressed.connect(func():
 		hud.set_tab("profile")
 		var pp = hud.pages.get("profile")
@@ -411,7 +413,7 @@ func _publish() -> void:
 	world.burst_confetti(world.player.position + Vector3(0, 1.8, 0), 70)
 	var sh := Widgets.Sheet.new(Loc.t("pub_title"), false)
 	add_modal(sh)
-	var th := Widgets.Thumb.new(v.thumb, str(v.category), 520)
+	var th := Widgets.Thumb.new(v.thumb, str(v.category), 520, str(v.title))
 	th.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	sh.body.add_child(th)
 	var tl := UI.title(str(v.title), UI.M, UI.WHITE)
@@ -523,6 +525,42 @@ func _on_interact(id: String) -> void:
 				if n:
 					world.go_point(n.position + Vector3(-0.7, 0, 0.3))
 					get_tree().create_timer(1.2).timeout.connect(func(): world.player.play(anims.get(id, "wave")))
+
+
+func _open_biz(tab := "sponsor") -> void:
+	if not has_modal():
+		add_modal(BizUI.hub(tab))
+
+
+## Direct : le personnage parle face caméra pendant que le chat défile.
+func _open_live() -> void:
+	if has_modal() or _in_cinematic:
+		return
+	var now := Game.now()
+	if not Biz.unlocked(Game.state, "live"):
+		hud.toast(Loc.t("lock_level", {"n": int(Biz.UNLOCK.live)}) + " · " + Loc.t("biz_why_live"), "lock")
+		return
+	if Game.is_producing():
+		hud.toast(Loc.t("prod_busy"), "clock")
+		return
+	if not Biz.live_ready(Game.state, now):
+		hud.toast(Loc.t("live_wait", {"t": Loc.duration(float(Biz.ensure(Game.state).live.next) - now)}), "clock")
+		return
+	world.go("film", "talk", "film")
+	world.rig.focus(world.room.spot("film").pos + Vector3(0, 0.9, 0.3), 4.4, 0.8)
+	var ls := BizUI.LiveShow.new()
+	hud.visible = false
+	ls.tree_exited.connect(func(): hud.visible = true)
+	ls.finished.connect(func(r: Dictionary):
+		Game.give_coins(float(r.coins))
+		Game.add_xp(float(r.xp))
+		Game.bump("lives_done")
+		Sfx.play("publish")
+		world.burst_confetti(world.player.position + Vector3(0, 1.8, 0), 50)
+		Game.save_game()
+		_back_to_idle()
+		world.rig.recenter())
+	add_modal(ls)
 
 
 func _wake_up() -> void:

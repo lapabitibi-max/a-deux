@@ -415,6 +415,74 @@
   "en": "T-shirt",
   "fr": "T-shirt"
  },
+ "biz_tab_collab": {
+  "en": "Collabs",
+  "fr": "Collabs"
+ },
+ "biz_tab_sponsor": {
+  "en": "Sponsors",
+  "fr": "Commandites"
+ },
+ "biz_tab_staff": {
+  "en": "Team",
+  "fr": "Équipe"
+ },
+ "biz_title": {
+  "en": "Career",
+  "fr": "Carrière"
+ },
+ "biz_why_collab": {
+  "en": "you'll be able to invite other creators.",
+  "fr": "tu pourras inviter d'autres créateurs."
+ },
+ "biz_why_live": {
+  "en": "go live with your community.",
+  "fr": "fais des directs avec ta communauté."
+ },
+ "biz_why_sponsor": {
+  "en": "fictional brands will offer you deals.",
+  "fr": "des marques fictives te proposeront des contrats."
+ },
+ "biz_why_staff": {
+  "en": "you'll be able to hire a team.",
+  "fr": "tu pourras embaucher une équipe."
+ },
+ "cb_busy": {
+  "en": "Collab already planned",
+  "fr": "Collab déjà prévue"
+ },
+ "cb_chance": {
+  "en": "Acceptance {c}%",
+  "fr": "Chance d'accord {c} %"
+ },
+ "cb_done": {
+  "en": "Collab with {n} published! +{s} subscribers",
+  "fr": "Collab avec {n} publiée ! +{s} abonnés"
+ },
+ "cb_no": {
+  "en": "{n} isn't available this time. Your relationship grows.",
+  "fr": "{n} n'est pas dispo cette fois. Votre relation progresse."
+ },
+ "cb_partner": {
+  "en": "Collab ready with {n}: publish your next video!",
+  "fr": "Collab prête avec {n} : publie ta prochaine vidéo !"
+ },
+ "cb_propose": {
+  "en": "Propose a collab ({c})",
+  "fr": "Proposer une collab ({c})"
+ },
+ "cb_rel": {
+  "en": "Relationship {r}%",
+  "fr": "Relation {r} %"
+ },
+ "cb_wait": {
+  "en": "Available in {t}",
+  "fr": "Disponible dans {t}"
+ },
+ "cb_yes": {
+  "en": "{n} agrees! Your next video will be a collab.",
+  "fr": "{n} accepte ! Ta prochaine vidéo sera une collab."
+ },
  "ch_all_replied": {
   "en": "You've replied to everyone. Well done!",
   "fr": "Tu as répondu à tout le monde. Bravo !"
@@ -667,6 +735,10 @@
   "en": "Upgrade (lv. {n}) · {c}",
   "fr": "Améliorer (niv. {n}) · {c}"
  },
+ "hud_biz": {
+  "en": "Career",
+  "fr": "Carrière"
+ },
  "hud_create": {
   "en": "Create a video",
   "fr": "Créer une vidéo"
@@ -674,6 +746,10 @@
  "hud_level": {
   "en": "Lv. {n}",
   "fr": "Niv. {n}"
+ },
+ "hud_live": {
+  "en": "Live",
+  "fr": "Direct"
  },
  "hud_main_mission": {
   "en": "Main mission",
@@ -690,6 +766,86 @@
  "hud_trophies": {
   "en": "Trophies",
   "fr": "Succès"
+ },
+ "live_chat_start": {
+  "en": "The live begins… first viewers are arriving!",
+  "fr": "Le direct commence… Les premiers spectateurs arrivent !"
+ },
+ "live_donation": {
+  "en": "{u} sends {c} virtual coins!",
+  "fr": "{u} offre {c} pièces virtuelles !"
+ },
+ "live_donations": {
+  "en": "Coins earned (virtual gifts)",
+  "fr": "Pièces gagnées (dons virtuels)"
+ },
+ "live_end": {
+  "en": "Live ended",
+  "fr": "Fin du direct"
+ },
+ "live_hype": {
+  "en": "Hype",
+  "fr": "Ambiance"
+ },
+ "live_new_subs": {
+  "en": "New subscribers",
+  "fr": "Nouveaux abonnés"
+ },
+ "live_ok": {
+  "en": "Great!",
+  "fr": "Super !"
+ },
+ "live_peak": {
+  "en": "Peak viewers",
+  "fr": "Pic de spectateurs"
+ },
+ "live_r_challenge": {
+  "en": "Challenge",
+  "fr": "Défi"
+ },
+ "live_r_hello": {
+  "en": "Wave",
+  "fr": "Saluer"
+ },
+ "live_r_question": {
+  "en": "Q&A",
+  "fr": "Question"
+ },
+ "live_r_toby": {
+  "en": "Toby!",
+  "fr": "Toby !"
+ },
+ "live_title": {
+  "en": "Live",
+  "fr": "En direct"
+ },
+ "live_viewers": {
+  "en": "{n} viewers",
+  "fr": "{n} spectateurs"
+ },
+ "live_wait": {
+  "en": "Next live available in {t}",
+  "fr": "Prochain direct possible dans {t}"
+ },
+ "live_xp": {
+  "en": "Experience",
+  "fr": "Expérience"
+ },
+ "live_you_challenge": {
+  "en": "You: Challenge on! Let's try it live!",
+  "fr": "Toi : Défi lancé ! On tente le coup en direct !"
+ },
+ "live_you_hello": {
+  "en": "You: Hi everyone, thanks for coming!",
+  "fr": "Toi : Salut tout le monde, merci d'être là !"
+ },
+ "live_you_question": {
+  "en": "You: Ask me anything, I'm answering!",
+  "fr": "Toi : Posez-moi vos questions, je réponds !"
+ },
+ "live_you_toby": {
+  "en": "Toby waves at the camera!",
+  "fr": "Toby fait coucou à la caméra !"
  },
  "lock_level": {
   "en": "Requires level {n}",
@@ -1251,6 +1407,66 @@
   "en": "Vibration",
   "fr": "Vibrations"
  },
+ "sp_accept": {
+  "en": "Accept",
+  "fr": "Accepter"
+ },
+ "sp_active": {
+  "en": "Active deal",
+  "fr": "Contrat en cours"
+ },
+ "sp_busy": {
+  "en": "Deal already active",
+  "fr": "Contrat déjà en cours"
+ },
+ "sp_cond": {
+  "en": "Min. quality {q}% · {h} h deadline",
+  "fr": "Qualité min. {q} % · délai {h} h"
+ },
+ "sp_done": {
+  "en": "{b} deal completed! +{c} coins",
+  "fr": "Contrat {b} rempli ! +{c} pièces"
+ },
+ "sp_none": {
+  "en": "No offers right now. Next offer in {t}.",
+  "fr": "Pas d'offre pour l'instant. Prochaine offre dans {t}."
+ },
+ "sp_offer": {
+  "en": "{n} {c} video(s)",
+  "fr": "{n} vidéo(s) {c}"
+ },
+ "sp_progress": {
+  "en": "{p} / {n} videos · {t} left",
+  "fr": "{p} / {n} vidéos · reste {t}"
+ },
+ "sp_refuse": {
+  "en": "Decline",
+  "fr": "Refuser"
+ },
+ "sp_reward": {
+  "en": "Reward: +{c} coins · +{x} XP",
+  "fr": "Récompense : +{c} pièces · +{x} XP"
+ },
+ "st_desc_assistant": {
+  "en": "Collects revenue automatically",
+  "fr": "Encaisse les revenus automatiquement"
+ },
+ "st_desc_camera": {
+  "en": "Faster filming",
+  "fr": "Tournage plus rapide"
+ },
+ "st_desc_community": {
+  "en": "Answers fans: loyalty goes up",
+  "fr": "Répond aux fans : fidélité en hausse"
+ },
+ "st_desc_editor": {
+  "en": "Faster editing",
+  "fr": "Montage plus rapide"
+ },
+ "st_hire": {
+  "en": "Hire ({c})",
+  "fr": "Embaucher ({c})"
+ },
  "st_level": {
   "en": "Level",
   "fr": "Niveau"
@@ -1263,9 +1479,45 @@
   "en": "Loyalty",
   "fr": "Fidélité"
  },
+ "st_max": {
+  "en": "Max level",
+  "fr": "Niveau maximum"
+ },
+ "st_paused": {
+  "en": "Paused: not enough coins for salaries",
+  "fr": "En pause : pas assez de pièces pour les salaires"
+ },
+ "st_pay": {
+  "en": "Salary: {c} coins / h",
+  "fr": "Salaire : {c} pièces / h"
+ },
+ "st_resume": {
+  "en": "Resume (salaries paid)",
+  "fr": "Reprendre (salaires payés)"
+ },
  "st_revenue": {
   "en": "Revenue",
   "fr": "Revenus"
+ },
+ "st_role_assistant": {
+  "en": "Assistant",
+  "fr": "Assistant·e"
+ },
+ "st_role_camera": {
+  "en": "Camera operator",
+  "fr": "Caméraman"
+ },
+ "st_role_community": {
+  "en": "Community manager",
+  "fr": "Community manager"
+ },
+ "st_role_editor": {
+  "en": "Video editor",
+  "fr": "Monteur·se"
+ },
+ "st_salary": {
+  "en": "Team salaries: {c} coins / h",
+  "fr": "Salaires de l'équipe : {c} pièces / h"
  },
  "st_subs": {
   "en": "Subscribers",
@@ -1278,6 +1530,10 @@
  "st_trophies": {
   "en": "Trophies",
   "fr": "Trophées"
+ },
+ "st_upgrade": {
+  "en": "Train to lv. {n} ({c})",
+  "fr": "Former au niv. {n} ({c})"
  },
  "st_videos": {
   "en": "Videos",
@@ -1410,6 +1666,30 @@
  "vw_recent": {
   "en": "Done recently: less curiosity",
   "fr": "Déjà fait récemment : moins de curiosité"
+ },
+ "vw_s_category": {
+  "en": "Topic",
+  "fr": "Sujet"
+ },
+ "vw_s_format": {
+  "en": "Format",
+  "fr": "Format"
+ },
+ "vw_s_summary": {
+  "en": "Shoot",
+  "fr": "Tournage"
+ },
+ "vw_s_thumb": {
+  "en": "Thumbnail",
+  "fr": "Miniature"
+ },
+ "vw_s_title": {
+  "en": "Title",
+  "fr": "Titre"
+ },
+ "vw_s_topic": {
+  "en": "Concept",
+  "fr": "Concept"
  },
  "vw_start": {
   "en": "Start filming",

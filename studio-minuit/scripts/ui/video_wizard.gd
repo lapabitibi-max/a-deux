@@ -51,6 +51,7 @@ func _show() -> void:
 	_title_edit = null
 	_step_lbl.text = "%d / %d" % [step + 1, STEPS.size()]
 	var id: String = STEPS[step]
+	sheet.body.add_child(_stepper())
 	sheet.body.add_child(UI.title(Loc.t("vw_q_" + id), UI.L, UI.WHITE, HORIZONTAL_ALIGNMENT_LEFT))
 	match id:
 		"format": _format_step()
@@ -64,6 +65,33 @@ func _show() -> void:
 	_validate()
 	for i in sheet.body.get_child_count():
 		UI.pop_in(sheet.body.get_child(i), 0.03 * i)
+
+
+## Étapes en pastilles (validées en vert, en cours en violet) comme dans la référence.
+func _stepper() -> Control:
+	var h := UI.hbox(0)
+	for i in STEPS.size():
+		var v := UI.vbox(4)
+		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var dot := PanelContainer.new()
+		dot.custom_minimum_size = Vector2(46, 46)
+		dot.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		var done := i < step
+		var cur := i == step
+		dot.add_theme_stylebox_override("panel", UI.flat(UI.GREEN if done else (Color("#7B4DFF") if cur else Color("#3A2470")), 23, UI.WHITE if (done or cur) else Color("#5A3AB0"), 3))
+		if done:
+			var ic := UI.icon("check", 30)
+			ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			dot.add_child(ic)
+		else:
+			dot.add_child(UI.label(str(i + 1), 20, UI.WHITE, "title_bold", HORIZONTAL_ALIGNMENT_CENTER))
+		v.add_child(dot)
+		var l := UI.label(Loc.t("vw_s_" + STEPS[i]), 15, UI.WHITE if (done or cur) else UI.LAVENDER, "title_bold", HORIZONTAL_ALIGNMENT_CENTER)
+		l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		v.add_child(l)
+		h.add_child(v)
+	return h
 
 
 func _validate() -> void:
@@ -227,7 +255,7 @@ func _thumb_step() -> void:
 	if str(th.icon) == "":
 		th.icon = str(DB.cat(str(draft.category)).get("icon", "star"))
 	th.toby = bool(draft.toby)
-	var preview := Widgets.Thumb.new(th, str(draft.category), 560)
+	var preview := Widgets.Thumb.new(th, str(draft.category), 560, str(draft.title))
 	preview.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	sheet.body.add_child(preview)
 	var score_bar := UI.bar(0.5, UI.GOLD, 20)
@@ -328,7 +356,7 @@ func _summary_step() -> void:
 	var card := UI.card(Color("#3B2770"), 26, 20)
 	var v := UI.vbox(12)
 	var h := UI.hbox(16)
-	var th := Widgets.Thumb.new(draft.thumb, str(draft.category), 240)
+	var th := Widgets.Thumb.new(draft.thumb, str(draft.category), 240, str(draft.title))
 	h.add_child(th)
 	var tv := UI.vbox(6)
 	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL

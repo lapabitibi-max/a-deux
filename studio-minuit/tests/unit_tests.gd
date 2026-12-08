@@ -253,3 +253,84 @@ func test_names_are_safe() -> void:
 	ok(not OB.clean_name("moi@mail.com").ok, "adresse refusée")
 	ok(not OB.clean_name("Nova 5145551234").ok, "numéro refusé")
 	ok(not OB.clean_name("a").ok, "trop court refusé")
+
+
+# ------------------------------------------------------------ V3 : carrière
+func test_live_rewards() -> void:
+	var st: Dictionary = Game.state
+	st.res.level = 4
+	ok(not Biz.live_ready(st, 1000.0), "direct verrouillé avant le niveau 5")
+	st.res.level = 6
+	st.res.subs = 2000.0
+	ok(Biz.live_ready(st, 1000.0), "direct disponible au niveau 6")
+	var v_low := Biz.live_viewers(st, 0.1, 1.0)
+	var v_high := Biz.live_viewers(st, 1.0, 1.0)
+	ok(v_high > v_low and v_low > 0.0, "l'ambiance augmente les spectateurs")
+	var subs0 := float(st.res.subs)
+	var r := Biz.live_finish(st, 120.0, 0.6, 50.0, 1000.0)
+	ok(float(st.res.subs) == subs0 + float(r.subs) and float(r.subs) > 0.0, "abonnés du direct ajoutés")
+	ok(float(r.coins) >= 50.0, "dons comptés")
+	ok(not Biz.live_ready(st, 1500.0) and Biz.live_ready(st, 1000.0 + Biz.LIVE_COOLDOWN_S + 1.0), "délai entre deux directs")
+
+
+func test_sponsor_flow() -> void:
+	var st: Dictionary = Game.state
+	st.res.level = 6
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	Biz.refresh_offers(st, 5000.0, rng)
+	var b := Biz.ensure(st)
+	ok(b.offers.size() >= 1, "une offre de commandite arrive")
+	var o: Dictionary = b.offers[0]
+	ok(Biz.accept_offer(st, str(o.id), 5000.0), "offre acceptée")
+	ok(not b.sponsor.is_empty() and b.offers.find(o) == -1, "contrat actif")
+	var coins0 := Game.coins()
+	for i in int(o.count):
+		Game._biz_on_publish({"category": o.cat, "quality": 0.95})
+	ok(b.sponsor.is_empty() and Game.coins() == coins0 + float(o.reward), "contrat rempli et payé une seule fois")
+	Game._biz_on_publish({"category": o.cat, "quality": 0.95})
+	ok(Game.coins() == coins0 + float(o.reward), "pas de double paiement")
+
+
+func test_collab_flow() -> void:
+	var st: Dictionary = Game.state
+	st.res.level = 9
+	var cr: Dictionary = DB.community.creators[0]
+	ok(Biz.collab_ready(st, str(cr.id), 100.0), "collab possible")
+	var r := Biz.propose_collab(st, cr, 100.0, 0.0)
+	ok(r.ok and str(Biz.ensure(st).partner) == str(cr.id), "collab acceptée")
+	ok(not Biz.collab_ready(st, str(cr.id), 200.0), "délai avant une nouvelle demande")
+	var subs0 := float(st.res.subs)
+	Game._biz_on_publish({"category": "vlog", "quality": 0.7})
+	ok(float(st.res.subs) > subs0 and str(Biz.ensure(st).partner) == "", "vidéo commune : abonnés en plus, collab consommée")
+
+
+func test_staff_never_negative() -> void:
+	var st: Dictionary = Game.state
+	st.res.level = 12
+	st.res.coins = 5000.0
+	Game.fake_now = 10000.0
+	ok(Game.hire("editor"), "embauche")
+	ok(float(st.res.coins) == 5000.0 - float(Biz.ROLES.editor.hire), "coût d'embauche débité")
+	var t0 := Sim.production_times(st, "video", 10000.0)
+	ok(float(t0.edit) < Sim.E("base_edit_s") / Sim.prod_speed(st, 10000.0) + 0.001, "montage accéléré")
+	st.res.coins = 10.0
+	Biz.pay_salaries(st, 10000.0 + 10.0 * 3600.0)
+	ok(float(st.res.coins) >= 0.0 and not Biz.active(st, "editor"), "jamais de solde négatif : équipe en pause")
+	Game.fake_now = -1.0
+
+
+func test_economy_no_runaway() -> void:
+	# boucle abonnés -> vues -> abonnés : la conversion ne vise que les non-abonnés
+	var st: Dictionary = Game.state
+	st.res.subs = 1000000.0
+	var ex := Sim.expected(st, {"category": "gaming", "format": "video"}, 1000.0)
+	ok(float(ex.new_share) < 0.2, "les abonnés existants ne se réabonnent pas")
+
+
+func test_biz_save_roundtrip() -> void:
+	Biz.ensure(Game.state).rel["luna"] = 55.0
+	Game.save_game()
+	Game.state = {}
+	Game.load_game()
+	ok(float(Biz.ensure(Game.state).rel.get("luna", 0)) == 55.0, "carrière conservée dans la sauvegarde")

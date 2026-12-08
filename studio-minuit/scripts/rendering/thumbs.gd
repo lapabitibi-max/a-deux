@@ -30,10 +30,10 @@ static func spec_for(v: Dictionary) -> Dictionary:
 		"acc": str(Game.state.get("toby", {}).get("accessory", "bandana")), "seed": seed % 97}
 
 
-static func request(v: Dictionary, target: TextureRect) -> void:
+static func request(v: Dictionary, target: Object) -> void:
 	var k := key_for(v)
 	if cache.has(k):
-		target.texture = cache[k]
+		target.set("texture", cache[k])
 		return
 	if _inst == null or not is_instance_valid(_inst):
 		_inst = Thumbs.new()
@@ -64,7 +64,7 @@ func _run() -> void:
 			cache[it[0]] = tex
 		tgt = (it[2] as WeakRef).get_ref()
 		if tgt != null:
-			tgt.texture = cache[it[0]]
+			tgt.set("texture", cache[it[0]])
 	_running = false
 
 

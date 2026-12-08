@@ -75,6 +75,8 @@ func _ready() -> void:
 # ------------------------------------------------------------ barre du haut
 signal trophies_pressed
 signal settings_pressed
+signal live_pressed
+signal biz_pressed
 
 var _portrait: Portrait
 var _portrait_rect: TextureRect
@@ -198,7 +200,7 @@ func _side_tile(icon_name: String, text: String) -> Button:
 
 func _build_studio_controls() -> void:
 	# tuiles à gauche : missions, succès
-	var left := UI.vbox(14)
+	var left := UI.vbox(10)
 	left.offset_left = 14
 	left.offset_top = 20
 	studio_ui.add_child(left)
@@ -212,6 +214,12 @@ func _build_studio_controls() -> void:
 	var tb := _side_tile("trophy", Loc.t("hud_trophies"))
 	tb.pressed.connect(func(): trophies_pressed.emit())
 	left.add_child(tb)
+	var lb := _side_tile("live", Loc.t("hud_live"))
+	lb.pressed.connect(func(): live_pressed.emit())
+	left.add_child(lb)
+	var bb := _side_tile("revenue", Loc.t("hud_biz"))
+	bb.pressed.connect(func(): biz_pressed.emit())
+	left.add_child(bb)
 	# caméra (petits boutons à droite)
 	var side := UI.vbox(10)
 	side.anchor_left = 1.0

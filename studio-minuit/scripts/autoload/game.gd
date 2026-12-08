@@ -35,8 +35,11 @@ func _ready() -> void:
 	load_game()
 
 
+var fake_now := -1.0     # horloge simulée (tests de progression uniquement)
+
+
 func now() -> float:
-	return Time.get_unix_time_from_system()
+	return fake_now if fake_now >= 0.0 else Time.get_unix_time_from_system()
 
 
 # ------------------------------------------------------------------ état
@@ -113,8 +116,13 @@ func load_game() -> void:
 	_ensure_daily()
 
 
+var no_save := false     # simulations de test : pas d'écriture disque
+
+
 func save_game() -> void:
 	state.last_seen = now()
+	if no_save:
+		return
 	var err := SaveManager.save(state, save_dir)
 	if err != OK:
 		push_warning("Sauvegarde impossible : %s" % err)
@@ -149,9 +157,48 @@ func _process(delta: float) -> void:
 			_after_progress()
 			changed.emit()
 		_update_production(t)
+		_biz_tick(t)
 	if _save_acc >= AUTOSAVE_S:
 		_save_acc = 0.0
 		save_game()
+
+
+func _biz_tick(t: float) -> void:
+	Biz.refresh_offers(state, t, rng)
+	if Biz.pay_salaries(state, t) > 0.0:
+		coins_changed.emit(coins())
+	var e := Biz.effects(state)
+	if e.auto_collect and float(state.pending_coins) >= 50.0:
+		collect()
+	if e.auto_reply:
+		state.res.loyalty = minf(100.0, float(state.res.get("loyalty", 10.0)) + 0.001)
+
+
+## Embaucher / améliorer / réactiver un employé (dépense réelle de pièces du jeu).
+func hire(role: String) -> bool:
+	var b := Biz.ensure(state)
+	var r: Dictionary = Biz.ROLES.get(role, {})
+	if r.is_empty() or int(state.res.level) < int(r.level):
+		return false
+	if b.staff.has(role):
+		if b.staff[role].get("paused", false):
+			b.staff[role].paused = false
+			b.salary_t = now()
+			mark_dirty()
+			return true
+		var lvl := int(b.staff[role].lvl)
+		if lvl >= 5 or not spend(Biz.upgrade_cost(role, lvl), "staff_" + role):
+			return false
+		b.staff[role].lvl = lvl + 1
+	else:
+		if not spend(float(r.hire), "staff_" + role):
+			return false
+		b.staff[role] = {"lvl": 1, "paused": false}
+		if float(b.salary_t) <= 0.0:
+			b.salary_t = now()
+		bump("staff_hired")
+	mark_dirty()
+	return true
 
 
 func _notification(what: int) -> void:
@@ -324,12 +371,40 @@ func publish() -> Dictionary:
 	if float(v.trend) > 0.0:
 		bump("trend_videos")
 	state.stats.by_cat[v.category] = int(state.stats.by_cat.get(v.category, 0)) + 1
+	_biz_on_publish(v)
 	add_xp(Sim.xp_for_video(v, state, t))
 	_after_progress()
 	video_published.emit(v)
 	production_changed.emit()
 	save_game()
 	return v
+
+
+## Collaboration en cours et commandite active : effets de la vidéo publiée.
+func _biz_on_publish(v: Dictionary) -> void:
+	var b := Biz.ensure(state)
+	if str(b.partner) != "":
+		var cr := DB.creator(str(b.partner))
+		var extra := round(float(cr.get("subs", 0)) * 0.004 * (0.5 + float(v.get("quality", 0.5))))
+		v["collab"] = str(b.partner)
+		state.res.subs = float(state.res.subs) + extra
+		b.rel[str(b.partner)] = minf(100.0, Biz.relationship(state, str(b.partner)) + 8.0)
+		b.partner = ""
+		bump("collabs_done")
+		toast.emit(Loc.t("cb_done", {"n": str(cr.get("name", "")), "s": Loc.num(extra)}), "collab")
+	if not b.sponsor.is_empty():
+		var sp: Dictionary = b.sponsor
+		if str(v.category) == str(sp.cat) and float(v.get("quality", 0.0)) >= float(sp.min_q):
+			sp.progress = int(sp.progress) + 1
+			v["sponsor"] = str(sp.brand)
+			if int(sp.progress) >= int(sp.count):
+				give_coins(float(sp.reward))
+				add_xp(float(sp.xp))
+				state.res.reputation = minf(100.0, float(state.res.get("reputation", 50.0)) + 4.0)
+				b.sponsors_done = int(b.sponsors_done) + 1
+				bump("sponsors_done")
+				toast.emit(Loc.t("sp_done", {"b": str(Biz.brand(str(sp.brand)).name), "c": Loc.num(float(sp.reward))}), "revenue")
+				b.sponsor = {}
 
 
 # ------------------------------------------------------------ communauté

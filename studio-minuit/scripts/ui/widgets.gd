@@ -173,17 +173,28 @@ class LineChart:
 class Thumb:
 	extends Control
 	var data: Dictionary = {}
+	var texture: Texture2D:
+		set(v):
+			texture = v
+			queue_redraw()
 
-	func _init(thumb: Dictionary, cat_id: String, w := 260) -> void:
+	func _init(thumb: Dictionary, cat_id: String, w := 260, title := "") -> void:
 		data = thumb.duplicate()
 		data["cat"] = cat_id
 		custom_minimum_size = Vector2(w, w * 9.0 / 16.0)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		# photo 3D (avatar + Toby) rendue par le studio photo du jeu
+		Thumbs.request({"title": title, "category": cat_id, "published_at": 0}, self)
 
 	func _draw() -> void:
 		var bg := Color(str(data.get("bg", DB.cat(str(data.get("cat", "vlog"))).get("color", "#7045D6"))))
 		var r := Rect2(Vector2.ZERO, size)
 		draw_style_box(UI.flat(bg, 16), r)
+		if texture:
+			var ts := texture.get_size()
+			var k := maxf(size.x / ts.x, size.y / ts.y)
+			var src := Rect2((ts - size / k) * 0.5, size / k)
+			draw_texture_rect_region(texture, Rect2(Vector2(4, 4), size - Vector2(8, 8)), src, Color(bg.lightened(0.55), 1.0))
 		# bandes décoratives
 		var st := int(data.get("style", 0))
 		if st == 1:
@@ -195,8 +206,8 @@ class Thumb:
 			draw_rect(Rect2(0, size.y * 0.62, size.x, size.y * 0.38), Color(0, 0, 0, 0.25))
 		var ic := UI.icon_tex(str(data.get("icon", DB.cat(str(data.get("cat", "vlog"))).get("icon", "video"))))
 		if ic:
-			var s := size.y * 0.62
-			draw_texture_rect(ic, Rect2(Vector2(size.x * 0.06, size.y * 0.12), Vector2(s, s)), false)
+			var s := size.y * (0.3 if texture else 0.62)
+			draw_texture_rect(ic, Rect2(Vector2(size.x * 0.05, size.y * 0.08), Vector2(s, s)), false)
 		var txt := str(data.get("text", ""))
 		if txt != "":
 			var f := UI.font("title_bold")
@@ -204,7 +215,7 @@ class Thumb:
 			var tw := size.x * 0.52
 			draw_string_outline(f, Vector2(size.x * 0.44, size.y * 0.42), txt, HORIZONTAL_ALIGNMENT_LEFT, tw, fs, 8, Color("#2A1A4A"))
 			draw_string(f, Vector2(size.x * 0.44, size.y * 0.42), txt, HORIZONTAL_ALIGNMENT_LEFT, tw, fs, Color(str(data.get("fg", "#FFFFFF"))))
-		if data.get("toby", false):
+		if data.get("toby", false) and texture == null:
 			var tt := UI.icon_tex("toby")
 			if tt:
 				draw_texture_rect(tt, Rect2(Vector2(size.x * 0.72, size.y * 0.5), Vector2(size.y * 0.45, size.y * 0.45)), false)

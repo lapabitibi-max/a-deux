@@ -227,6 +227,9 @@ func _preset(name: String) -> Dictionary:
 		st.profile.onboarding_step = 11
 	if name == "mid":
 		_simulate_history(st)
+		if OS.get_environment("LEVEL") != "":
+			st.res.level = int(OS.get_environment("LEVEL"))
+			st.res.coins = 60000.0
 	return st
 
 

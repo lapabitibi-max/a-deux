@@ -73,47 +73,86 @@ func _city_px(c: Dictionary) -> Vector2:
 	return Vector2(s.x * (0.08 + (float(p[0]) + 4.0) / 12.4 * 0.84), s.y * (0.1 + (float(p[1]) + 4.0) / 9.0 * 0.8))
 
 
+func _blob(c: Vector2, r: float, seed: int, k := 1.0) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for i in 28:
+		var a := TAU * i / 28.0
+		var n := 1.0 + 0.13 * sin(a * 3.0 + seed) + 0.08 * sin(a * 5.0 + seed * 1.7)
+		pts.append(c + Vector2(cos(a), sin(a) * 0.62) * r * n * k)
+	return pts
+
+
+## Carte illustrée : océan, îles avec plage, arbres et immeubles, routes, nuages, épingles.
 func _draw_map() -> void:
 	var s := _map.size
-	_map.draw_style_box(UI.flat(Color("#3E63C9"), 34), Rect2(Vector2.ZERO, s))
-	# vagues
-	for i in 14:
-		var y := s.y * (i + 0.5) / 14.0
-		for k in 6:
-			var x := fmod(k * s.x / 5.0 + i * 37.0, s.x)
-			_map.draw_arc(Vector2(x, y), 14, PI * 1.1, PI * 1.9, 8, Color(1, 1, 1, 0.12), 3)
-	# îles : une tache douce sous chaque ville
+	_map.draw_style_box(UI.flat(Color("#3FA7E8"), 30, UI.WHITE, 4), Rect2(Vector2.ZERO, s))
+	_map.draw_circle(s * 0.5, s.x * 0.42, Color(0.6, 0.9, 1.0, 0.18))
+	for i in 12:
+		var y := s.y * (i + 0.5) / 12.0
+		for k in 5:
+			var x := fmod(k * s.x / 4.0 + i * 53.0, s.x)
+			_map.draw_arc(Vector2(x, y), 12, PI * 1.15, PI * 1.85, 8, Color(1, 1, 1, 0.22), 3)
 	var lvl := int(Game.state.res.level)
-	for c in DB.cities:
-		var p := _city_px(c)
-		var col := Color("#7BC96F") if lvl >= int(c.level) else Color("#5C6A86")
-		_map.draw_circle(p + Vector2(4, 8), 58, Color(0, 0, 0, 0.18))
-		_map.draw_circle(p, 58, Color("#F2D7A6"))
-		_map.draw_circle(p, 50, col)
-		_map.draw_circle(p + Vector2(-16, -12), 22, col.lightened(0.15))
 	# routes vers les villes visitées
 	var home := _city_px(DB.city("nova_bay"))
 	for id in Game.state.city.visited:
 		if id != "nova_bay":
 			_dashed(home, _city_px(DB.city(id)))
+	for c in DB.cities:
+		var p := _city_px(c)
+		var seed := str(c.id).hash() % 1000
+		var ok := lvl >= int(c.level)
+		var grass := Color("#6CCB5F") if ok else Color("#8A93A8")
+		var sand := Color("#F4DDA6") if ok else Color("#B8B4C4")
+		_map.draw_colored_polygon(_blob(p + Vector2(0, 14), 64, seed), Color(0.05, 0.2, 0.45, 0.25))
+		_map.draw_colored_polygon(_blob(p + Vector2(0, 6), 64, seed), Color("#2E8A4A") if ok else Color("#6A6F80"))
+		_map.draw_colored_polygon(_blob(p, 64, seed), sand)
+		_map.draw_colored_polygon(_blob(p + Vector2(0, -4), 54, seed, 0.95), grass)
+		var rng := RandomNumberGenerator.new()
+		rng.seed = seed
+		# immeubles (couleur de la ville)
+		var bc := Color(str(c.color)) if ok else Color("#7C7890")
+		for bi in 4:
+			var bx := p.x - 28 + bi * 15 + rng.randf_range(-3, 3)
+			var bh := rng.randf_range(22, 46)
+			_map.draw_rect(Rect2(bx, p.y - 6 - bh, 13, bh), bc.darkened(0.15 * (bi % 2)))
+			for wy in range(int(p.y - bh), int(p.y - 10), 8):
+				_map.draw_rect(Rect2(bx + 3, wy, 3, 4), Color("#FFF1B8"))
+				_map.draw_rect(Rect2(bx + 8, wy, 3, 4), Color("#FFF1B8"))
+		# arbres
+		for ti in 4:
+			var tp := p + Vector2(rng.randf_range(-46, 46), rng.randf_range(4, 18))
+			if absf(tp.x - p.x) < 30 and tp.y < p.y + 8:
+				tp.x += 40.0 * signf(tp.x - p.x + 0.1)
+			_map.draw_rect(Rect2(tp.x - 2, tp.y - 6, 4, 10), Color("#8A5A3A"))
+			_map.draw_circle(tp + Vector2(0, -10), 9, Color("#3FA65A") if ok else Color("#7F8796"))
+	# nuages
+	for k in 3:
+		var cp := Vector2(s.x * (0.2 + 0.3 * k), s.y * (0.08 + 0.38 * (k % 2)))
+		for d in [Vector2(-18, 0), Vector2(0, -8), Vector2(18, 0)]:
+			_map.draw_circle(cp + d, 16, Color(1, 1, 1, 0.75))
+	var plane := UI.icon_tex("plane")
+	if plane:
+		_map.draw_texture_rect(plane, Rect2(Vector2(s.x * 0.42, s.y * 0.04), Vector2(56, 56)), false)
 	var f := UI.font("title_bold")
 	for c in DB.cities:
 		var p := _city_px(c)
 		var unlocked := lvl >= int(c.level)
 		var is_cur: bool = c.id == Game.state.city.current
-		var pc := Color(str(c.color)) if unlocked else Color("#4A4560")
 		if c.id == _sel:
-			_map.draw_circle(p + Vector2(0, -36), 34, Color("#FFD45C"))
-		_map.draw_circle(p + Vector2(0, -36), 28, pc)
-		_map.draw_colored_polygon(PackedVector2Array([p + Vector2(-14, -22), p + Vector2(14, -22), p + Vector2(0, -2)]), pc)
-		var ic := UI.icon_tex("house" if is_cur else ("lock" if not unlocked else "pin"))
-		if ic:
-			_map.draw_texture_rect(ic, Rect2(p + Vector2(-18, -54), Vector2(36, 36)), false)
+			# épingle rouge
+			_map.draw_circle(p + Vector2(0, -78), 22, Color("#FF4D5E"))
+			_map.draw_colored_polygon(PackedVector2Array([p + Vector2(-16, -66), p + Vector2(16, -66), p + Vector2(0, -40)]), Color("#FF4D5E"))
+			_map.draw_circle(p + Vector2(0, -78), 9, Color.WHITE)
+		var ic := UI.icon_tex("house" if is_cur else ("lock" if not unlocked else ""))
+		if ic and c.id != _sel:
+			_map.draw_texture_rect(ic, Rect2(p + Vector2(-20, -74), Vector2(40, 40)), false)
 		var name := Loc.n(c.name)
-		var fs := int(UI.XS * UI.text_scale)
+		var fs := int(18 * UI.text_scale)
 		var w := f.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		_map.draw_string_outline(f, p + Vector2(-w / 2.0, 40), name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 8, Color("#2A1A4A"))
-		_map.draw_string(f, p + Vector2(-w / 2.0, 40), name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE)
+		var pill := Rect2(p + Vector2(-w / 2.0 - 12, 28), Vector2(w + 24, 32))
+		_map.draw_style_box(UI.flat(Color("#2A1A4A") if c.id != _sel else Color("#4A2C9A"), 16, UI.WHITE, 2), pill)
+		_map.draw_string(f, p + Vector2(-w / 2.0, 51), name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE)
 
 
 func _dashed(a: Vector2, b: Vector2) -> void:
@@ -145,15 +184,18 @@ func _show_city(id: String) -> void:
 	if c.is_empty():
 		return
 	var lvl := int(Game.state.res.level)
-	var card := UI.card(Color("#3B2770"), 28, 20, Color(str(c.color)), 3)
+	var card := UI.card(Color("#F6F1FF"), 28, 20, Color("#B99BFF"), 3)
 	var v := UI.vbox(10)
-	v.add_child(UI.title(Loc.n(c.name), UI.L, UI.WHITE, HORIZONTAL_ALIGNMENT_LEFT))
-	v.add_child(UI.para(Loc.n(c.desc), UI.S, Color(1, 1, 1, 0.8)))
+	v.add_child(UI.title(Loc.n(c.name), UI.L, UI.INK, HORIZONTAL_ALIGNMENT_LEFT))
+	v.add_child(UI.para(Loc.n(c.desc), 20, Color("#5A4A88")))
 	var tr: Array = []
 	for t in c.get("trends", []):
 		tr.append(Loc.n(DB.cat(str(t)).get("name", {})))
-	v.add_child(Widgets.stat_row("chart", Loc.t("wd_trends"), ", ".join(tr)))
-	v.add_child(Widgets.stat_row("views", Loc.t("wd_bonus"), "+" + Loc.percent(float(c.bonus.get("views", 0.0))), UI.GREEN))
+	var r1 := Widgets.stat_row("chart", Loc.t("wd_trends"), ", ".join(tr), UI.INK)
+	var r2 := Widgets.stat_row("views", Loc.t("wd_bonus"), "+" + Loc.percent(float(c.bonus.get("views", 0.0))), Color("#2F9E3A"))
+	for r in [r1, r2]:
+		(r.get_child(1) as Label).add_theme_color_override("font_color", Color("#5A4A88"))
+		v.add_child(r)
 	var b: Button
 	if id == Game.state.city.current:
 		b = UI.button(Loc.t("wd_you_are_here"), "dark", "pin", UI.S, 84)
@@ -163,7 +205,7 @@ func _show_city(id: String) -> void:
 		b.disabled = true
 	else:
 		var known: bool = id in Game.state.city.unlocked
-		b = UI.button(Loc.t("wd_go_free") if known else Loc.t("wd_go", {"c": Loc.num(float(c.travel_cost))}), "gold", "plane", UI.S, 90)
+		b = UI.button(Loc.t("wd_go_free") if known else Loc.t("wd_go", {"c": Loc.num(float(c.travel_cost))}), "primary", "plane", UI.M, 90)
 		b.disabled = not known and not Game.can_afford(float(c.travel_cost))
 		b.pressed.connect(func():
 			if Game.travel(id):
