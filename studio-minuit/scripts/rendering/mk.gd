@@ -219,12 +219,20 @@ static func mat(color: Color, kind := "matte", energy := 1.0) -> StandardMateria
 		"alpha":
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		"hair":
+			m.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
+			m.roughness = 0.42
+			m.metallic_specular = 0.55
+			m.rim_enabled = true
+			m.rim = 0.3
+			m.rim_tint = 0.5
 		"fur":
 			m.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
 			m.roughness = 1.0
+			m.metallic_specular = 0.1
 			m.rim_enabled = true
-			m.rim = 0.6
-			m.rim_tint = 0.2
+			m.rim = 0.3
+			m.rim_tint = 0.3
 	_mats[key] = m
 	return m
 
@@ -311,3 +319,141 @@ static func label3d(parent: Node3D, text: String, size := 64, color := Color.WHI
 	l.position = pos
 	parent.add_child(l)
 	return l
+
+
+## Mèche effilée : tube qui suit une courbe Catmull-Rom et s'amincit jusqu'à la pointe.
+## Sert aux cheveux, à la queue et aux touffes de fourrure (fini les blocs).
+static func strand(pts: Array, r0: float, r1 := 0.0, flat := 1.0, segs := 10, ring := 7) -> ArrayMesh:
+	var key := "st%s|%.3f|%.3f|%.2f|%d|%d" % [str(pts), r0, r1, flat, segs, ring]
+	if _meshes.has(key):
+		return _meshes[key]
+	var c: Array[Vector3] = []
+	var n := pts.size()
+	for i in segs + 1:
+		var t := float(i) / segs * (n - 1)
+		var k := mini(int(t), n - 2)
+		var f := t - k
+		var p0: Vector3 = pts[maxi(k - 1, 0)]
+		var p1: Vector3 = pts[k]
+		var p2: Vector3 = pts[k + 1]
+		var p3: Vector3 = pts[mini(k + 2, n - 1)]
+		c.append(0.5 * ((2.0 * p1) + (-p0 + p2) * f + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * f * f + (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * f * f * f))
+	var v := PackedVector3Array()
+	var nm := PackedVector3Array()
+	var idx := PackedInt32Array()
+	var ref := Vector3.UP
+	var tng := Vector3.FORWARD
+	for i in c.size():
+		tng = (c[mini(i + 1, c.size() - 1)] - c[maxi(i - 1, 0)]).normalized()
+		var side := tng.cross(ref)
+		if side.length() < 0.05:
+			side = tng.cross(Vector3.RIGHT)
+		side = side.normalized()
+		var up := side.cross(tng).normalized()
+		ref = up
+		var u := float(i) / segs
+		var r := lerpf(r0, r1, u * u) * (0.78 + 0.22 * minf(1.0, u * 4.0))
+		for jj in ring:
+			var a := TAU * jj / ring
+			v.append(c[i] + (side * cos(a) + up * sin(a) * flat) * r)
+			nm.append((side * cos(a) + up * sin(a) / maxf(flat, 0.25)).normalized())
+	for i in segs:
+		for jj in ring:
+			var a := i * ring + jj
+			var b := i * ring + (jj + 1) % ring
+			_tri(idx, v, nm, a, a + ring, b)
+			_tri(idx, v, nm, b, a + ring, b + ring)
+	for e in [0, 1]:
+		var ci: int = 0 if e == 0 else c.size() - 1
+		var d := (c[1] - c[0]).normalized() * -1.0 if e == 0 else (c[ci] - c[ci - 1]).normalized()
+		var tip := v.size()
+		v.append(c[ci] + d * (r0 * 0.6 if e == 0 else maxf(r1, 0.002)))
+		nm.append(d)
+		for jj in ring:
+			_tri(idx, v, nm, tip, ci * ring + jj, ci * ring + (jj + 1) % ring)
+	return _finish(key, v, nm, idx)
+
+
+## Sphère « duveteuse » : surface bosselée en touffes (fourrure de Toby, afro, frisés).
+static func fluff(r: float, amp := 0.12, count := 30, sharp := 14.0, seed := 1, rings := 16, segs := 24) -> ArrayMesh:
+	var key := "fl%.3f|%.3f|%d|%.1f|%d|%d" % [r, amp, count, sharp, seed, rings]
+	if _meshes.has(key):
+		return _meshes[key]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed
+	var dirs: Array[Vector3] = []
+	var ga := PI * (3.0 - sqrt(5.0))
+	for k in count:
+		var y := 1.0 - 2.0 * (k + 0.5) / count
+		var rr := sqrt(1.0 - y * y)
+		var th := ga * k + rng.randf_range(-0.3, 0.3)
+		dirs.append(Vector3(cos(th) * rr, y, sin(th) * rr).normalized())
+	var v := PackedVector3Array()
+	var nm := PackedVector3Array()
+	var idx := PackedInt32Array()
+	for i in rings + 1:
+		var ph := PI * i / rings
+		for jj in segs:
+			var th := TAU * jj / segs
+			var d := Vector3(sin(ph) * cos(th), cos(ph), sin(ph) * sin(th))
+			var b := 0.0
+			for q in dirs:
+				b = maxf(b, pow(maxf(0.0, d.dot(q)), sharp))
+			v.append(d * r * (1.0 - amp * 0.5 + amp * b))
+			nm.append(d)
+	for i in rings:
+		for jj in segs:
+			var a := i * segs + jj
+			var b2 := i * segs + (jj + 1) % segs
+			_tri(idx, v, nm, a, a + segs, b2)
+			_tri(idx, v, nm, b2, a + segs, b2 + segs)
+	# normales lissées recalculées sur la surface bosselée
+	var acc := PackedVector3Array()
+	acc.resize(v.size())
+	for t in range(0, idx.size(), 3):
+		var fn := (v[idx[t + 2]] - v[idx[t]]).cross(v[idx[t + 1]] - v[idx[t]])
+		for o in 3:
+			acc[idx[t + o]] += fn
+	for i in v.size():
+		if acc[i].length_squared() > 1e-14:
+			var nn := acc[i].normalized()
+			nm[i] = nn if nn.dot(v[i]) >= 0.0 else -nn
+	return _finish(key, v, nm, idx)
+
+
+static func _finish(key: String, v: PackedVector3Array, nm: PackedVector3Array, idx: PackedInt32Array) -> ArrayMesh:
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v
+	arr[Mesh.ARRAY_NORMAL] = nm
+	arr[Mesh.ARRAY_INDEX] = idx
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	_meshes[key] = m
+	return m
+
+
+## Ombre douce au sol (disque dégradé) : lisible même en qualité basse sans ombres temps réel.
+static func blob(parent: Node3D, radius: float, alpha := 0.35, pos := Vector3(0, 0.012, 0)) -> MeshInstance3D:
+	if not _mats.has("blob"):
+		var g := Gradient.new()
+		g.set_color(0, Color(0.08, 0.04, 0.16, 1.0))
+		g.set_color(1, Color(0.08, 0.04, 0.16, 0.0))
+		var gt := GradientTexture2D.new()
+		gt.gradient = g
+		gt.fill = GradientTexture2D.FILL_RADIAL
+		gt.fill_from = Vector2(0.5, 0.5)
+		gt.fill_to = Vector2(1.0, 0.5)
+		gt.width = 64
+		gt.height = 64
+		var m := StandardMaterial3D.new()
+		m.albedo_texture = gt
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+		_mats["blob"] = m
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(radius * 2.0, radius * 2.0)
+	var mi := add(parent, pm, _mats["blob"], pos, Vector3.ZERO, Vector3.ONE, false)
+	mi.transparency = 1.0 - alpha
+	return mi

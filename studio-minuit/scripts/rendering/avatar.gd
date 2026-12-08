@@ -40,6 +40,7 @@ func build(avatar: Dictionary) -> void:
 	var hair_c := _col("hair_color", data.get("hair_color", 1))
 
 	var hip_y := 0.46 * leg
+	MK.blob(self, 0.42, 0.4)
 	var hips := MK.node(self, "Hips", Vector3(0, hip_y, 0))
 	j.hips = hips
 	var torso := MK.node(hips, "Torso", Vector3(0, 0.02, 0))
@@ -97,7 +98,10 @@ func build(avatar: Dictionary) -> void:
 		MK.add(el, MK.capsule_mesh(0.052, 0.2), MK.mat(top_c if sleeves else skin, "toon"), Vector3(0, -0.08, 0))
 		if sleeves:
 			MK.add(el, MK.cyl_mesh(0.056, 0.056, 0.03), MK.mat(top_c.darkened(0.15), "toon"), Vector3(0, -0.16, 0))
-		MK.add(el, MK.sphere_mesh(0.062), MK.mat(skin, "toon"), Vector3(0, -0.2, 0.0), Vector3.ZERO, Vector3(0.9, 1.0, 0.8))
+		MK.add(el, MK.rounded_box(Vector3(0.1, 0.11, 0.075), 0.035), MK.mat(skin, "toon"), Vector3(0, -0.205, 0.0))
+		MK.add(el, MK.capsule_mesh(0.022, 0.075), MK.mat(skin, "toon"), Vector3(-0.045 * sx, -0.19, 0.03), Vector3(25, 0, 35.0 * sx))
+		for fi in 3:
+			MK.add(el, MK.capsule_mesh(0.019, 0.06), MK.mat(skin, "toon"), Vector3(-0.025 + fi * 0.025, -0.265, 0.0), Vector3.ZERO, Vector3.ONE, false)
 		var hand := MK.node(el, "Hand" + side, Vector3(0, -0.21, 0.02))
 		j["hand" + side] = hand
 
@@ -215,69 +219,126 @@ func _build_head(head: Node3D, skin: Color, hair_c: Color, acc_c: Color) -> void
 	_build_head_acc(head, acc_c, R)
 
 
+const HC := Vector3(0, 0.07, -0.05)   # centre de la calotte
+
+
+## Mèche effilée posée sur le crâne : suit la surface de « from » vers « to »,
+## puis tombe (fall) en s'écartant (flare). Remplace les anciens blocs sphériques.
+func _lock(head: Node3D, m: Material, from: Vector3, to: Vector3, r0: float, fall := 0.0, flare := Vector3.ZERO, rad := 0.372) -> void:
+	var pts := []
+	var f := from.normalized()
+	var t := to.normalized()
+	for i in 4:
+		pts.append(HC + f.slerp(t, i / 3.0) * rad * (1.0 + 0.03 * i))
+	var last: Vector3 = pts[3]
+	if fall > 0.0:
+		pts.append(last + Vector3(0, -fall * 0.5, 0) + flare * 0.4)
+		pts.append(last + Vector3(0, -fall, 0) + flare)
+	else:
+		pts.append(last + (last - pts[2]).normalized() * 0.07 + flare)
+	MK.add(head, MK.strand(pts, r0, r0 * 0.12, 0.8, 10 if fall > 0.0 else 8, 7), m)
+
+
 func _build_hair(head: Node3D, hc: Color, R: float, hs: Vector3) -> void:
 	var style := str(data.get("hair", "tousled"))
-	var m := MK.mat(hc, "toon")
-	var hl := MK.mat(hc.lightened(0.18), "toon")
-	if style == "buzz" or style == "mohawk":
-		MK.add(head, MK.sphere_mesh(R * 1.02, 2), m, Vector3(0, 0.03, -0.015), Vector3.ZERO, Vector3(hs.x * 1.0, 0.98, hs.z) * Vector3(1, 1, 1))
-		if style == "mohawk":
-			for i in 6:
-				var a := deg_to_rad(-60 + i * 26)
-				MK.add(head, MK.sphere_mesh(0.07), hl, Vector3(0, cos(a) * R * 1.05 + 0.03, sin(a) * R * 1.05 - 0.02))
-		return
+	var m := MK.mat(hc, "hair")
+	var hl := MK.mat(hc.lightened(0.14), "hair")
+	var crown := Vector3(0, 1, -0.35)
 	if style == "afro":
-		MK.add(head, MK.sphere_mesh(R * 1.3, 2), m, Vector3(0, 0.16, -0.12), Vector3.ZERO, Vector3(1.12, 1.0, 1.0))
+		MK.add(head, MK.fluff(R * 1.32, 0.14, 70, 28.0, 11), m, Vector3(0, 0.15, -0.1), Vector3.ZERO, Vector3(1.1, 1.0, 1.0))
 		return
-	# calotte commune
-	MK.add(head, MK.sphere_mesh(R * 1.07, 2), m, Vector3(0, 0.07, -0.05), Vector3.ZERO, Vector3(hs.x * 1.02, 1.0, hs.z))
+	if style == "curly":
+		MK.add(head, MK.fluff(R * 1.1, 0.16, 54, 24.0, 13), m, Vector3(0, 0.08, -0.06), Vector3.ZERO, Vector3(hs.x * 1.04, 1.0, hs.z))
+		for i in 7:
+			var x := -0.24 + i * 0.08
+			MK.add(head, MK.fluff(0.065, 0.3, 8, 6.0, 20 + i), hl if i % 2 == 0 else m, Vector3(x, 0.2 + 0.02 * (i % 2), 0.27 - absf(x) * 0.4))
+		return
+	var tight := style in ["buzz", "mohawk"]
+	MK.add(head, MK.fluff(R * (1.03 if tight else 1.07), 0.03 if tight else 0.05, 26, 10.0, 12), m,
+		Vector3(0, 0.03, -0.015) if tight else HC, Vector3.ZERO, Vector3(hs.x * 1.02, 1.0, hs.z))
 	match style:
 		"tousled":
-			var tufts := [Vector3(-0.2, 0.2, 0.2), Vector3(-0.06, 0.25, 0.24), Vector3(0.09, 0.24, 0.23), Vector3(0.22, 0.18, 0.18), Vector3(0.0, 0.33, 0.08), Vector3(-0.25, 0.08, 0.15), Vector3(0.27, 0.06, 0.12), Vector3(0.15, 0.33, -0.05), Vector3(-0.15, 0.34, -0.03)]
-			for i in tufts.size():
-				MK.add(head, MK.sphere_mesh(0.105 + (i % 3) * 0.012), hl if i % 2 == 0 else m, tufts[i])
+			for i in 7:
+				var x := -0.8 + i * 0.27
+				_lock(head, hl if i % 2 == 0 else m, crown, Vector3(x, 0.38 + 0.08 * sin(i * 2.1), 0.95), 0.085, 0.0, Vector3(0, 0.03 * (i % 2), 0.02))
+			for sx in [-1.0, 1.0]:
+				_lock(head, m, crown, Vector3(sx, 0.25, 0.25), 0.08, 0.06)
+				_lock(head, hl, crown, Vector3(sx * 0.9, 0.2, -0.5), 0.085, 0.07)
+				_lock(head, m, crown, Vector3(sx * 0.35, 0.1, -1), 0.09, 0.08)
+			for x in [-0.35, 0.0, 0.3]:
+				_lock(head, hl, Vector3(0, 1, -0.1), Vector3(x, 1, 0.3), 0.07, 0.0, Vector3(0, 0.07, 0.03))
 		"short":
-			for p in [Vector3(-0.14, 0.23, 0.22), Vector3(0.0, 0.26, 0.24), Vector3(0.14, 0.23, 0.22)]:
-				MK.add(head, MK.sphere_mesh(0.09), m, p, Vector3.ZERO, Vector3(1.2, 0.7, 1))
-		"long":
-			for sx in [-1, 1]:
-				MK.add(head, MK.capsule_mesh(0.11, 0.6), m, Vector3(sx * 0.28, -0.2, -0.06), Vector3(0, 0, sx * 6))
-			MK.add(head, MK.capsule_mesh(0.2, 0.5), m, Vector3(0, -0.22, -0.2))
-			for p in [Vector3(-0.15, 0.22, 0.23), Vector3(0.05, 0.25, 0.25), Vector3(0.2, 0.2, 0.2)]:
-				MK.add(head, MK.sphere_mesh(0.1), hl, p, Vector3.ZERO, Vector3(1.2, 0.7, 1))
-		"bun":
-			MK.add(head, MK.sphere_mesh(0.16), hl, Vector3(0, 0.38, -0.12))
-			MK.add(head, MK.torus_mesh(0.07, 0.11), MK.mat(Color("#FF62D0"), "toon"), Vector3(0, 0.29, -0.1), Vector3(-20, 0, 0))
-			for p in [Vector3(-0.12, 0.24, 0.24), Vector3(0.12, 0.24, 0.24)]:
-				MK.add(head, MK.sphere_mesh(0.08), m, p, Vector3.ZERO, Vector3(1.3, 0.6, 1))
-		"curly":
-			for i in 16:
-				var a := TAU * i / 16.0
-				var p := Vector3(cos(a) * 0.3, 0.16 + sin(a * 2.0) * 0.05, sin(a) * 0.28 - 0.04)
-				if p.z > 0.15 and absf(p.x) < 0.18:
-					p.y += 0.12
-				MK.add(head, MK.sphere_mesh(0.1), hl if i % 2 == 0 else m, p)
-			MK.add(head, MK.sphere_mesh(0.14), m, Vector3(0, 0.34, 0.0))
-		"ponytail":
-			MK.add(head, MK.capsule_mesh(0.1, 0.5), m, Vector3(0, 0.0, -0.4), Vector3(-30, 0, 0))
-			MK.add(head, MK.torus_mesh(0.05, 0.08), MK.mat(Color("#FFD45C"), "toon"), Vector3(0, 0.18, -0.32), Vector3(60, 0, 0))
-			for p in [Vector3(-0.15, 0.22, 0.23), Vector3(0.15, 0.22, 0.23)]:
-				MK.add(head, MK.sphere_mesh(0.09), hl, p, Vector3.ZERO, Vector3(1.3, 0.6, 1))
-		"spiky":
-			for i in 9:
-				var a := deg_to_rad(-80 + i * 20)
-				var p := Vector3(sin(a) * 0.22, 0.28 + cos(a) * 0.06, 0.05 + cos(a) * 0.1)
-				MK.add(head, MK.cyl_mesh(0.0, 0.09, 0.26), hl if i % 2 == 0 else m, p, Vector3(-20 + absf(i - 4) * 3, 0, -rad_to_deg(a) * 0.6))
+			var part := Vector3(0.45, 1, 0.05)
+			for i in 6:
+				_lock(head, hl if i % 2 == 0 else m, part, Vector3(-0.85 + i * 0.3, 0.45, 0.92), 0.075, 0.0, Vector3(-0.02, 0, 0.01))
+			for sx in [-1.0, 1.0]:
+				_lock(head, m, part, Vector3(sx, 0.3, 0.1), 0.07)
+				_lock(head, m, crown, Vector3(sx * 0.4, 0.15, -1), 0.08)
+		"long", "wavy":
+			var part := Vector3(0, 1, 0.15)
+			var wave := Vector3(0, 0, 0.05) if style == "wavy" else Vector3.ZERO
+			for sx in [-1.0, 1.0]:
+				_lock(head, hl, part, Vector3(sx * 0.45, 0.38, 0.95), 0.08)
+				_lock(head, m, part, Vector3(sx * 0.15, 0.45, 0.98), 0.07)
+				_lock(head, hl, part, Vector3(sx * 0.95, 0.25, 0.45), 0.085, 0.5, Vector3(sx * 0.04, 0, 0.03) + wave)
+				_lock(head, m, crown, Vector3(sx, 0.05, -0.1), 0.09, 0.55, Vector3(sx * 0.06, 0, -wave.z))
+			for x in [-0.6, -0.2, 0.2, 0.6]:
+				_lock(head, m if absf(x) < 0.3 else hl, crown, Vector3(x, 0.0, -1), 0.1, 0.6, Vector3(x * 0.08, 0, -0.04) + wave)
+		"side_swept":
+			var part := Vector3(-0.55, 1, 0.1)
+			for i in 5:
+				_lock(head, hl if i % 2 == 0 else m, part, Vector3(-0.5 + i * 0.32, 0.28 - i * 0.05, 0.95), 0.085, 0.0, Vector3(0.03, -0.03, 0.02))
+			for sx in [-1.0, 1.0]:
+				_lock(head, m, crown, Vector3(sx, 0.15, 0.0), 0.08, 0.12)
+				_lock(head, m, crown, Vector3(sx * 0.4, 0.1, -1), 0.09, 0.1)
 		"bob":
-			MK.add(head, MK.sphere_mesh(R * 1.12, 2), m, Vector3(0, 0.0, -0.06), Vector3.ZERO, Vector3(1.08, 1.05, 1.0))
-			for p in [Vector3(-0.16, 0.2, 0.25), Vector3(0.0, 0.22, 0.27), Vector3(0.16, 0.2, 0.25)]:
-				MK.add(head, MK.sphere_mesh(0.1), hl, p, Vector3.ZERO, Vector3(1.3, 0.6, 1))
+			for i in 7:
+				_lock(head, hl if i % 2 == 0 else m, Vector3(0, 1, 0.2), Vector3(-0.75 + i * 0.25, 0.4, 0.95), 0.075)
+			for sx in [-1.0, 1.0]:
+				_lock(head, m, crown, Vector3(sx, 0.1, 0.25), 0.09, 0.24, Vector3(-sx * 0.04, 0, 0.04))
+				_lock(head, hl, crown, Vector3(sx * 0.95, 0.05, -0.35), 0.1, 0.24, Vector3(-sx * 0.03, 0, 0.0))
+				_lock(head, m, crown, Vector3(sx * 0.4, 0.0, -1), 0.1, 0.24, Vector3(0, 0, 0.04))
+		"bun", "ponytail":
+			for i in 6:
+				var x := -0.8 + i * 0.32
+				_lock(head, hl if i % 2 == 0 else m, Vector3(x, 0.42, 0.95), Vector3(x * 0.25, 1, -0.45), 0.075)
+			for sx in [-1.0, 1.0]:
+				_lock(head, m, Vector3(sx, 0.2, 0.2), Vector3(sx * 0.2, 1, -0.5), 0.075)
+			var tie := MK.mat(Color("#FF62D0") if style == "bun" else Color("#FFD45C"), "toon")
+			if style == "bun":
+				MK.add(head, MK.fluff(0.15, 0.1, 18, 8.0, 14), hl, Vector3(0, 0.37, -0.14))
+				MK.add(head, MK.torus_mesh(0.07, 0.11), tie, Vector3(0, 0.29, -0.1), Vector3(-20, 0, 0))
+			else:
+				MK.add(head, MK.strand([Vector3(0, 0.2, -0.3), Vector3(0, 0.17, -0.46), Vector3(0, -0.05, -0.55), Vector3(0, -0.3, -0.5), Vector3(0.02, -0.46, -0.42)], 0.11, 0.015, 0.85, 14, 8), m)
+				MK.add(head, MK.strand([Vector3(0.03, 0.2, -0.3), Vector3(0.05, 0.14, -0.44), Vector3(0.06, -0.08, -0.5), Vector3(0.05, -0.32, -0.44)], 0.07, 0.01, 0.85, 12, 7), hl)
+				MK.add(head, MK.torus_mesh(0.05, 0.085), tie, Vector3(0, 0.19, -0.33), Vector3(60, 0, 0))
+		"spiky":
+			for i in 11:
+				var a := -1.3 + i * 0.26
+				var d := Vector3(sin(a), cos(a) * 0.9 + 0.3, 0.25 + 0.25 * cos(a * 2.0)).normalized()
+				var root := HC + d * 0.32
+				MK.add(head, MK.strand([root, root + d * 0.12 + Vector3(0, 0.05, 0.02), root + d * 0.24 + Vector3(0, 0.12, -0.02)], 0.085, 0.0, 0.85, 6, 6), hl if i % 2 == 0 else m)
+			for x in [-0.15, 0.05, 0.2]:
+				_lock(head, m, Vector3(0, 1, 0.1), Vector3(x, 0.5, 0.95), 0.07, 0.0, Vector3(0, 0.04, 0.03))
 		"braids":
-			for sx in [-1, 1]:
-				for k in 5:
-					MK.add(head, MK.sphere_mesh(0.065 - k * 0.004), m if k % 2 == 0 else hl, Vector3(sx * 0.27, -0.12 - k * 0.1, -0.02))
-			for p in [Vector3(-0.13, 0.23, 0.23), Vector3(0.13, 0.23, 0.23)]:
-				MK.add(head, MK.sphere_mesh(0.08), hl, p, Vector3.ZERO, Vector3(1.3, 0.6, 1))
+			for sx in [-1.0, 1.0]:
+				_lock(head, hl, Vector3(0, 1, 0.2), Vector3(sx * 0.9, 0.2, 0.35), 0.08)
+				_lock(head, m, Vector3(0, 1, 0.0), Vector3(sx * 0.9, 0.1, -0.4), 0.08)
+				_lock(head, m, crown, Vector3(sx * 0.35, 0.1, -1), 0.085, 0.08)
+				for k in 3:
+					var pts := []
+					for t in 9:
+						var ph := k * TAU / 3.0 + t * 1.4
+						pts.append(Vector3(sx * 0.31 + cos(ph) * 0.028, -0.02 - t * 0.075, -0.06 + sin(ph) * 0.028))
+					MK.add(head, MK.strand(pts, 0.036, 0.026, 1.0, 18, 6), hl if k == 1 else m)
+				MK.add(head, MK.sphere_mesh(0.035), MK.mat(Color("#FF62D0"), "toon"), Vector3(sx * 0.31, -0.64, -0.06))
+				MK.add(head, MK.fluff(0.045, 0.3, 8, 6.0, 30), m, Vector3(sx * 0.31, -0.7, -0.06))
+		"mohawk":
+			for i in 8:
+				var a := deg_to_rad(-40 + i * 19)
+				var d := Vector3(0, cos(a), sin(a) * -1.0)
+				var root := Vector3(0, 0.03, -0.015) + d * 0.32
+				MK.add(head, MK.strand([root, root + d * 0.12, root + d * 0.2 + Vector3(0, 0.02, -0.05)], 0.07, 0.0, 0.6, 6, 6), hl if i % 2 == 0 else m)
 
 
 func _build_head_acc(head: Node3D, acc: Color, R: float) -> void:

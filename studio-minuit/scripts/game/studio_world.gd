@@ -66,7 +66,7 @@ func _ready() -> void:
 func setup(st: Dictionary) -> void:
 	apply_quality(str(st.get("settings", {}).get("quality", "medium")))
 	room.build(st)
-	rig.setup_for_room(room.W, room.D)
+	rig.setup_for_room(room.W, room.D, room.H)
 	_build_player(st.profile.get("avatar", {}))
 	_build_toby(st)
 	update_phase(true)
@@ -79,7 +79,7 @@ func setup(st: Dictionary) -> void:
 
 func rebuild_room(st: Dictionary) -> void:
 	room.build(st)
-	rig.setup_for_room(room.W, room.D)
+	rig.setup_for_room(room.W, room.D, room.H)
 	_build_toby(st)
 	player.position = room.nearest_free(player.position)
 	_path = PackedVector3Array()
@@ -165,21 +165,21 @@ func update_phase(force := false) -> void:
 	phase = p
 	match p:
 		"day":
-			env.background_color = Color("#8E7BD9")
+			env.background_color = Color("#4B2C8C")
 			env.ambient_light_color = Color("#E6DCFF")
 			env.ambient_light_energy = 0.75
 			sun.light_color = Color("#FFF3E2")
 			sun.light_energy = 1.15
 			sun.rotation_degrees = Vector3(-55, 38, 0)
 		"sunset":
-			env.background_color = Color("#5A3A8F")
+			env.background_color = Color("#43247E")
 			env.ambient_light_color = Color("#E3B5E8")
 			env.ambient_light_energy = 0.62
 			sun.light_color = Color("#FFC09A")
 			sun.light_energy = 0.95
 			sun.rotation_degrees = Vector3(-30, 60, 0)
 		_:
-			env.background_color = Color("#241445")
+			env.background_color = Color("#26134F")
 			env.ambient_light_color = Color("#9C86E8")
 			env.ambient_light_energy = 0.55
 			sun.light_color = Color("#B7A8FF")
@@ -354,6 +354,15 @@ func _toby_ai(delta: float) -> void:
 var toby_sleep_on_arrival := false
 
 
+func toby_boop() -> void:
+	if toby == null:
+		return
+	_toby_path = PackedVector3Array()
+	toby.play("boop")
+	toby.hearts(5)
+	_toby_wait = 4.0
+
+
 func toby_react(anim := "jump") -> void:
 	if toby == null:
 		return
@@ -462,6 +471,8 @@ func _on_tap(pos: Vector2) -> void:
 	if r.is_empty():
 		return
 	var id := str(r.get("id", ""))
+	if id == "toby" and toby and toby.nose and rig.cam.unproject_position(toby.nose.global_position).distance_to(pos) < 46.0:
+		id = "toby_nose"
 	if id != "":
 		Sfx.play("tap")
 		interacted.emit(id)

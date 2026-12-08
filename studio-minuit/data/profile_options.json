@@ -80,7 +80,7 @@
     "brows": ["soft", "bold", "arched", "flat"],
     "nose": ["button", "small", "round", "none"],
     "mouth": ["smile", "grin", "open", "smirk", "tongue"],
-    "hair": ["tousled", "short", "long", "bun", "curly", "buzz", "ponytail", "spiky", "bob", "afro", "braids", "mohawk"],
+    "hair": ["tousled", "short", "long", "bun", "curly", "buzz", "ponytail", "spiky", "bob", "afro", "braids", "mohawk", "wavy", "side_swept"],
     "hair_color": ["#3B2416", "#6B4226", "#A86B3C", "#E3B66B", "#F3E3B0", "#1C1C24", "#B33A3A", "#E070C0", "#7A6BFF", "#5AD1C9", "#C9C9D9"],
     "top": ["hoodie", "tshirt", "sweater", "jacket", "dress_top", "tank"],
     "bottom": ["pants", "shorts", "skirt", "joggers"],

@@ -72,6 +72,8 @@ k("ob_toby_adopt", "Adopter Toby", "Adopt Toby")
 k("ob_toby_done", "Toby t'adore déjà ! Caresse-le dans le studio pour un petit bonus de vues.", "Toby already loves you! Pet him in the studio for a small views boost.")
 k("ob_toby_bandana", "Bandana", "Bandana")
 k("ob_toby_collar", "Collier", "Collar")
+k("ob_toby_vest", "Veste polaire", "Fleece vest")
+k("ob_toby_harness", "Harnais", "Harness")
 
 # ---------------------------------------------------------------- avatar
 for key, fr, en in [("ae_tab_body", "Corps", "Body"), ("ae_tab_face", "Visage", "Face"), ("ae_tab_hair", "Cheveux", "Hair"),
@@ -94,7 +96,8 @@ AV = {
     "mouth": [("smile", "Sourire", "Smile"), ("grin", "Grand sourire", "Grin"), ("open", "Ouverte", "Open"), ("smirk", "En coin", "Smirk"), ("tongue", "Langue", "Tongue out")],
     "hair": [("tousled", "Ébouriffés", "Tousled"), ("short", "Courts", "Short"), ("long", "Longs", "Long"), ("bun", "Chignon", "Bun"),
              ("curly", "Bouclés", "Curly"), ("buzz", "Très courts", "Buzz cut"), ("ponytail", "Queue-de-cheval", "Ponytail"),
-             ("spiky", "En pointes", "Spiky"), ("bob", "Carré", "Bob"), ("afro", "Afro", "Afro"), ("braids", "Tresses", "Braids"), ("mohawk", "Crête", "Mohawk")],
+             ("spiky", "En pointes", "Spiky"), ("bob", "Carré", "Bob"), ("afro", "Afro", "Afro"), ("braids", "Tresses", "Braids"), ("mohawk", "Crête", "Mohawk"),
+             ("wavy", "Ondulés", "Wavy"), ("side_swept", "Frange balayée", "Side-swept")],
     "top": [("hoodie", "Sweat à capuche", "Hoodie"), ("tshirt", "T-shirt", "T-shirt"), ("sweater", "Pull", "Sweater"),
             ("jacket", "Veste", "Jacket"), ("dress_top", "Robe", "Dress"), ("tank", "Débardeur", "Tank top")],
     "bottom": [("pants", "Pantalon", "Pants"), ("shorts", "Short", "Shorts"), ("skirt", "Jupe", "Skirt"), ("joggers", "Jogging", "Joggers")],
@@ -119,6 +122,10 @@ k("cine_final", "Toute grande carrière commence par une première vidéo. La ti
 k("cine_go", "Commencer mon aventure", "Start my adventure")
 
 # ---------------------------------------------------------------- HUD / production
+k("hud_missions", "Missions", "Missions")
+k("hud_trophies", "Succès", "Trophies")
+k("hud_main_mission", "Mission principale", "Main mission")
+k("hud_level", "Niv. {n}", "Lv. {n}")
 k("hud_create", "Créer une vidéo", "Create a video")
 k("hud_toby_boost", "Toby motivé : +vues · {t}", "Toby boost: +views · {t}")
 k("prod_film", "Tournage en cours…", "Filming…")
@@ -204,6 +211,7 @@ k("pub_ok", "Super !", "Great!")
 k("act_nap", "Petite sieste… Toby veille sur toi.", "A little nap… Toby watches over you.")
 k("act_ambiance", "Ambiance : {a}", "Mood: {a}")
 k("act_plant", "La plante est arrosée. Elle te remercie !", "Plant watered. It thanks you!")
+k("act_toby_boop", "Boop ! Toby adore qu'on touche sa truffe.", "Boop! Toby loves a nose tap.")
 k("act_toby", "Toby est ravi ! +8 % de vues pendant {m} min.", "Toby is thrilled! +8% views for {m} min.")
 k("amb_auto", "Heure réelle", "Real time")
 k("amb_day", "Jour", "Day")
@@ -326,6 +334,7 @@ k("credits_5", "Merci à Toby, le meilleur assistant de studio.", "Thanks to Tob
 
 # ---------------------------------------------------------------- missions / coach
 k("ms_title", "Missions", "Missions")
+k("ms_done", "Terminée ! Réclamer", "Done! Claim")
 k("ms_kind_tutorial", "Premiers pas", "First steps")
 k("ms_kind_career", "Carrière", "Career")
 k("ms_kind_daily", "Missions du jour", "Daily missions")

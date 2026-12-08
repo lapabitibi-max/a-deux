@@ -8,7 +8,7 @@ signal tapped(screen_pos: Vector2)
 var cam: Camera3D
 var pitch_node: Node3D
 var yaw_deg := 45.0
-var pitch_deg := -33.0
+var pitch_deg := -36.0
 var size := 10.0
 var min_size := 4.0
 var max_size := 16.0
@@ -21,6 +21,10 @@ var _press_t := 0.0
 var _moved := 0.0
 var _pinch_d := 0.0
 var _tw: Tween
+var _twist_a := 0.0
+var room_size := Vector3(6, 2.55, 6)
+var hud_top := 0.085
+var hud_bottom := 0.23      # … et en bas (onglets + carte mission)
 
 
 func _ready() -> void:
@@ -38,14 +42,57 @@ func _ready() -> void:
 	_apply()
 
 
-func setup_for_room(w: float, d: float) -> void:
+func setup_for_room(w: float, d: float, h := 2.55) -> void:
 	bounds = Rect2(-w / 2.0, -d / 2.0, w, d)
-	var span := (w + d) * 0.64
-	max_size = span * 1.5
+	room_size = Vector3(w, h, d)
 	min_size = 3.2
-	size = span
-	position = Vector3(0, 0.6, 0)
-	_apply()
+	_fit(true)
+	if not get_viewport().size_changed.is_connected(_on_resize):
+		get_viewport().size_changed.connect(_on_resize)
+
+
+func _on_resize() -> void:
+	if input_enabled:
+		_fit(true)
+
+
+## Cadre toute la pièce dans la zone utile de l'écran (entre le HUD et les onglets),
+## quel que soit le format : téléphone, Fold plié (très haut) ou déplié (presque carré).
+func fit_view(yaw := 45.0) -> Array:
+	var vp := get_viewport().get_visible_rect().size
+	var b := Basis(Vector3.UP, deg_to_rad(yaw)) * Basis(Vector3.RIGHT, deg_to_rad(pitch_deg))
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for x in [-0.5, 0.5]:
+		for z in [-0.5, 0.5]:
+			for y in [0.0, 0.85]:
+				var c := Vector3(x * room_size.x, y * room_size.y, z * room_size.z)
+				var p := Vector2(c.dot(b.x), c.dot(b.y))
+				lo = Vector2(minf(lo.x, p.x), minf(lo.y, p.y))
+				hi = Vector2(maxf(hi.x, p.x), maxf(hi.y, p.y))
+	var ext := hi - lo
+	var usable := maxf(0.4, 1.0 - hud_top - hud_bottom)
+	# écran haut (téléphone) : on rogne légèrement les pointes du sol pour remplir l'écran
+	var wk := 0.93 if vp.y / vp.x > 1.6 else 1.04
+	var s := maxf(ext.x * wk, ext.y * 1.04 * vp.x / (vp.y * usable))
+	var vis_h := s * vp.y / vp.x
+	var mid := (hi + lo) * 0.5
+	var delta := (hud_bottom - hud_top) * 0.5 * vis_h
+	var pos := b.x * mid.x + b.y * (mid.y - delta)
+	return [s, pos]
+
+
+func _fit(instant := false) -> void:
+	var f := fit_view()
+	max_size = f[0] * 1.35
+	if instant:
+		_kill()
+		yaw_deg = 45.0
+		size = f[0]
+		position = f[1]
+		_apply()
+	else:
+		focus(f[1], f[0], 0.6, 45.0)
 
 
 func _apply() -> void:
@@ -80,20 +127,23 @@ func zoom_by(f: float) -> void:
 
 
 ## Recentre en douceur sur un point (et un niveau de zoom).
-func focus(target: Vector3, new_size := -1.0, dur := 0.6) -> void:
+func focus(target: Vector3, new_size := -1.0, dur := 0.6, new_yaw := NAN) -> void:
 	_kill()
 	if new_size < 0.0:
 		new_size = size
-	var t := Vector3(clampf(target.x, bounds.position.x, bounds.end.x), target.y, clampf(target.z, bounds.position.y, bounds.end.y))
+	var t := Vector3(clampf(target.x, bounds.position.x - 2.0, bounds.end.x + 2.0), target.y, clampf(target.z, bounds.position.y - 2.0, bounds.end.y + 2.0))
 	if UI.reduced_motion:
 		dur = 0.01
 	_tw = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	_tw.tween_property(self, "position", t, dur)
 	_tw.tween_method(_set_size, size, clampf(new_size, min_size, max_size), dur)
+	if not is_nan(new_yaw):
+		var target_yaw := yaw_deg + wrapf(new_yaw - yaw_deg, -180.0, 180.0)
+		_tw.tween_method(_set_yaw, yaw_deg, target_yaw, dur)
 
 
 func recenter() -> void:
-	focus(Vector3(0, 0.6, 0), (bounds.size.x + bounds.size.y) * 0.64)
+	_fit(false)
 
 
 func _kill() -> void:
@@ -114,8 +164,8 @@ func _pan(screen_delta: Vector2) -> void:
 	var k := 1.0 / maxf(0.35, sin(deg_to_rad(-pitch_deg)))
 	position -= right * screen_delta.x * units_per_px
 	position += fwd * screen_delta.y * units_per_px * k
-	position.x = clampf(position.x, bounds.position.x, bounds.end.x)
-	position.z = clampf(position.z, bounds.position.y, bounds.end.y)
+	position.x = clampf(position.x, bounds.position.x - 2.0, bounds.end.x + 2.0)
+	position.z = clampf(position.z, bounds.position.y - 2.0, bounds.end.y + 2.0)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -132,6 +182,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			elif _touches.size() == 2:
 				var ps: Array = _touches.values()
 				_pinch_d = (ps[0] as Vector2).distance_to(ps[1])
+				_twist_a = ((ps[1] as Vector2) - (ps[0] as Vector2)).angle()
 		else:
 			var was_single := _touches.size() == 1
 			_touches.erase(event.index)
@@ -150,6 +201,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			if _pinch_d > 1.0 and d > 1.0:
 				zoom_by(_pinch_d / d)
 			_pinch_d = d
+			# rotation à deux doigts
+			var a := ((ps[1] as Vector2) - (ps[0] as Vector2)).angle()
+			var da := wrapf(a - _twist_a, -PI, PI)
+			if absf(da) < 0.5:
+				_set_yaw(yaw_deg - rad_to_deg(da))
+			_twist_a = a
 	elif event is InputEventMagnifyGesture:
 		zoom_by(1.0 / event.factor)
 	elif event is InputEventMouseButton and event.pressed:

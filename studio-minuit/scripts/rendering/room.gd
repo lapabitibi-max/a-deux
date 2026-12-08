@@ -59,7 +59,7 @@ func build(st: Dictionary) -> void:
 	var lay: Dictionary = prop.get("layout", {"w": 6.0, "d": 6.0, "h": 3.0, "windows": 1, "floor": "wood", "extras": []})
 	W = float(lay.w)
 	D = float(lay.d)
-	H = float(lay.h) * 0.85
+	H = float(lay.h) * 0.95
 	bx = -W / 2.0
 	bz = -D / 2.0
 	style = DB.style(str(prof.get("room_style", "cosy")))

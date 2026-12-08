@@ -15,6 +15,10 @@
   "en": "Toby is thrilled! +8% views for {m} min.",
   "fr": "Toby est ravi ! +8 % de vues pendant {m} min."
  },
+ "act_toby_boop": {
+  "en": "Boop! Toby loves a nose tap.",
+  "fr": "Boop ! Toby adore qu'on touche sa truffe."
+ },
  "ae_accent_color": {
   "en": "Accessory colour",
   "fr": "Couleur d'accessoire"
@@ -299,6 +303,10 @@
   "en": "Short",
   "fr": "Courts"
  },
+ "av_hair_side_swept": {
+  "en": "Side-swept",
+  "fr": "Frange balayée"
+ },
  "av_hair_spiky": {
   "en": "Spiky",
   "fr": "En pointes"
@@ -306,6 +314,10 @@
  "av_hair_tousled": {
   "en": "Tousled",
   "fr": "Ébouriffés"
+ },
+ "av_hair_wavy": {
+  "en": "Wavy",
+  "fr": "Ondulés"
  },
  "av_hat_beanie": {
   "en": "Beanie",
@@ -659,9 +671,25 @@
   "en": "Create a video",
   "fr": "Créer une vidéo"
  },
+ "hud_level": {
+  "en": "Lv. {n}",
+  "fr": "Niv. {n}"
+ },
+ "hud_main_mission": {
+  "en": "Main mission",
+  "fr": "Mission principale"
+ },
+ "hud_missions": {
+  "en": "Missions",
+  "fr": "Missions"
+ },
  "hud_toby_boost": {
   "en": "Toby boost: +views · {t}",
   "fr": "Toby motivé : +vues · {t}"
+ },
+ "hud_trophies": {
+  "en": "Trophies",
+  "fr": "Succès"
  },
  "lock_level": {
   "en": "Requires level {n}",
@@ -754,6 +782,10 @@
  "ms_claimed": {
   "en": "Reward claimed",
   "fr": "Récompense obtenue"
+ },
+ "ms_done": {
+  "en": "Done! Claim",
+  "fr": "Terminée ! Réclamer"
  },
  "ms_kind_career": {
   "en": "Career",
@@ -938,6 +970,14 @@
  "ob_toby_done": {
   "en": "Toby already loves you! Pet him in the studio for a small views boost.",
   "fr": "Toby t'adore déjà ! Caresse-le dans le studio pour un petit bonus de vues."
+ },
+ "ob_toby_harness": {
+  "en": "Harness",
+  "fr": "Harnais"
+ },
+ "ob_toby_vest": {
+  "en": "Fleece vest",
+  "fr": "Veste polaire"
  },
  "ob_welcome_text": {
   "en": "Become the world's most loved creator, one video at a time.",

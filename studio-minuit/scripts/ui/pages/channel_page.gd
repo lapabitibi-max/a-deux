@@ -53,36 +53,91 @@ func _build_header() -> void:
 	UI.clear(_header)
 	var p: Dictionary = Game.state.profile
 	var res: Dictionary = Game.state.res
-	var banner := PanelContainer.new()
-	var bs := UI.flat(Color(str(p.color_primary)).darkened(0.25), 32, Color(str(p.color_accent)), 4)
-	bs.content_margin_left = 24
-	bs.content_margin_right = 24
-	bs.content_margin_top = 22
-	bs.content_margin_bottom = 22
+	var prim := Color(str(p.color_primary))
+	var acc := Color(str(p.color_accent))
+	# carte claire : bannière (scène 3D de la chaîne) + avatar + infos
+	var card := PanelContainer.new()
+	var cs := UI.flat(Color("#F6F1FF"), 30, Color("#B99BFF"), 3)
+	cs.content_margin_bottom = 16
+	card.add_theme_stylebox_override("panel", cs)
+	var cv := UI.vbox(0)
+	card.add_child(cv)
+	var banner := Panel.new()
+	banner.custom_minimum_size = Vector2(0, 190)
+	var bs := UI.flat(prim.darkened(0.35), 30)
+	bs.corner_radius_bottom_left = 0
+	bs.corner_radius_bottom_right = 0
 	banner.add_theme_stylebox_override("panel", bs)
-	var h := UI.hbox(18)
-	var av := PanelContainer.new()
-	av.custom_minimum_size = Vector2(120, 120)
-	av.add_theme_stylebox_override("panel", UI.flat(Color(str(p.color_accent)), 60, UI.WHITE, 5))
-	var ini := UI.title(str(p.channel_name).substr(0, 1).to_upper(), 64, UI.WHITE)
-	av.add_child(ini)
+	banner.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+	var sky := UI.gradient_rect(prim.darkened(0.55), acc.darkened(0.1))
+	sky.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	banner.add_child(sky)
+	var city := Control.new()
+	city.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	city.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	city.draw.connect(_draw_city.bind(city, prim, acc))
+	banner.add_child(city)
+	var bt := UI.label(str(p.channel_name), 52, UI.WHITE, "title_bold", HORIZONTAL_ALIGNMENT_CENTER)
+	bt.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bt.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	bt.add_theme_constant_override("outline_size", 16)
+	bt.add_theme_color_override("font_outline_color", prim.darkened(0.6))
+	bt.rotation_degrees = -3
+	bt.pivot_offset = Vector2(300, 95)
+	banner.add_child(bt)
+	cv.add_child(banner)
+	var h := UI.hbox(16)
+	var hm := UI.margin(18, -56, 18, 0)
+	hm.add_child(h)
+	cv.add_child(hm)
+	var av := Panel.new()
+	av.custom_minimum_size = Vector2(140, 140)
+	av.add_theme_stylebox_override("panel", UI.flat(acc, 70, UI.WHITE, 6))
+	av.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+	var tr := TextureRect.new()
+	tr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	tr.texture = Portrait.shared_head
+	av.add_child(tr)
 	h.add_child(av)
-	var info := UI.vbox(4)
+	var info := UI.vbox(2)
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var cn := UI.title(str(p.channel_name), UI.XL, UI.WHITE, HORIZONTAL_ALIGNMENT_LEFT)
+	info.add_child(UI.spacer(0, 58))
+	var nh := UI.hbox(6)
+	var cn := UI.label(str(p.channel_name), UI.L, UI.INK, "title_bold")
 	cn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	info.add_child(cn)
-	info.add_child(UI.label("@" + str(p.pseudo).to_lower().replace(" ", ""), UI.S, UI.LAVENDER))
+	cn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cn.custom_minimum_size.x = 60
+	nh.add_child(cn)
+	if float(res.subs) >= 1000.0:
+		nh.add_child(UI.icon("check", 34))
+	info.add_child(nh)
+	info.add_child(UI.label("@" + str(p.pseudo).to_lower().replace(" ", ""), 20, Color("#7A6AA8")))
 	var ch := DB.chapter_for(int(res.level))
-	info.add_child(UI.label(Loc.n(ch.get("name", {})), UI.S, UI.GOLD, "title"))
+	var lb := UI.label(Loc.t("hud_level", {"n": int(res.level)}) + " · " + Loc.n(ch.get("name", {})), 18, UI.INK, "title_bold")
+	var ls := UI.flat(Color("#FFE9A8"), 14, Color("#F2B530"), 2)
+	ls.content_margin_left = 10
+	ls.content_margin_right = 10
+	lb.add_theme_stylebox_override("normal", ls)
+	lb.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	info.add_child(lb)
 	h.add_child(info)
-	banner.add_child(h)
-	_header.add_child(banner)
-	var tiles := UI.hbox(10)
-	tiles.add_child(Widgets.stat_tile("subs", Loc.num(float(res.subs)), Loc.t("st_subs")))
-	tiles.add_child(Widgets.stat_tile("views", Loc.num(float(res.views_total)), Loc.t("st_views")))
-	tiles.add_child(Widgets.stat_tile("revenue", Loc.num(float(res.revenue_total)), Loc.t("st_revenue")))
-	_header.add_child(tiles)
+	var tiles := UI.hbox(6)
+	var tm := UI.margin(14, 12, 14, 0)
+	tm.add_child(tiles)
+	for spec in [["subs", float(res.subs), "st_subs"], ["views", float(res.views_total), "st_views"], ["revenue", float(res.revenue_total), "st_revenue"]]:
+		var t := UI.hbox(6)
+		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		t.alignment = BoxContainer.ALIGNMENT_CENTER
+		t.add_child(UI.icon(spec[0], 44))
+		var tv := UI.vbox(0)
+		tv.add_child(UI.label(Loc.num(spec[1]), UI.M, UI.INK, "title_bold"))
+		tv.add_child(UI.label(Loc.t(spec[2]), 17, Color("#7A6AA8")))
+		t.add_child(tv)
+		tiles.add_child(t)
+	cv.add_child(tm)
+	_header.add_child(card)
 	var dp := Game.dream_progress()
 	if not dp.is_empty():
 		var dc := UI.card(Color("#3B2770"), 24, 18)
@@ -97,6 +152,30 @@ func _build_header() -> void:
 		dv.add_child(UI.bar(float(dp.ratio), UI.GOLD, 18))
 		dc.add_child(dv)
 		_header.add_child(dc)
+
+
+## Silhouette de ville nocturne (fictive) pour la bannière.
+func _draw_city(c: Control, prim: Color, acc: Color) -> void:
+	var w := c.size.x
+	var h := c.size.y
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	c.draw_circle(Vector2(w * 0.82, h * 0.25), 22, Color(1, 0.95, 0.85, 0.9))
+	var x := -10.0
+	while x < w:
+		var bw := rng.randf_range(34, 70)
+		var bh := rng.randf_range(h * 0.25, h * 0.75)
+		var col := prim.darkened(rng.randf_range(0.45, 0.7))
+		c.draw_rect(Rect2(x, h - bh, bw - 4, bh), col)
+		var wy := h - bh + 10
+		while wy < h - 10:
+			var wx := x + 6
+			while wx < x + bw - 12:
+				if rng.randf() < 0.45:
+					c.draw_rect(Rect2(wx, wy, 6, 8), Color("#FFD98A") if rng.randf() < 0.7 else acc.lightened(0.3))
+				wx += 12
+			wy += 16
+		x += bw
 
 
 func _build_list() -> void:
@@ -124,22 +203,22 @@ func _videos() -> void:
 		var v: Dictionary = vids[i]
 		var row := Button.new()
 		row.focus_mode = Control.FOCUS_NONE
-		row.custom_minimum_size.y = 170
-		var st := UI.flat(Color("#3B2770"), 26)
+		row.custom_minimum_size.y = 160
+		var st := UI.flat(Color("#F6F1FF"), 24, Color("#D9CCFF"), 2)
 		for k in ["normal", "hover", "pressed"]:
 			row.add_theme_stylebox_override(k, st)
 		var h := UI.hbox(16)
 		h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 12)
 		h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		h.add_child(Widgets.Thumb.new(v.get("thumb", {}), str(v.category), 250))
+		h.add_child(Thumbs.widget(v, 250))
 		var tv := UI.vbox(4)
 		tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tv.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var tl := UI.label(str(v.title), UI.S, UI.WHITE, "title_bold")
+		var tl := UI.label(str(v.title), 22, UI.INK, "title_bold")
 		tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		tl.max_lines_visible = 2
 		tv.add_child(tl)
-		var stats := UI.label("", UI.XS, UI.LAVENDER)
+		var stats := UI.label("", 18, Color("#6A5A98"))
 		stats.name = "Stats"
 		stats.set_meta("vid", i)
 		tv.add_child(stats)

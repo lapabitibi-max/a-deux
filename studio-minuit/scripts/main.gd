@@ -96,6 +96,12 @@ func _start_game() -> void:
 	hud.publish_pressed.connect(_publish)
 	hud.minigame_pressed.connect(_open_minigame)
 	hud.missions_pressed.connect(_open_missions)
+	hud.trophies_pressed.connect(_trophy_sheet)
+	hud.settings_pressed.connect(func():
+		hud.set_tab("profile")
+		var pp = hud.pages.get("profile")
+		if pp and pp.has_method("_settings"):
+			pp._settings())
 	hud.claim_tutorial.connect(func(id: String):
 		if Game.claim_mission(id):
 			hud.toast(Loc.t("coach_reward"), "gift")
@@ -250,7 +256,8 @@ func _start_cinematic() -> void:
 		Sfx.play("yip")
 		await _wait(2.4)
 	world.player.play("celebrate")
-	world.rig.focus(Vector3(0, 0.6, 0), (world.room.W + world.room.D) * 0.64, 1.4)
+	var fv := world.rig.fit_view()
+	world.rig.focus(fv[1], fv[0], 1.4, 45.0)
 	var tw2 := create_tween()
 	tw2.tween_property(cap, "modulate:a", 0.0, 0.3)
 	skip.queue_free()
@@ -492,6 +499,14 @@ func _on_interact(id: String) -> void:
 			_trophy_sheet()
 		"toby", "toby_bed":
 			_pet_toby()
+		"toby_nose":
+			world.toby_boop()
+			Sfx.play("sparkle")
+			Sfx.haptic(25, 0.4)
+			if world.player.current != "sleep":
+				world.player.play("wave")
+			Game.pet_toby()
+			hud.toast(Loc.t("act_toby_boop"), "heart")
 		"plant":
 			world.go("plant", "think")
 			Sfx.play("sparkle")
@@ -526,7 +541,8 @@ func _pet_toby() -> void:
 	await get_tree().create_timer(0.9).timeout
 	world.player.look_at(Vector3(world.toby.global_position.x, world.player.global_position.y, world.toby.global_position.z), Vector3.UP, true)
 	world.player.play("play_pet")
-	world.toby_react("jump")
+	world.toby_react("happy")
+	world.toby.hearts(3)
 	Sfx.play("bark")
 	Game.pet_toby()
 	hud.toast(Loc.t("act_toby", {"m": int(DB.economy.toby_boost_minutes)}), "paw")
