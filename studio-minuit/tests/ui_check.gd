@@ -128,6 +128,12 @@ func _do(cmd: String, arg: String) -> void:
 			var args: Array = Array(parts.slice(1))
 			main.callv(m, args)
 			await get_tree().create_timer(0.8).timeout
+		"rot":
+			main.world.rig.rotate_step(int(arg))
+			await get_tree().create_timer(0.9).timeout
+		"zoom":
+			main.world.rig.zoom_by(float(arg))
+			await get_tree().create_timer(0.3).timeout
 		"game":
 			var gp := arg.split(",")
 			Game.callv(gp[0], Array(gp.slice(1)))

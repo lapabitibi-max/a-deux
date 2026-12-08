@@ -32,7 +32,58 @@ func _ready() -> void:
 	rng.randomize()
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	get_tree().set_auto_accept_quit(false)
+	if FileAccess.file_exists(SLOT_FLAG):
+		save_dir = SaveManager.DEFAULT_DIR + "_test"
 	load_game()
+
+
+# ------------------------------------------------- mode propriétaire (tests)
+## La partie de test est enregistrée à part : la partie normale reste intacte.
+const SLOT_FLAG := "user://owner_test_slot"
+
+
+func is_test_slot() -> bool:
+	return save_dir != SaveManager.DEFAULT_DIR
+
+
+func switch_slot(test: bool) -> void:
+	save_game()
+	if test:
+		var f := FileAccess.open(SLOT_FLAG, FileAccess.WRITE)
+		if f:
+			f.store_string("1")
+		var copy := state.duplicate(true)
+		save_dir = SaveManager.DEFAULT_DIR + "_test"
+		if SaveManager.load_state(save_dir).state == null:
+			state = copy
+			save_game()
+	else:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(SLOT_FLAG))
+		save_dir = SaveManager.DEFAULT_DIR
+	load_game()
+
+
+## Tout débloquer pour tester : matériel max autorisé, toutes les villes et logements.
+func owner_unlock_all() -> void:
+	var lvl := int(state.res.level)
+	for sl in DB.slots:
+		var sid := str(sl.id)
+		var cur := str(state.gear.get(sid, ""))
+		var nxt := DB.next_tier(sid, cur)
+		while not nxt.is_empty() and int(nxt.level) <= lvl:
+			cur = str(nxt.id)
+			nxt = DB.next_tier(sid, cur)
+		state.gear[sid] = cur
+	for c in DB.cities:
+		if int(c.level) <= lvl:
+			if not c.id in state.city.unlocked:
+				state.city.unlocked.append(c.id)
+			var home := str(c.get("home", ""))
+			if home != "" and not home in state.properties.owned:
+				state.properties.owned.append(home)
+	profile_changed.emit()
+	changed.emit()
+	save_game()
 
 
 var fake_now := -1.0     # horloge simulée (tests de progression uniquement)
@@ -105,6 +156,7 @@ func load_game() -> void:
 	else:
 		state = r.state
 		_fill_defaults(state, default_state())
+	sanitize()
 	Loc.set_lang(state.settings.get("lang", Loc.lang))
 	Sfx.apply_settings(state.settings)
 	# progression hors ligne
@@ -238,6 +290,28 @@ func bump(id: String, amount := 1.0) -> void:
 
 
 # ---------------------------------------------------------------- monnaie
+const MAX_SAFE := 1.0e15   # 1 000 T : bien en dessous de la limite des entiers 64 bits
+
+
+static func safe_num(v, hi := MAX_SAFE) -> float:
+	var f := float(v) if (v is float or v is int) else str(v).to_float()
+	if is_nan(f) or is_inf(f):
+		return 0.0
+	return clampf(f, 0.0, hi)
+
+
+## Corrige les valeurs corrompues (anciennes sauvegardes, mode propriétaire, dépassements).
+func sanitize() -> void:
+	if state.is_empty():
+		return
+	var res: Dictionary = state.res
+	for k in ["coins", "subs", "views_total", "revenue_total", "xp"]:
+		if res.has(k):
+			res[k] = safe_num(res[k])
+	res.level = clampi(int(safe_num(res.get("level", 1), 1000.0)), 1, int(DB.economy.get("max_level", 100)))
+	state.pending_coins = safe_num(state.get("pending_coins", 0.0))
+
+
 func coins() -> float:
 	return float(state.res.coins)
 
@@ -259,7 +333,7 @@ func spend(price: float, item: String) -> bool:
 
 
 func give_coins(amount: float) -> void:
-	state.res.coins = coins() + amount
+	state.res.coins = safe_num(coins() + amount)
 	coins_changed.emit(amount)
 	mark_dirty()
 

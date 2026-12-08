@@ -50,6 +50,10 @@ var _neons: Array = []       # [mat, base_energy, rate]
 var _lamps: Array = []       # mats
 var _beacon: Node3D
 var _react: Array = []       # [kind, node]
+var _bpos: Array = []        # [pos, hauteur] des immeubles
+var _rmat: ShaderMaterial
+var _landmark_n: Node3D
+var _cam_dir := Vector2(0.7071, 0.7071)
 var _wx: CPUParticles3D
 var _water_mat: ShaderMaterial
 var _rng := RandomNumberGenerator.new()
@@ -59,7 +63,8 @@ func build(city_id: String, room_w: float, room_d: float) -> void:
 	for ch in get_children():
 		ch.free()
 	_cars.clear(); _peds.clear(); _boats.clear(); _sway.clear(); _clouds.clear()
-	_birds.clear(); _neons.clear(); _lamps.clear(); _react.clear()
+	_birds.clear(); _neons.clear(); _lamps.clear(); _react.clear(); _bpos.clear()
+	_rmat = null
 	_plane = null; _beacon = null; _wx = null
 	city = city_id if T.has(city_id) else "nova_bay"
 	th = T[city]
@@ -140,17 +145,29 @@ func _road() -> void:
 		_cars.append([car, _rng.randf() * half * 8.0, (1.1 + _rng.randf() * 0.5) * (1.0 if inner else -1.0), half])
 		car.position.y = -0.45
 	# piétons
-	var torso := MK.capsule_mesh(0.07, 0.3)
+	var torso := MK.rounded_box(Vector3(0.15, 0.2, 0.1), 0.045)
 	var head := MK.sphere_mesh(0.065, 1)
+	var leg := MK.capsule_mesh(0.03, 0.18)
+	var hair_cols := ["#2B2440", "#6B4530", "#E8C27A", "#A8573F", "#1E1B28"]
 	for i in 10:
 		var p := Node3D.new()
 		add_child(p)
-		var shirt := Color.from_hsv(_rng.randf(), 0.5, 0.9)
-		MK.add(p, torso, MK.mat(shirt, "soft"), Vector3(0, 0.2, 0), Vector3.ZERO, Vector3.ONE, false)
-		MK.add(p, head, MK.mat(Color(SKIN[i % SKIN.size()]), "soft"), Vector3(0, 0.42, 0), Vector3.ZERO, Vector3.ONE, false)
-		MK.add(p, _box(Vector3(0.05, 0.12, 0.05)), MK.mat(Color("#2B2440")), Vector3(0, 0.03, 0), Vector3.ZERO, Vector3.ONE, false)
+		var shirt := Color.from_hsv(_rng.randf(), 0.45, 0.92)
+		var pants := Color.from_hsv(_rng.randf(), 0.35, 0.45)
+		var legs: Array = []
+		for sx in [-0.04, 0.04]:
+			var lg := Node3D.new()
+			lg.position = Vector3(sx, 0.17, 0)
+			p.add_child(lg)
+			MK.add(lg, leg, MK.mat(pants, "soft"), Vector3(0, -0.08, 0), Vector3.ZERO, Vector3.ONE, false)
+			legs.append(lg)
+		MK.add(p, torso, MK.mat(shirt, "soft"), Vector3(0, 0.27, 0), Vector3.ZERO, Vector3.ONE, false)
+		MK.add(p, head, MK.mat(Color(SKIN[i % SKIN.size()]), "soft"), Vector3(0, 0.44, 0), Vector3.ZERO, Vector3.ONE, false)
+		MK.add(p, MK.sphere_mesh(0.068, 1), MK.mat(Color(hair_cols[i % hair_cols.size()]), "soft"), Vector3(0, 0.465, -0.012), Vector3.ZERO, Vector3(1.0, 0.75, 1.0), false)
+		# nez : indique le sens de marche
+		MK.add(p, MK.sphere_mesh(0.014, 1), MK.mat(Color(SKIN[i % SKIN.size()]).darkened(0.1), "soft"), Vector3(0, 0.44, 0.064), Vector3.ZERO, Vector3.ONE, false)
 		_hot(p, "ped", Vector3(0.3, 0.6, 0.3), Vector3(0, 0.3, 0))
-		_peds.append([p, _rng.randf() * (ow + 0.4) * 8.0, (0.32 + _rng.randf() * 0.2) * (1.0 if i % 2 == 0 else -1.0), ow + 0.4, _rng.randf() * TAU])
+		_peds.append([p, _rng.randf() * (ow + 0.25) * 8.0, (0.32 + _rng.randf() * 0.2) * (1.0 if i % 2 == 0 else -1.0), ow + 0.25, _rng.randf() * TAU, legs])
 		p.position.y = -0.43
 
 
@@ -168,11 +185,6 @@ static func loop_pos(s: float, half: float) -> Array:
 
 
 # =================================================================== immeubles
-func _tall_ok(x: float, z: float) -> bool:
-	# grand uniquement derrière le diorama (vu de la caméra) ou bien sur les côtés
-	return (x + z) / sqrt(2.0) < -h0 * 0.55 or absf(x - z) / sqrt(2.0) > h0 * 1.25 + 1.0
-
-
 func _buildings() -> void:
 	var pal: Array = th.pal
 	var hmax := float(th.h)
@@ -189,7 +201,7 @@ func _buildings() -> void:
 			var pz := z + _rng.randf_range(-0.2, 0.2)
 			var inside := maxf(absf(px), absf(pz)) < start
 			var in_water := bool(th.get("water", false)) and pz > start - 0.2
-			if not inside and not in_water and Vector2(px, pz).length() < R - 0.9 and _tall_ok(px, pz):
+			if not inside and not in_water and Vector2(px, pz).length() < R - 0.9:
 				xs.append(Vector3(px, 0, pz))
 			z += cell
 		x += cell
@@ -215,8 +227,10 @@ func _buildings() -> void:
 		mm.set_instance_custom_data(i, Color(_rng.randf(), 0, 0, 0))
 		if town or th.has("roof"):
 			roofs.append([p, w, dd, hh])
+		_bpos.append([p, hh])
 	_bmat = ShaderMaterial.new()
 	_bmat.shader = load("res://shaders/building.gdshader")
+	_bmat.set_shader_parameter("h0", h0)
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = mm
 	mi.material_override = _bmat
@@ -226,6 +240,7 @@ func _buildings() -> void:
 		var rm := MultiMesh.new()
 		rm.transform_format = MultiMesh.TRANSFORM_3D
 		rm.use_colors = true
+		rm.use_custom_data = true
 		var pm := PrismMesh.new()
 		pm.size = Vector3.ONE
 		rm.mesh = pm
@@ -237,8 +252,12 @@ func _buildings() -> void:
 			var rh := 0.45 if town else 0.3
 			rm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3(r[1] * 1.08, rh, r[2] * 1.08)), p + Vector3(0, -0.5 + r[3] + rh / 2.0, 0)))
 			rm.set_instance_color(i, rc.lerp(Color("#7A3A34"), _rng.randf() * 0.4) if town else rc)
-		var rmat := MK.mat(Color.WHITE, "soft")
-		rmat.vertex_color_use_as_albedo = true
+			rm.set_instance_custom_data(i, Color(0, r[3], 0, 0))
+		var rmat := ShaderMaterial.new()
+		rmat.shader = _bmat.shader
+		rmat.set_shader_parameter("h0", h0)
+		rmat.set_shader_parameter("roof_mode", 1.0)
+		_rmat = rmat
 		var rmi := MultiMeshInstance3D.new()
 		rmi.multimesh = rm
 		rmi.material_override = rmat
@@ -258,7 +277,7 @@ func _buildings() -> void:
 		var face_x := absf(q.x) < absf(q.z)  # façade tournée vers la caméra
 		var pos := q + (Vector3(0.62, 0.35, 0) if face_x else Vector3(0, 0.35, 0.62))
 		var sign_n := MK.add(far, _box(Vector3(0.04, 0.22, 0.6) if face_x else Vector3(0.6, 0.22, 0.04)), m, pos, Vector3.ZERO, Vector3.ONE, false)
-		_neons.append([m, 2.2, 1.5 + _rng.randf() * 3.0])
+		_neons.append([m, 2.2, 1.5 + _rng.randf() * 3.0, sign_n])
 		_hot(sign_n, "neon", Vector3(0.3, 0.4, 0.7) if face_x else Vector3(0.7, 0.4, 0.3), Vector3.ZERO)
 
 
@@ -270,7 +289,7 @@ func _trees() -> void:
 	var trunk := MK.mat(Color("#8A5A3C"), "soft")
 	var blob := MK.sphere_mesh(0.32, 1)
 	var pts: Array = []
-	var a := h0 + 1.95
+	var a := h0 + 2.12
 	for i in 12:
 		var s := (i + 0.5) / 12.0 * a * 8.0
 		var lp: Array = loop_pos(s, a)
@@ -309,9 +328,14 @@ func _water() -> void:
 	var depth := R - start + 2.0
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(R * 2.0, depth)
+	pm.subdivide_width = 24
+	pm.subdivide_depth = 12
 	_water_mat = ShaderMaterial.new()
 	_water_mat.shader = load("res://shaders/water.gdshader")
-	_water_mat.set_shader_parameter("col", Color("#2E8FD0") if city != "london" else Color("#4D7A8E"))
+	_water_mat.set_shader_parameter("col", Color("#3FA6DD") if city != "london" else Color("#5B8496"))
+	_water_mat.set_shader_parameter("deep", Color("#1E6FB0") if city != "london" else Color("#3D6070"))
+	_water_mat.set_shader_parameter("shore_z", start)
+	_water_mat.set_shader_parameter("island_r", R - 0.15)
 	var w := MeshInstance3D.new()
 	w.mesh = pm
 	w.material_override = _water_mat
@@ -319,7 +343,8 @@ func _water() -> void:
 	w.position = Vector3(0, -0.5, start + depth / 2.0)
 	add_child(w)
 	# quai
-	MK.add(self, _box(Vector3(R * 2.0, 0.14, 0.18)), MK.mat(Color("#B9B2C8"), "soft"), Vector3(0, -0.44, start), Vector3.ZERO, Vector3.ONE, false)
+	var qw := sqrt(maxf(1.0, R * R - start * start)) * 2.0 - 0.4
+	MK.add(self, MK.rounded_box(Vector3(qw, 0.16, 0.22), 0.05), MK.mat(Color("#C9C2D6"), "soft"), Vector3(0, -0.43, start), Vector3.ZERO, Vector3.ONE, false)
 	var hull := MK.rounded_box(Vector3(0.9, 0.18, 0.34), 0.08)
 	for i in 3:
 		var b := Node3D.new()
@@ -341,6 +366,7 @@ func _landmark() -> void:
 	var lm := Node3D.new()
 	lm.position = Vector3(-(h0 + 4.2), -0.5, -(h0 + 4.2))
 	far.add_child(lm)
+	_landmark_n = lm
 	var white := MK.mat(Color("#F4F1FA"), "soft")
 	var dark := MK.mat(Color("#3B3848"), "soft")
 	var gold := MK.mat(Color("#FFD45C"), "gloss")
@@ -456,7 +482,7 @@ func _clouds_birds() -> void:
 func _lamps_row() -> void:
 	var pole := MK.cyl_mesh(0.025, 0.03, 0.8, 6)
 	var bulb := MK.sphere_mesh(0.07, 1)
-	var a := h0 + 0.05
+	var a := h0 - 0.18
 	for i in 8:
 		var lp: Array = loop_pos((i + 0.25) / 8.0 * a * 8.0, a)
 		var p: Vector3 = lp[0]
@@ -529,12 +555,19 @@ func set_phase(p: String) -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
-	# la ville tourne avec la caméra : les grands immeubles restent derrière
+	# décor ancré dans le monde : seule la « coupe » (cutaway) suit l'orientation de la caméra
 	if rig:
-		rotation.y = deg_to_rad(rig.yaw_deg - 45.0)
-		var off := rig.position * 0.35
-		far.position = Basis(Vector3.UP, -rotation.y) * Vector3(off.x, 0, off.z)
-		sky.position = Basis(Vector3.UP, -rotation.y) * Vector3(off.x, 0, off.z) * 1.6
+		var yaw := deg_to_rad(rig.yaw_deg)
+		_cam_dir = Vector2(sin(yaw), cos(yaw))
+		sky.rotation.y = yaw - PI / 4.0   # ciel à l'infini : nuages et avion restent à l'horizon
+		if _bmat:
+			_bmat.set_shader_parameter("cam_dir", _cam_dir)
+		if _rmat:
+			_rmat.set_shader_parameter("cam_dir", _cam_dir)
+		if _landmark_n:
+			var f := cut_factor(Vector3(_landmark_n.position.x, 0, _landmark_n.position.z))
+			_landmark_n.scale.y = lerpf(1.0, 0.12, f)
+			_landmark_n.visible = f < 0.97
 	# fenêtres qui s'allument progressivement
 	_lit = move_toward(_lit, _lit_target, delta * 0.08)
 	if _bmat:
@@ -549,7 +582,10 @@ func _process(delta: float) -> void:
 		pd[1] += pd[2] * delta
 		var lp: Array = loop_pos(pd[1], pd[3])
 		var n: Node3D = pd[0]
-		n.position = Vector3(lp[0].x, -0.43 + absf(sin(_t * 7.0 + pd[4])) * 0.03, lp[0].z)
+		n.position = Vector3(lp[0].x, -0.43 + absf(sin(_t * 7.0 + pd[4])) * 0.02, lp[0].z)
+		var sw := sin(_t * 7.0 + pd[4]) * 0.5
+		(pd[5][0] as Node3D).rotation.x = sw
+		(pd[5][1] as Node3D).rotation.x = -sw
 		n.rotation.y = lp[1] + (PI / 2.0 if pd[2] > 0 else -PI / 2.0)
 	for b in _boats:
 		var n: Node3D = b[0]
@@ -579,6 +615,8 @@ func _process(delta: float) -> void:
 			_plane.position.x = -R - 6.0
 		_plane_light.emission_energy_multiplier = 3.5 if fmod(_t, 1.2) < 0.15 else 0.3
 	for nn in _neons:
+		var sn: Node3D = nn[3]
+		sn.visible = cut_factor(sn.position) < 0.3
 		var m: StandardMaterial3D = nn[0]
 		var on := sin(_t * nn[2]) > -0.6 or fmod(_t, 4.0) > 3.6
 		m.emission_energy_multiplier = (nn[1] if on else 0.25) * (0.5 if phase == "day" else 1.0)
@@ -588,6 +626,13 @@ func _process(delta: float) -> void:
 			(_beacon.get_node("Beam") as Node3D).visible = phase != "day"
 		else:
 			_beacon.visible = fmod(_t, 1.6) < 0.8
+
+
+## Même règle que le shader : 1 = objet entre la caméra et le studio (à abaisser).
+func cut_factor(c: Vector3) -> float:
+	var front := c.x * _cam_dir.x + c.z * _cam_dir.y
+	var lat := absf(c.x * _cam_dir.y - c.z * _cam_dir.x)
+	return smoothstep(-h0 * 0.9, -h0 * 0.35, front) * (1.0 - smoothstep(h0 * 1.15, h0 * 1.15 + 2.5, lat))
 
 
 # =================================================================== interactions

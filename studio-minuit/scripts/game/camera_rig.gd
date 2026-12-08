@@ -75,10 +75,9 @@ func fit_view(yaw := 45.0) -> Array:
 	# écran haut (téléphone) : on rogne légèrement les pointes du sol pour remplir l'écran
 	var wk := 0.93 if vp.y / vp.x > 1.6 else 1.04
 	var s := maxf(ext.x * wk, ext.y * 1.04 * vp.x / (vp.y * usable))
-	var vis_h := s * vp.y / vp.x
+	# pivot = centre réel du logement : la rotation ne fait jamais sortir le studio de l'écran
 	var mid := (hi + lo) * 0.5
-	var delta := (hud_bottom - hud_top) * 0.5 * vis_h
-	var pos := b.x * mid.x + b.y * (mid.y - delta)
+	var pos := b.x * mid.x + b.y * mid.y
 	return [s, pos]
 
 
@@ -101,6 +100,10 @@ func _apply() -> void:
 		pitch_node.rotation_degrees.x = pitch_deg
 	if cam:
 		cam.size = size
+		# décalage vertical pour la zone utile (entre le HUD du haut et les onglets) :
+		# appliqué à l'objectif, il ne déplace pas le pivot de rotation
+		var vp := get_viewport().get_visible_rect().size
+		cam.v_offset = -(hud_bottom - hud_top) * 0.5 * size * vp.y / maxf(1.0, vp.x)
 
 
 func _set_yaw(v: float) -> void:
@@ -114,10 +117,10 @@ func _set_size(v: float) -> void:
 
 
 func rotate_step(dir: int) -> void:
-	_kill()
-	var target := yaw_deg + 90.0 * dir
-	_tw = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	_tw.tween_method(_set_yaw, yaw_deg, target, 0.45 if not UI.reduced_motion else 0.01)
+	var target := snappedf(yaw_deg - 45.0, 90.0) + 45.0 + 90.0 * dir
+	# recadrage pour la nouvelle orientation (pièces non carrées) : le studio reste centré
+	var f := fit_view(target)
+	focus(f[1], minf(size, f[0] * 1.05) if size < f[0] * 0.98 else f[0], 0.45, target)
 	Sfx.play("whoosh")
 
 
@@ -131,7 +134,7 @@ func focus(target: Vector3, new_size := -1.0, dur := 0.6, new_yaw := NAN) -> voi
 	_kill()
 	if new_size < 0.0:
 		new_size = size
-	var t := Vector3(clampf(target.x, bounds.position.x - 2.0, bounds.end.x + 2.0), target.y, clampf(target.z, bounds.position.y - 2.0, bounds.end.y + 2.0))
+	var t := _clamp_pos(target)
 	if UI.reduced_motion:
 		dur = 0.01
 	_tw = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
@@ -164,8 +167,12 @@ func _pan(screen_delta: Vector2) -> void:
 	var k := 1.0 / maxf(0.35, sin(deg_to_rad(-pitch_deg)))
 	position -= right * screen_delta.x * units_per_px
 	position += fwd * screen_delta.y * units_per_px * k
-	position.x = clampf(position.x, bounds.position.x - 2.0, bounds.end.x + 2.0)
-	position.z = clampf(position.z, bounds.position.y - 2.0, bounds.end.y + 2.0)
+	position = _clamp_pos(position)
+
+
+## Limites intelligentes : le point visé reste dans l'emprise du logement.
+func _clamp_pos(p: Vector3) -> Vector3:
+	return Vector3(clampf(p.x, bounds.position.x, bounds.end.x), clampf(p.y, -0.5, room_size.y), clampf(p.z, bounds.position.y, bounds.end.y))
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -186,6 +193,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		else:
 			var was_single := _touches.size() == 1
 			_touches.erase(event.index)
+			# recentrage automatique quand on revient à la vue d'ensemble
+			if _touches.is_empty() and _moved > 14.0 and size >= max_size / 1.35 * 0.97:
+				recenter()
 			if was_single and _moved < 14.0 and Time.get_ticks_msec() / 1000.0 - _press_t < 0.45:
 				tapped.emit(event.position)
 	elif event is InputEventScreenDrag:

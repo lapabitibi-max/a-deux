@@ -1199,13 +1199,45 @@
   "en": "Level",
   "fr": "Niveau"
  },
+ "own_limits": {
+  "en": "Safe limits: money ≤ 1,000T, subscribers ≤ 2B.",
+  "fr": "Limites sûres : argent ≤ 1 000 T, abonnés ≤ 2 G."
+ },
+ "own_slot_normal": {
+  "en": "normal",
+  "fr": "normale"
+ },
+ "own_slot_now": {
+  "en": "Active save: {s}",
+  "fr": "Partie active : {s}"
+ },
+ "own_slot_test": {
+  "en": "TEST",
+  "fr": "TEST"
+ },
+ "own_subs": {
+  "en": "Subscribers",
+  "fr": "Abonnés"
+ },
  "own_title": {
   "en": "TEST OWNER ONLY",
   "fr": "TEST OWNER ONLY"
  },
+ "own_to_normal": {
+  "en": "Back to my normal save",
+  "fr": "Revenir à ma partie normale"
+ },
+ "own_to_test": {
+  "en": "Play on a separate test save",
+  "fr": "Jouer sur une partie de test séparée"
+ },
  "own_unlock": {
   "en": "Unlock",
   "fr": "Déverrouiller"
+ },
+ "own_unlock_all": {
+  "en": "Unlock everything (up to level)",
+  "fr": "Tout débloquer (selon le niveau)"
  },
  "pf_answers": {
   "en": "My answers",

@@ -400,25 +400,44 @@ func _owner_tools(parent: Control) -> void:
 	var tools := UI.vbox(10)
 	tools.visible = false
 	var lvl := _num_field(tools, Loc.t("own_level"), str(int(Game.state.res.level)))
-	var money := _num_field(tools, Loc.t("own_coins"), str(int(Game.coins())))
+	var money := _num_field(tools, Loc.t("own_coins"), String.num(floor(Game.coins()), 0))
+	var subs := _num_field(tools, Loc.t("own_subs"), String.num(floor(float(Game.state.res.subs)), 0))
+	tools.add_child(UI.label(Loc.t("own_limits"), UI.XS, UI.LAVENDER, "body"))
 	var apply := UI.button(Loc.t("own_apply"), "gold", "check", UI.S, 76)
 	apply.pressed.connect(func():
 		var max_l := int(DB.economy.get("max_level", 100))
 		var nl := clampi(int(lvl.text.to_int()), 1, max_l)
-		var nc := maxf(0.0, float(money.text.to_float()))
+		var nc := Game.safe_num(money.text.to_float())
 		Game.state.res.level = nl
 		Game.state.res.xp = 0.0
 		var before := Game.coins()
 		Game.state.res.coins = nc
+		Game.state.res.subs = Game.safe_num(subs.text.to_float(), 2.0e9)
+		Game.sanitize()
+		Game._after_progress()
 		Game.coins_changed.emit(nc - before)
 		Game.changed.emit()
+		Game.profile_changed.emit()
 		Game.mark_dirty()
 		Game.save_game()
-		lvl.text = str(nl)
 		Sfx.play("purchase")
 		Game.toast.emit(Loc.t("own_done"), "check")
 		rebuild())
 	tools.add_child(apply)
+	var all := UI.button(Loc.t("own_unlock_all"), "dark", "star", UI.S, 72)
+	all.pressed.connect(func():
+		Game.owner_unlock_all()
+		Sfx.play("levelup")
+		Game.toast.emit(Loc.t("own_done"), "check")
+		rebuild())
+	tools.add_child(all)
+	var slot_b := UI.button(Loc.t("own_to_normal") if Game.is_test_slot() else Loc.t("own_to_test"), "dark", "save", UI.S, 72)
+	slot_b.pressed.connect(func():
+		Game.switch_slot(not Game.is_test_slot())
+		Sfx.play("switch")
+		get_tree().reload_current_scene())
+	tools.add_child(slot_b)
+	tools.add_child(UI.label(Loc.t("own_slot_now", {"s": Loc.t("own_slot_test") if Game.is_test_slot() else Loc.t("own_slot_normal")}), UI.XS, UI.LAVENDER, "body"))
 	v.add_child(tools)
 	var try_code := func(_t: String):
 		code.release_focus()

@@ -334,3 +334,37 @@ func test_biz_save_roundtrip() -> void:
 	Game.state = {}
 	Game.load_game()
 	ok(float(Biz.ensure(Game.state).rel.get("luna", 0)) == 55.0, "carrière conservée dans la sauvegarde")
+
+
+func test_extreme_numbers_safe() -> void:
+	Loc.set_lang("fr")
+	ok(Loc.num(9223372036854775807.0).length() < 12, "num int64 max lisible")
+	ok(not Loc.num(1e30).contains("922"), "num 1e30 sans débordement")
+	ok(Loc.num(1500.0) == "1,5 k", "num 1,5 k")
+	ok(Loc.num(2.3e9) == "2,3 G", "num 2,3 G")
+	ok(Loc.num(1.2e12) == "1,2 T", "num 1,2 T")
+	ok(Loc.num(INF) == "0" and Loc.num(NAN) == "0", "num inf/nan")
+	Game.state.res.coins = 1e40
+	Game.state.res.subs = -5.0
+	Game.state.pending_coins = NAN
+	Game.sanitize()
+	ok(Game.coins() <= Game.MAX_SAFE, "coins plafonnées")
+	ok(float(Game.state.res.subs) == 0.0, "abonnés négatifs corrigés")
+	ok(float(Game.state.pending_coins) == 0.0, "nan corrigé")
+	Game.give_coins(1e40)
+	ok(Game.coins() <= Game.MAX_SAFE, "give_coins plafonné")
+	Loc.set_lang("en")
+	ok(Loc.num(2.3e9) == "2.3B", "num en B")
+	Loc.set_lang("fr")
+
+
+func test_relocate_keeps_toby_and_gear() -> void:
+	Game.state.profile.toby_adopted = true
+	Game.state.res.level = 7
+	Game.state.res.coins = 1e6
+	var gear_before: Dictionary = Game.state.gear.duplicate()
+	ok(Game.relocate("chambly"), "emménager à Chambly")
+	ok(Game.state.properties.active == "cozy_room", "logement de Chambly actif")
+	ok(Game.state.profile.toby_adopted, "Toby toujours là")
+	ok(Game.state.gear == gear_before, "matériel conservé")
+	ok(not Game.relocate("los_angeles"), "ville verrouillée refusée")

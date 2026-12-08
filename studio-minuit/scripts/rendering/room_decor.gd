@@ -16,11 +16,7 @@ static func dress(r: Room, n_windows: int, extras: Array) -> void:
 	var wall := Color(str(r.style.wall))
 	var wood := Color(str(r.style.wood))
 	var panorama := "panorama" in extras or "bay_window" in extras
-	var n_left := 0
-	if n_windows >= 2:
-		n_left = 1
-	if n_windows >= 6 and D >= 10.0:
-		n_left = 2
+	var n_left := r.win_left.size()
 	_contact_shadows(r)
 	# ombre douce sous le diorama : la pièce « pose » au lieu de flotter
 	var g := MK.blob(r, maxf(W, D) * 0.78, 0.55, Vector3(-0.1, -0.46, -0.1))
@@ -46,7 +42,7 @@ static func dress(r: Room, n_windows: int, extras: Array) -> void:
 	# --- galerie de cadres sur le mur de gauche (entre le lit et la porte)
 	# (l'étagère à trophées occupe le mur de gauche : cadres entre elle et la porte)
 	var zt := bz + 2.95 + 0.85
-	if n_left < 2 and zt + 0.25 < D / 2.0 - 1.35:
+	if n_left < 2 and zt + 0.25 < D / 2.0 - 1.35 and (n_left < 2 or absf(r.win_left[n_left - 1] - zt) > 1.0):
 		_frame(r, Vector2(0.32, 0.4), Vector3(bx + 0.02, 1.85, zt + 0.1), 1, r.accent, Color("#4FE3C1"), Room.DARK)
 		_frame(r, Vector2(0.32, 0.28), Vector3(bx + 0.02, 1.38, zt + 0.1), 2, Color("#FFB347"), r.primary, Room.OFFWHITE)
 	if n_left == 0:

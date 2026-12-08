@@ -326,6 +326,9 @@ func _process(delta: float) -> void:
 				Sfx.play("step")
 	elif not preview:
 		_idle_behaviour(delta)
+	if room and rig:
+		var yw := deg_to_rad(rig.yaw_deg)
+		room.update_cut(Vector2(sin(yw), cos(yw)))
 	if toby and not preview:
 		_toby_ai(delta)
 	_update_coin_bubble(delta)

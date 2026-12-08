@@ -522,7 +522,7 @@ func _on_interact(id: String) -> void:
 			if id.begins_with("prop_"):
 				var anims := {"prop_console": "game", "prop_guitar": "sing", "prop_vlog_cam": "talk", "prop_ball": "celebrate",
 					"prop_books": "think", "prop_mixer": "eat", "prop_pet_toys": "play_pet", "prop_globe": "think", "prop_rack": "dance"}
-				var n := world.room.get_node_or_null("Prop_" + id.substr(5))
+				var n := world.room.find_child("Prop_" + id.substr(5), true, false)
 				if n:
 					world.go_point(n.position + Vector3(-0.7, 0, 0.3))
 					get_tree().create_timer(1.2).timeout.connect(func(): world.player.play(anims.get(id, "wave")))
@@ -731,7 +731,7 @@ func _on_trophy(id: String) -> void:
 	see.pressed.connect(func():
 		sh.close()
 		hud.set_tab("studio")
-		var n := world.room.get_node_or_null("Trophies")
+		var n := world.room.find_child("Trophies", true, false)
 		if n:
 			world.rig.focus(n.global_position, 3.4, 0.8))
 	sh.footer.add_child(see)

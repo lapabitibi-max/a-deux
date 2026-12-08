@@ -71,6 +71,7 @@ func build(st: Dictionary) -> void:
 	var decor_i := DB.tier_index("decor", str(st.gear.get("decor", "set_basic")))
 	_init_nav()
 
+	_plan_desk(decor_i, DB.tier_index("computer", str(st.gear.get("computer", "pc_old_laptop"))))
 	_build_shell(str(lay.get("floor", "wood")), int(lay.get("windows", 1)), extras)
 	_build_bed()
 	_build_nightstand()
@@ -91,7 +92,72 @@ func build(st: Dictionary) -> void:
 			Vector3(W / 2.0 - 0.9, 0, D / 2.0 - 0.9), Vector3(bx + W * 0.7, 0, bz + D * 0.4)]:
 		toby_points.append(nearest_free(p))
 	_spot("center", Vector3(bx + W * 0.5, 0, bz + D * 0.62), 0.6)
+	_collect_walls()
 	set_phase(phase)
+
+
+# =================================================================== coupe des murs
+## Regroupe chaque mur extérieur avec tout ce qui y est fixé (cadres, fenêtres, étagères…).
+## Quand la caméra passe derrière un mur, ce groupe s'abaisse (vue « maison de poupée »)
+## au lieu de masquer l'intérieur : tout reste visible et atteignable sous tous les angles.
+var _cut_back: Node3D
+var _cut_left: Node3D
+
+
+func _collect_walls() -> void:
+	_cut_back = Node3D.new()
+	_cut_back.name = "CutBack"
+	_cut_left = Node3D.new()
+	_cut_left.name = "CutLeft"
+	var back: Array[Node3D] = []
+	var left: Array[Node3D] = []
+	for ch in get_children():
+		if not (ch is Node3D) or ch is Light3D:
+			continue
+		var bb := _local_aabb(ch as Node3D, (ch as Node3D).transform)
+		if bb.size == Vector3.ZERO:
+			continue
+		var thin_b := bb.end.z < bz + 0.5 and bb.size.z < 0.6 and bb.size.x < W + 1.0
+		var thin_l := bb.end.x < bx + 0.5 and bb.size.x < 0.6 and bb.size.z < D + 1.0
+		var mounted := bb.position.y > 0.12 or (bb.size.z if thin_b else bb.size.x) < 0.36
+		if not mounted:
+			continue
+		if thin_b and (not thin_l or bb.end.z - bz < bb.end.x - bx):
+			back.append(ch)
+		elif thin_l:
+			left.append(ch)
+	add_child(_cut_back)
+	add_child(_cut_left)
+	for n in back:
+		n.reparent(_cut_back, false)
+	for n in left:
+		n.reparent(_cut_left, false)
+
+
+static func _local_aabb(n: Node3D, xf: Transform3D) -> AABB:
+	var out := AABB()
+	var has := false
+	if n is GeometryInstance3D and not (n is CPUParticles3D or n is GPUParticles3D) and n.visible:
+		var a: AABB = xf * (n as VisualInstance3D).get_aabb()
+		out = a
+		has = true
+	for c in n.get_children():
+		if c is Node3D:
+			var b := _local_aabb(c as Node3D, xf * (c as Node3D).transform)
+			if b.size != Vector3.ZERO:
+				out = b if not has else out.merge(b)
+				has = true
+	return out
+
+
+## dir = direction (plan XZ) du centre vers la caméra.
+func update_cut(dir: Vector2) -> void:
+	if _cut_back == null or not is_instance_valid(_cut_back):
+		return
+	var fb := smoothstep(0.2, -0.35, dir.y)
+	var fl := smoothstep(0.2, -0.35, dir.x)
+	_cut_back.scale.y = lerpf(1.0, 0.12, fb)
+	_cut_left.scale.y = lerpf(1.0, 0.12, fl)
 
 
 func _spot(id: String, pos: Vector3, yaw: float) -> void:
@@ -208,21 +274,49 @@ func _build_shell(floor_kind: String, n_windows: int, extras: Array) -> void:
 	if n_windows >= 6 and D >= 10.0:
 		n_left = 2
 	var n_back := maxi(1, n_windows - n_left)
-	# fenêtres du mur du fond : côté bureau (le dessus du lit garde l'enseigne néon)
-	var x0 := bx + 1.85
-	var span := W / 2.0 - 0.15 - x0
-	for i in n_back:
-		var x := x0 + span * (i + 0.5) / n_back
-		var wwid := minf(1.5, span / n_back - 0.45) if not panorama else minf(2.4, span / n_back - 0.3)
-		var wh := 1.05 if not panorama else H - 0.55
-		var cy := 1.55 if not panorama else 0.25 + wh / 2.0
-		_window(Vector3(x, cy, bz + 0.005), Vector2(wwid, wh), 0.0)
-		if i == 0:
-			_spot("window", Vector3(x, 0, bz + 1.1), PI)
+	# segments libres du mur du fond (entre le lit et le bureau, puis après le bureau)
+	var min_len := 1.7 if panorama else 1.15
+	var segs: Array = []
+	for sg in [[bx + 1.85, _desk_l], [_desk_r, W / 2.0 - 0.15]]:
+		if sg[1] - sg[0] >= min_len:
+			segs.append(sg)
+	var placed := 0
+	var first_x := NAN
+	var cap_total := 0
+	for sg in segs:
+		cap_total += maxi(1, int((sg[1] - sg[0]) / (2.6 if panorama else 1.9)))
+	var want := mini(n_back, cap_total)
+	for sg in segs:
+		if placed >= want:
+			break
+		var cap := maxi(1, int((sg[1] - sg[0]) / (2.6 if panorama else 1.9)))
+		var k := mini(cap, want - placed)
+		var span: float = sg[1] - sg[0]
+		for i in k:
+			var x: float = sg[0] + span * (i + 0.5) / k
+			var wwid := minf(1.5, span / k - 0.5) if not panorama else minf(2.4, span / k - 0.35)
+			var wh := 1.05 if not panorama else H - 0.55
+			var cy := 1.55 if not panorama else 0.25 + wh / 2.0
+			_window(Vector3(x, cy, bz + 0.005), Vector2(wwid, wh), 0.0)
+			if is_nan(first_x):
+				first_x = x
+			placed += 1
+	# fenêtres restantes : mur de gauche (loin de la porte)
+	n_left = clampi(n_left + (n_back - placed), 0, 2)
+	win_left.clear()
 	for i in n_left:
-		var z := bz + 1.05 if i == 0 else bz + D * 0.6
+		# 1re : au-dessus du lit ; 2e : après la vitrine à trophées, jamais sur la porte
+		var z := bz + 1.05 if i == 0 else maxf(bz + D * 0.6, bz + 4.45)
+		if i > 0 and z + 0.7 > D / 2.0 - 1.45:
+			break
 		_window(Vector3(bx + 0.005, 1.6, z), Vector2(1.3, 1.0), 90.0)
-	MK.hotspot(self, "window", Vector3(1.4, 1.2, 0.3), Vector3(x0 + span * 0.5 / n_back, 1.55, bz + 0.1))
+		win_left.append(z)
+	if is_nan(first_x):
+		_spot("window", Vector3(bx + 1.1, 0, bz + 1.05), -PI / 2.0)
+		MK.hotspot(self, "window", Vector3(0.3, 1.2, 1.4), Vector3(bx + 0.1, 1.6, bz + 1.05))
+	else:
+		_spot("window", Vector3(first_x, 0, bz + 1.1), PI)
+		MK.hotspot(self, "window", Vector3(1.4, 1.2, 0.3), Vector3(first_x, 1.55, bz + 0.1))
 
 
 func _window(pos: Vector3, size: Vector2, rot_y: float) -> void:
@@ -341,14 +435,28 @@ func _build_nightstand() -> void:
 
 
 # ------------------------------------------------------------------ bureau
-func _build_desk(decor_i: int, st: Dictionary) -> void:
-	var wood := _c(style.wood)
+## Emplacement du bureau calculé AVANT les murs : les fenêtres évitent cette zone
+## (aucun écran, ordinateur, baie ou étagère ne peut se retrouver devant une vitre).
+var _desk_l := 0.0
+var win_left: Array[float] = []    # fenêtres du mur de gauche (z)
+var _desk_r := 0.0
+
+
+func _plan_desk(decor_i: int, comp_i: int) -> void:
 	_desk_w = [1.25, 1.3, 1.6, 1.6, 2.0, 2.2, 2.4][clampi(decor_i, 0, 6)]
-	var dd := 0.68 if decor_i >= 2 else 0.6
 	var min_x := bx + 0.1 + 1.4 + 0.55 + _desk_w / 2.0 + 0.05
 	_desk_x = maxf(bx + W * 0.6, min_x)
 	_desk_x = minf(_desk_x, W / 2.0 - 0.8 - _desk_w / 2.0) if W > 6.5 else minf(_desk_x, W / 2.0 - 0.15 - _desk_w / 2.0)
 	_desk_x = maxf(_desk_x, min_x)
+	# écrans latéraux (3 moniteurs) et baie serveur débordent du plateau
+	var over := 0.35 if comp_i >= 6 else 0.1
+	_desk_l = _desk_x - _desk_w / 2.0 - over - 0.25
+	_desk_r = _desk_x + _desk_w / 2.0 + over + 0.25 + (0.75 if comp_i >= 7 else 0.0)
+
+
+func _build_desk(decor_i: int, st: Dictionary) -> void:
+	var wood := _c(style.wood)
+	var dd := 0.68 if decor_i >= 2 else 0.6
 	var dz := bz + dd / 2.0 + 0.04
 	var n := MK.node(self, "Desk", Vector3(_desk_x, 0, dz))
 	gear_nodes["decor"] = n
@@ -854,7 +962,7 @@ func _build_door() -> void:
 		MK.add(n, MK.rounded_box(Vector3(0.02, 0.7, 0.6), 0.03), MK.mat(wood), Vector3(0.08, 0.55 + r * 0.85, 0))
 	MK.add(n, MK.sphere_mesh(0.035), MK.mat(GOLD, "metal"), Vector3(0.11, 0.95, 0.3))
 	# paillasson
-	MK.add(n, MK.rounded_box(Vector3(0.5, 0.02, 0.8), 0.01), MK.mat(_c(style.rug).darkened(0.1), "soft"), Vector3(0.35, 0.01, 0))
+	MK.add(self, MK.rounded_box(Vector3(0.5, 0.02, 0.8), 0.01), MK.mat(_c(style.rug).darkened(0.1), "soft"), Vector3(bx + 0.355, 0.01, z))
 	MK.hotspot(n, "door", Vector3(0.3, 2.0, 1.0), Vector3(0.1, 1.0, 0))
 	_spot("door", Vector3(bx + 0.55, 0, z), -PI / 2.0)
 

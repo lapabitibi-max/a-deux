@@ -60,7 +60,9 @@ func plural(count: float, key_one: String, key_many: String, params: Dictionary 
 
 ## Nombre compact : 1,24 M / 125,4 k (fr) — 1.24M / 125.4K (en).
 func num(v: float) -> String:
-	var a := absf(v)
+	if is_nan(v) or is_inf(v):
+		v = 0.0
+	var a := minf(absf(v), 999.9e12)   # plafond d'affichage sûr (jamais de débordement 64 bits)
 	var sign := "-" if v < 0 else ""
 	var dec := "," if lang == "fr" else "."
 	var units := [[1e12, " T" if lang == "fr" else "T"], [1e9, " G" if lang == "fr" else "B"],
@@ -70,11 +72,11 @@ func num(v: float) -> String:
 			var x: float = a / u[0]
 			var s: String
 			if x >= 100.0:
-				s = str(int(floor(x)))
+				s = String.num(floor(x), 0)
 			elif x >= 10.0:
-				s = String.num(floor(x * 10.0) / 10.0, 1)
+				s = String.num(floor(x * 10.0 + 1e-6) / 10.0, 1)
 			else:
-				s = String.num(floor(x * 100.0) / 100.0, 2)
+				s = String.num(floor(x * 100.0 + 1e-6) / 100.0, 2)
 			if s.contains("."):
 				s = s.rstrip("0").rstrip(".")
 			return sign + s.replace(".", dec) + u[1]
