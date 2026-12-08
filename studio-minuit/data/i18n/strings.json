@@ -1175,6 +1175,38 @@
   "en": "While you were away…",
   "fr": "Pendant ton absence…"
  },
+ "own_apply": {
+  "en": "Apply",
+  "fr": "Appliquer"
+ },
+ "own_bad": {
+  "en": "Wrong code",
+  "fr": "Code incorrect"
+ },
+ "own_code": {
+  "en": "Owner code",
+  "fr": "Code du propriétaire"
+ },
+ "own_coins": {
+  "en": "Money",
+  "fr": "Argent"
+ },
+ "own_done": {
+  "en": "Values applied!",
+  "fr": "Valeurs appliquées !"
+ },
+ "own_level": {
+  "en": "Level",
+  "fr": "Niveau"
+ },
+ "own_title": {
+  "en": "TEST OWNER ONLY",
+  "fr": "TEST OWNER ONLY"
+ },
+ "own_unlock": {
+  "en": "Unlock",
+  "fr": "Déverrouiller"
+ },
  "pf_answers": {
   "en": "My answers",
   "fr": "Mes réponses"

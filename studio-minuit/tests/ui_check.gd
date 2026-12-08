@@ -91,6 +91,31 @@ func _do(cmd: String, arg: String) -> void:
 			up.global_position = up.position
 			get_viewport().push_input(up)
 			await get_tree().create_timer(1.0).timeout
+		"owner":
+			# ouvre les paramètres, saisit le code, règle niveau et argent (arg = code,niveau,argent)
+			var a := arg.split(",")
+			var pp: Node = main.hud.pages.get("profile")
+			pp._settings()
+			await get_tree().create_timer(0.8).timeout
+			var edits := get_tree().root.find_children("*", "LineEdit", true, false)
+			for e in edits:
+				if e.secret:
+					e.text = a[0]
+					e.text_submitted.emit(a[0])
+			await get_tree().create_timer(0.5).timeout
+			var nums: Array = []
+			for e in get_tree().root.find_children("*", "LineEdit", true, false):
+				if e.virtual_keyboard_type == LineEdit.KEYBOARD_TYPE_NUMBER and e.is_visible_in_tree():
+					nums.append(e)
+			print("OWNER champs visibles : ", nums.size())
+			if nums.size() == 2:
+				nums[0].text = a[1]
+				nums[1].text = a[2]
+				for b in get_tree().root.find_children("*", "Button", true, false):
+					if b.text == Loc.t("own_apply"):
+						b.pressed.emit()
+			await get_tree().create_timer(0.8).timeout
+			print("OWNER niveau=", Game.state.res.level, " argent=", Game.coins())
 		"toast":
 			main.hud.toast(arg)
 			await get_tree().create_timer(0.5).timeout

@@ -279,6 +279,7 @@ func _settings() -> void:
 	_choice_row(sh.body, "set_lang", "lang", ["fr", "en"], ["Français", "English"])
 	_choice_row(sh.body, "set_quality", "quality", ["low", "medium", "high"], [Loc.t("q_low"), Loc.t("q_medium"), Loc.t("q_high")])
 	_choice_row(sh.body, "set_ambiance", "ambiance", ["auto", "day", "sunset", "night"], [Loc.t("amb_auto"), Loc.t("amb_day"), Loc.t("amb_sunset"), Loc.t("amb_night")])
+	_owner_tools(sh.body)
 	sh.body.add_child(UI.para(Loc.t("set_note"), UI.XS, UI.LAVENDER))
 	sh.closed.connect(_settings_closed)
 
@@ -377,3 +378,75 @@ func _credits() -> void:
 	for k in ["credits_1", "credits_2", "credits_3", "credits_4", "credits_5"]:
 		sh.body.add_child(UI.para(Loc.t(k), UI.S, UI.WHITE))
 	sh.body.add_child(UI.para("Godot Engine %s — MIT" % Engine.get_version_info().string, UI.XS, UI.LAVENDER))
+
+
+# ------------------------------------------------------------ outils du propriétaire (tests)
+## Empreinte SHA-256 du code (le code lui-même n'est pas stocké dans le source).
+const OWNER_HASH := "c3ae61bb32a9eab7220734c1247a7d4626ddb6f5a879130c57eddab4cc112b21"
+
+
+func _owner_tools(parent: Control) -> void:
+	var c := UI.card(Color("#2A1640"), 22, 16, Color("#FF4D5E"), 3)
+	var v := UI.vbox(10)
+	v.add_child(UI.label(Loc.t("own_title"), UI.S, Color("#FF8A95"), "title_bold"))
+	var code := LineEdit.new()
+	code.placeholder_text = Loc.t("own_code")
+	code.secret = true
+	code.custom_minimum_size.y = 70
+	code.add_theme_font_size_override("font_size", 28)
+	v.add_child(code)
+	var unlock := UI.button(Loc.t("own_unlock"), "dark", "lock", UI.S, 72)
+	v.add_child(unlock)
+	var tools := UI.vbox(10)
+	tools.visible = false
+	var lvl := _num_field(tools, Loc.t("own_level"), str(int(Game.state.res.level)))
+	var money := _num_field(tools, Loc.t("own_coins"), str(int(Game.coins())))
+	var apply := UI.button(Loc.t("own_apply"), "gold", "check", UI.S, 76)
+	apply.pressed.connect(func():
+		var max_l := int(DB.economy.get("max_level", 100))
+		var nl := clampi(int(lvl.text.to_int()), 1, max_l)
+		var nc := maxf(0.0, float(money.text.to_float()))
+		Game.state.res.level = nl
+		Game.state.res.xp = 0.0
+		var before := Game.coins()
+		Game.state.res.coins = nc
+		Game.coins_changed.emit(nc - before)
+		Game.changed.emit()
+		Game.mark_dirty()
+		Game.save_game()
+		lvl.text = str(nl)
+		Sfx.play("purchase")
+		Game.toast.emit(Loc.t("own_done"), "check")
+		rebuild())
+	tools.add_child(apply)
+	v.add_child(tools)
+	var try_code := func(_t: String):
+		code.release_focus()
+		if code.text.strip_edges().to_lower().sha256_text() == OWNER_HASH:
+			code.visible = false
+			unlock.visible = false
+			tools.visible = true
+		else:
+			code.text = ""
+			code.placeholder_text = Loc.t("own_bad")
+	unlock.pressed.connect(func(): try_code.call(""))
+	code.text_submitted.connect(try_code)
+	c.add_child(v)
+	parent.add_child(c)
+
+
+func _num_field(parent: Control, label_text: String, value: String) -> LineEdit:
+	var h := UI.hbox(12)
+	var l := UI.label(label_text, UI.S, UI.WHITE, "title")
+	l.custom_minimum_size.x = 160
+	h.add_child(l)
+	var e := LineEdit.new()
+	e.text = value
+	e.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER
+	e.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	e.custom_minimum_size.y = 68
+	e.add_theme_font_size_override("font_size", 28)
+	e.text_submitted.connect(func(_t: String): e.release_focus())
+	h.add_child(e)
+	parent.add_child(h)
+	return e
