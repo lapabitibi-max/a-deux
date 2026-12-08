@@ -571,8 +571,9 @@ func _process(delta: float) -> void:
 			_rmat.set_shader_parameter("cam_dir", _cam_dir)
 		if _landmark_n:
 			var f := cut_factor(Vector3(_landmark_n.position.x, 0, _landmark_n.position.z))
-			_landmark_n.scale.y = lerpf(1.0, 0.12, f)
-			_landmark_n.visible = f < 0.97
+			# le monument s'efface (au lieu de s'aplatir en disque flottant) quand il masque la maison
+			_landmark_n.scale.y = lerpf(1.0, 0.55, f)
+			_landmark_n.visible = f < 0.45
 	# fenêtres qui s'allument progressivement
 	_lit = move_toward(_lit, _lit_target, delta * 0.08)
 	if _bmat:

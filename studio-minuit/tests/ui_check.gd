@@ -91,6 +91,29 @@ func _do(cmd: String, arg: String) -> void:
 			up.global_position = up.position
 			get_viewport().push_input(up)
 			await get_tree().create_timer(1.0).timeout
+		"touch":
+			# glissé tactile réel (ScreenTouch/ScreenDrag) : x,y,dx,dy
+			var a := arg.split(",")
+			var p0 := Vector2(float(a[0]), float(a[1]))
+			var dd := Vector2(float(a[2]), float(a[3]))
+			var t := InputEventScreenTouch.new()
+			t.index = 0
+			t.pressed = true
+			t.position = p0
+			get_viewport().push_input(t)
+			for i in 12:
+				await get_tree().process_frame
+				var dr := InputEventScreenDrag.new()
+				dr.index = 0
+				dr.position = p0 + dd * (i + 1) / 12.0
+				dr.relative = dd / 12.0
+				get_viewport().push_input(dr)
+			var u := InputEventScreenTouch.new()
+			u.index = 0
+			u.pressed = false
+			u.position = p0 + dd
+			get_viewport().push_input(u)
+			await get_tree().create_timer(0.5).timeout
 		"owner":
 			# ouvre les paramètres, saisit le code, règle niveau et argent (arg = code,niveau,argent)
 			var a := arg.split(",")

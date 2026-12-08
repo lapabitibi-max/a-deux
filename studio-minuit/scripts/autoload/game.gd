@@ -129,6 +129,7 @@ func default_state() -> Dictionary:
 			"reduced_motion": false, "lang": Loc.lang, "quality": "medium", "text_scale": 1.0,
 			"ambiance": "auto"},
 		"purchases": [],
+		"layouts": {},        # logement -> {clé meuble: [x, z, rotation°]} (réaménagement)
 	}
 
 

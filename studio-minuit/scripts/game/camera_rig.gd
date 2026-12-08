@@ -14,6 +14,10 @@ var min_size := 4.0
 var max_size := 16.0
 var bounds := Rect2(-3, -3, 6, 6)
 var input_enabled := true
+## Glisser d'objet (réaménagement) : hook.call("press"|"drag"|"release", pos) ;
+## si « press » renvoie true, le doigt déplace l'objet au lieu de la caméra.
+var drag_hook := Callable()
+var _ext := false
 
 var _touches := {}        # index -> position
 var _press_pos := Vector2.ZERO
@@ -178,9 +182,26 @@ func _clamp_pos(p: Vector3) -> Vector3:
 func _unhandled_input(event: InputEvent) -> void:
 	if not input_enabled:
 		return
+	if _ext:
+		if event is InputEventScreenDrag and event.index == 0:
+			drag_hook.call("drag", event.position)
+			return
+		if event is InputEventScreenTouch and not event.pressed:
+			_ext = false
+			_touches.clear()
+			drag_hook.call("release", event.position)
+			return
+		if event is InputEventScreenTouch and event.pressed:
+			# deuxième doigt : on lâche l'objet et on passe au pincement
+			_ext = false
+			drag_hook.call("release", event.position)
 	if event is InputEventScreenTouch:
 		if event.pressed:
 			_touches[event.index] = event.position
+			if _touches.size() == 1 and drag_hook.is_valid() and drag_hook.call("press", event.position):
+				_ext = true
+				_kill()
+				return
 			if _touches.size() == 1:
 				_press_pos = event.position
 				_press_t = Time.get_ticks_msec() / 1000.0

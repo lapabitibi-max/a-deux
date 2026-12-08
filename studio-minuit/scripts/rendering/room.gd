@@ -19,6 +19,22 @@ var D := 6.0
 var H := 2.55
 var bx := -3.0
 var bz := -3.0
+## Studio « cœur » (lit, bureau, tournage) : coin arrière-gauche du logement.
+## Dans les petits logements il occupe toute la pièce ; dans les grands, les
+## autres pièces (salon, cuisine…) se répartissent autour (voir RoomPlan).
+var CW := 6.0
+var CD := 6.0
+var ex := 3.0      # bord droit du studio
+var ez := 3.0      # bord avant du studio
+var zones: Array = []          # [{id, kind, rect: Rect2, center: Vector3}]
+var home_id := ""
+## Réaménagement : meubles déplaçables et points d'intérêt qui les suivent.
+const MOVABLE := ["Bed", "Nightstand", "Plant", "TobyBed", "Prop_", "Extra_", "CoffeeTable", "TvUnit",
+	"Dining", "Lounger", "Bench", "Arcade", "Tree", "GuestBed", "TerraceTable", "Fridge"]
+const SPOT_LINKS := {"Bed#0": ["bed", "bed_lie"], "Plant#0": ["plant"], "TobyBed#0": ["toby_bed", "toby_near"],
+	"Extra_sofa#0": ["sofa"], "Extra_armchair#0": ["sofa"]}
+var movables: Array[Node3D] = []
+var _links := {}               # clé -> [[spot, position locale, écart de lacet]]
 var style: Dictionary = {}
 var primary := Color("#A83CFF")
 var accent := Color("#FF62D0")
@@ -62,6 +78,13 @@ func build(st: Dictionary) -> void:
 	H = float(lay.h) * 0.95
 	bx = -W / 2.0
 	bz = -D / 2.0
+	home_id = str(prop.get("id", "small_room"))
+	var plan := RoomPlan.plan(home_id, W, D)
+	CW = float(plan.get("cw", W))
+	CD = float(plan.get("cd", D))
+	ex = bx + CW
+	ez = bz + CD
+	zones = plan.get("zones", [])
 	style = DB.style(str(prof.get("room_style", "cosy")))
 	if style.is_empty():
 		style = DB.options.room_styles[0]
@@ -79,21 +102,167 @@ func build(st: Dictionary) -> void:
 	_build_film_area(st, extras)
 	_build_trophies(st.get("trophies", []))
 	_build_door()
-	_build_plant(Vector3(W / 2.0 - 0.38, 0, bz + 0.38), 1.0)
+	_build_plant(Vector3(ex - 0.38, 0, bz + 0.38), 1.0)
 	_build_props(prof.get("creator_types", []))
-	_build_extras(extras)
+	if zones.size() > 1:
+		RoomPlan.build(self, zones)
+	else:
+		_build_extras(extras)
 	if prof.get("toby_adopted", false):
 		_build_toby_bed()
 	if str(prof.get("channel_name", "")) != "":
 		_build_neon(str(prof.channel_name), decor_i)
 	RoomDecor.dress(self, int(lay.get("windows", 1)), extras)
 	# points où Toby peut se promener
-	for p in [Vector3(bx + W * 0.55, 0, bz + D * 0.68), Vector3(bx + W * 0.3, 0, bz + D * 0.45),
-			Vector3(W / 2.0 - 0.9, 0, D / 2.0 - 0.9), Vector3(bx + W * 0.7, 0, bz + D * 0.4)]:
+	for p in [Vector3(bx + CW * 0.55, 0, bz + CD * 0.68), Vector3(bx + CW * 0.3, 0, bz + CD * 0.45),
+			Vector3(ex - 0.9, 0, ez - 0.9), Vector3(bx + CW * 0.7, 0, bz + CD * 0.4)]:
 		toby_points.append(nearest_free(p))
-	_spot("center", Vector3(bx + W * 0.5, 0, bz + D * 0.62), 0.6)
+	# Toby se promène aussi dans les autres pièces
+	for z in zones:
+		if str(z.id) != "studio" and not str(z.kind) in ["pool"]:
+			toby_points.append(nearest_free(z.center))
+	_spot("center", Vector3(bx + CW * 0.5, 0, bz + CD * 0.62), 0.6)
+	_register_movables()
 	_collect_walls()
+	var over: Dictionary = st.get("layouts", {}).get(home_id, {})
+	if not over.is_empty():
+		apply_layout(over)
 	set_phase(phase)
+
+
+# =================================================================== réaménagement
+static func key_of(n: Node) -> String:
+	return str(n.get_meta("akey", ""))
+
+
+func _register_movables() -> void:
+	movables.clear()
+	_links.clear()
+	var count := {}
+	for ch in get_children():
+		if not ch is Node3D or not ch.has_meta("bn"):
+			continue
+		var bn := str(ch.get_meta("bn"))
+		var ok := false
+		for pre in MOVABLE:
+			if bn == pre or (pre.ends_with("_") and bn.begins_with(pre)):
+				ok = true
+		if not ok:
+			continue
+		var k := "%s#%d" % [bn, int(count.get(bn, 0))]
+		count[bn] = int(count.get(bn, 0)) + 1
+		ch.set_meta("akey", k)
+		movables.append(ch)
+		var inv := (ch as Node3D).transform.affine_inverse()
+		var links: Array = []
+		for sid in SPOT_LINKS.get(k, []):
+			if spots.has(sid) and not _spot_taken(sid):
+				links.append([sid, inv * (spots[sid].pos as Vector3), float(spots[sid].yaw) - (ch as Node3D).rotation.y])
+		_links[k] = links
+
+
+func _spot_taken(sid: String) -> bool:
+	for k in _links:
+		for l in _links[k]:
+			if l[0] == sid:
+				return true
+	return false
+
+
+## Positions actuelles de tous les meubles déplaçables (pour la sauvegarde).
+func layout_dict() -> Dictionary:
+	var d := {}
+	for n in movables:
+		d[key_of(n)] = [snappedf(n.position.x, 0.01), snappedf(n.position.z, 0.01), roundi(n.rotation_degrees.y)]
+	return d
+
+
+func apply_layout(d: Dictionary) -> void:
+	for n in movables:
+		var v: Variant = d.get(key_of(n))
+		if v is Array and (v as Array).size() >= 3:
+			n.position.x = clampf(float(v[0]), bx + 0.2, W / 2.0 - 0.2)
+			n.position.z = clampf(float(v[1]), bz + 0.2, D / 2.0 - 0.2)
+			n.rotation_degrees.y = float(v[2])
+	sync_after_move()
+
+
+## Après un déplacement : points d'intérêt, navigation et promenades de Toby.
+func sync_after_move() -> void:
+	for n in movables:
+		for l in _links.get(key_of(n), []):
+			var p: Vector3 = n.transform * (l[1] as Vector3)
+			spots[l[0]] = {"pos": p, "yaw": n.rotation.y + float(l[2])}
+	rebuild_nav()
+	for i in toby_points.size():
+		toby_points[i] = nearest_free(toby_points[i])
+	for sid in spots:
+		if sid != "bed_lie" and sid != "toby_bed":
+			var sp: Vector3 = spots[sid].pos
+			if astar.is_point_solid(_cell(sp)):
+				spots[sid].pos = nearest_free(sp)
+
+
+## Emprise au sol d'un objet (rectangle x/z).
+func footprint(n: Node3D) -> Rect2:
+	var bb := _local_aabb(n, n.transform)
+	return Rect2(bb.position.x, bb.position.z, bb.size.x, bb.size.z)
+
+
+## Obstacles au sol (tous les objets posés sauf `except`), calculés depuis la géométrie.
+func obstacles(except: Node3D = null) -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for ch in get_children():
+		if not ch is Node3D or ch == except or ch is Light3D or ch == _cut_back or ch == _cut_left:
+			continue
+		var bb := _local_aabb(ch as Node3D, (ch as Node3D).transform)
+		if bb.size == Vector3.ZERO or bb.end.y < 0.08 or bb.size.y < 0.08 or bb.position.y > 0.5:
+			continue
+		if bb.size.x > W * 0.9 and bb.size.z > D * 0.9:
+			continue
+		out.append(Rect2(bb.position.x, bb.position.z, bb.size.x, bb.size.z))
+	return out
+
+
+func can_place(n: Node3D, obs: Array[Rect2]) -> bool:
+	var f := footprint(n)
+	if f.position.x < bx + 0.12 or f.position.y < bz + 0.12 or f.end.x > W / 2.0 - 0.05 or f.end.y > D / 2.0 - 0.05:
+		return false
+	var bb := _local_aabb(n, n.transform)
+	if bb.size.y < 0.08:
+		return true       # tapis : peut passer sous les meubles
+	var g := f.grow(-0.03)
+	for o in obs:
+		if g.intersects(o):
+			return false
+	return true
+
+
+## Reconstruit la grille de navigation depuis la géométrie réelle.
+func rebuild_nav() -> void:
+	_init_nav()
+	for o in obstacles():
+		_blk(o.get_center().x, o.get_center().y, o.size.x, o.size.y)
+
+
+## Meuble déplaçable touché par un rayon (le plus proche).
+func movable_hit(from: Vector3, dir: Vector3) -> Node3D:
+	var best: Node3D = null
+	var best_d := INF
+	var inv := global_transform.affine_inverse()
+	var lf := inv * from
+	var ld := (inv.basis * dir).normalized()
+	for n in movables:
+		var bb := _local_aabb(n, n.transform).grow(0.05)
+		if bb.size.y < 0.1:
+			bb.size.y = 0.1
+		var hit: Variant = bb.intersects_ray(lf, ld)
+		if hit != null:
+			var d := lf.distance_to(hit as Vector3)
+			if d < best_d:
+				best_d = d
+				best = n
+	return best
 
 
 # =================================================================== coupe des murs
@@ -114,8 +283,8 @@ func _collect_walls() -> void:
 	for ch in get_children():
 		if not (ch is Node3D) or ch is Light3D:
 			continue
-		# le matériel posé (lampe de bureau, etc.) n'est pas accroché au mur
-		if ch in gear_nodes.values():
+		# le matériel posé (lampe de bureau, etc.) et les meubles ne sont pas accrochés au mur
+		if ch in gear_nodes.values() or ch in movables:
 			continue
 		var bb := _local_aabb(ch as Node3D, (ch as Node3D).transform)
 		if bb.size == Vector3.ZERO:
@@ -140,6 +309,8 @@ func _collect_walls() -> void:
 static func _local_aabb(n: Node3D, xf: Transform3D) -> AABB:
 	var out := AABB()
 	var has := false
+	if n.has_meta("shadow"):
+		return out
 	if n is GeometryInstance3D and not (n is CPUParticles3D or n is GPUParticles3D) and n.visible:
 		var a: AABB = xf * (n as VisualInstance3D).get_aabb()
 		out = a
@@ -280,7 +451,14 @@ func _build_shell(floor_kind: String, n_windows: int, extras: Array) -> void:
 	# segments libres du mur du fond (entre le lit et le bureau, puis après le bureau)
 	var min_len := 1.7 if panorama else 1.15
 	var segs: Array = []
-	for sg in [[bx + 1.85, _desk_l], [_desk_r, W / 2.0 - 0.15]]:
+	var raw_segs: Array = [[bx + 1.85, _desk_l], [_desk_r, W / 2.0 - 0.15]]
+	if CW < W - 0.1:
+		raw_segs = [[bx + 1.85, _desk_l], [_desk_r, ex - 0.25]]
+		for z in zones:
+			var zr: Rect2 = z.rect
+			if str(z.id) != "studio" and absf(zr.position.y - bz) < 0.01 and not str(z.kind) in ["pool", "terrace", "garden"]:
+				raw_segs.append([zr.position.x + 0.3, zr.end.x - 0.25])
+	for sg in raw_segs:
 		if sg[1] - sg[0] >= min_len:
 			segs.append(sg)
 	var placed := 0
@@ -448,8 +626,8 @@ var _desk_r := 0.0
 func _plan_desk(decor_i: int, comp_i: int) -> void:
 	_desk_w = [1.25, 1.3, 1.6, 1.6, 2.0, 2.2, 2.4][clampi(decor_i, 0, 6)]
 	var min_x := bx + 0.1 + 1.4 + 0.55 + _desk_w / 2.0 + 0.05
-	_desk_x = maxf(bx + W * 0.6, min_x)
-	_desk_x = minf(_desk_x, W / 2.0 - 0.8 - _desk_w / 2.0) if W > 6.5 else minf(_desk_x, W / 2.0 - 0.15 - _desk_w / 2.0)
+	_desk_x = maxf(bx + CW * 0.6, min_x)
+	_desk_x = minf(_desk_x, ex - 0.8 - _desk_w / 2.0) if CW > 6.5 else minf(_desk_x, ex - 0.15 - _desk_w / 2.0)
 	_desk_x = maxf(_desk_x, min_x)
 	# écrans latéraux (3 moniteurs) et baie serveur débordent du plateau
 	var over := 0.35 if comp_i >= 6 else 0.1
@@ -718,10 +896,10 @@ func _build_wall_shelves(decor_i: int) -> void:
 
 # ------------------------------------------------------------------ coin tournage
 func _build_film_area(st: Dictionary, extras: Array) -> void:
-	var fx := bx + W * 0.42
-	var fz := bz + D * 0.52
-	if W > 9.0:
-		fx = bx + W * 0.38
+	var fx := bx + CW * 0.42
+	var fz := bz + CD * 0.52
+	if CW > 9.0:
+		fx = bx + CW * 0.38
 	_spot("film", Vector3(fx, 0, fz), 0.0)
 	_spot("film_side", Vector3(fx + 0.7, 0, fz + 0.4), -PI / 2.0)
 	# tapis
@@ -990,13 +1168,23 @@ func _build_plant(pos: Vector3, s: float) -> void:
 
 
 func _build_toby_bed() -> void:
-	var p := Vector3(W / 2.0 - 0.6, 0, D / 2.0 - 0.6)
+	var p := Vector3(ex - 0.6, 0, ez - 0.6)
 	var n := MK.node(self, "TobyBed", p)
 	MK.add(n, MK.torus_mesh(0.22, 0.36, 28, 10), MK.mat(accent.lightened(0.25), "soft"), Vector3(0, 0.08, 0), Vector3.ZERO, Vector3(1, 1.5, 1))
 	MK.add(n, MK.cyl_mesh(0.27, 0.27, 0.06, 28), MK.mat(OFFWHITE.darkened(0.05), "soft"), Vector3(0, 0.05, 0))
 	MK.add(n, MK.sphere_mesh(0.05), MK.mat(Color("#FF8FA0"), "toon"), Vector3(0.18, 0.1, 0.12))
-	# gamelle
+	# gamelles (eau + croquettes) et jouets
 	MK.add(n, MK.cyl_mesh(0.09, 0.07, 0.06, 16), MK.mat(primary, "gloss"), Vector3(-0.5, 0.03, 0.15))
+	MK.add(n, MK.cyl_mesh(0.075, 0.075, 0.012, 16), MK.mat(Color("#8B5A3C")), Vector3(-0.5, 0.055, 0.15))
+	MK.add(n, MK.cyl_mesh(0.09, 0.07, 0.06, 16), MK.mat(OFFWHITE, "gloss"), Vector3(-0.5, 0.03, -0.08))
+	MK.add(n, MK.cyl_mesh(0.075, 0.075, 0.01, 16), MK.mat(Color("#7FD3F7"), "gloss"), Vector3(-0.5, 0.055, -0.08))
+	MK.add(n, MK.sphere_mesh(0.055), MK.mat(Color("#FFD45C"), "gloss"), Vector3(-0.15, 0.055, 0.42))
+	var bone := MK.node(n, "Bone", Vector3(0.3, 0.03, 0.4))
+	bone.rotation_degrees.y = 35
+	MK.add(bone, MK.capsule_mesh(0.022, 0.18), MK.mat(OFFWHITE), Vector3.ZERO, Vector3(0, 0, 90))
+	for sx in [-1, 1]:
+		for sz in [-1, 1]:
+			MK.add(bone, MK.sphere_mesh(0.026), MK.mat(OFFWHITE), Vector3(sx * 0.085, 0, sz * 0.02))
 	_blk(p.x, p.z, 0.7, 0.7)
 	MK.hotspot(n, "toby_bed", Vector3(0.7, 0.4, 0.7), Vector3(0, 0.2, 0))
 	_spot("toby_bed", p + Vector3(0, 0.08, 0), PI)
@@ -1031,7 +1219,10 @@ func _build_neon(text: String, decor_i: int) -> void:
 
 # ------------------------------------------------------------------ objets du type de créateur
 func _build_props(types: Array) -> void:
-	var slots := [Vector3(W / 2.0 - 0.42, 0, bz + D * 0.6), Vector3(W / 2.0 - 0.42, 0, bz + D * 0.6 + 0.75), Vector3(bx + W * 0.62, 0, D / 2.0 - 0.45)]
+	var slots := [Vector3(ex - 0.42, 0, bz + CD * 0.6), Vector3(ex - 0.42, 0, bz + CD * 0.6 + 0.75), Vector3(bx + CW * 0.62, 0, ez - 0.45)]
+	if CW < W - 0.1:
+		# grand logement : le passage vers les autres pièces reste libre
+		slots = [Vector3(ex - 0.42, 0, bz + CD * 0.6 + 0.35), Vector3(ex - 0.42, 0, bz + CD * 0.6 + 1.1), Vector3(bx + CW * 0.62, 0, ez - 0.45)]
 	var k := 0
 	for tid in types:
 		if k >= slots.size():

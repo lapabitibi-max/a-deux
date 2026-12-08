@@ -5,6 +5,8 @@ extends Node3D
 
 signal interacted(id: String)
 signal arrived(spot: String)
+signal arrange_changed(on: bool)
+signal arrange_selected(valid: bool, has_sel: bool)
 
 const AV_SCALE := 1.3
 const WALK_SPEED := 1.9
@@ -100,6 +102,8 @@ func setup(st: Dictionary) -> void:
 
 
 func rebuild_room(st: Dictionary) -> void:
+	if arranging:
+		end_arrange(false)
 	room.build(st)
 	rig.setup_for_room(room.W, room.D, room.H)
 	_build_toby(st)
@@ -336,6 +340,8 @@ func _process(delta: float) -> void:
 
 ## Petites actions spontanées quand le joueur ne fait rien.
 func _idle_behaviour(delta: float) -> void:
+	if arranging:
+		return
 	if activity != "idle":
 		return
 	_idle_t -= delta
@@ -511,7 +517,7 @@ func burst_hearts(at: Vector3) -> void:
 
 # =================================================================== sélection
 func _on_tap(pos: Vector2) -> void:
-	if preview:
+	if preview or arranging:
 		return
 	var r := rig.pick(pos)
 	if r.is_empty():
@@ -529,3 +535,191 @@ func _on_tap(pos: Vector2) -> void:
 		var g: Vector3 = r.ground
 		if absf(g.x) <= room.W / 2.0 and absf(g.z) <= room.D / 2.0:
 			go_point(g)
+
+
+# =================================================================== réaménagement
+var arranging := false
+var _sel: Node3D
+var _snap := {}
+var _obs: Array[Rect2] = []
+var _grab := Vector3.ZERO
+var _grid: MeshInstance3D
+var _mark: MeshInstance3D
+var _mark_mat: StandardMaterial3D
+var _valid := true
+var _moved_any := false
+
+
+func start_arrange() -> void:
+	if arranging:
+		return
+	arranging = true
+	_snap = room.layout_dict()
+	_sel = null
+	_moved_any = false
+	rig.drag_hook = _arr_hook
+	_path = PackedVector3Array()
+	# grille au sol (pas de 0,5 m)
+	_grid = MeshInstance3D.new()
+	var q := PlaneMesh.new()
+	q.size = Vector2(room.W, room.D)
+	_grid.mesh = q
+	var gm := StandardMaterial3D.new()
+	gm.albedo_texture = _grid_tex()
+	gm.uv1_scale = Vector3(room.W / 0.5, room.D / 0.5, 1)
+	gm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	gm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_grid.material_override = gm
+	_grid.position = Vector3(0, 0.03, 0)
+	_grid.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	room.add_child(_grid)
+	_mark = MeshInstance3D.new()
+	var mq := PlaneMesh.new()
+	mq.size = Vector2.ONE
+	_mark.mesh = mq
+	_mark_mat = StandardMaterial3D.new()
+	_mark_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_mark_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_mark.material_override = _mark_mat
+	_mark.visible = false
+	_mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	room.add_child(_mark)
+	arrange_changed.emit(true)
+	arrange_selected.emit(true, false)
+
+
+func end_arrange(save: bool) -> void:
+	if not arranging:
+		return
+	if save and _valid:
+		var lays: Dictionary = Game.state.get("layouts", {})
+		lays[room.home_id] = room.layout_dict()
+		Game.state["layouts"] = lays
+		room.sync_after_move()
+		if _moved_any:
+			Game.bump("arranged")
+		Game.mark_dirty()
+		Game.save_game()
+	else:
+		room.apply_layout(_snap)
+	_drop_sel()
+	arranging = false
+	rig.drag_hook = Callable()
+	if is_instance_valid(_grid):
+		_grid.queue_free()
+	if is_instance_valid(_mark):
+		_mark.queue_free()
+	player.position = room.nearest_free(player.position)
+	if toby:
+		toby.position = room.nearest_free(toby.position)
+	arrange_changed.emit(false)
+
+
+## Remet le logement dans sa disposition d'origine.
+func reset_arrange() -> void:
+	var lays: Dictionary = Game.state.get("layouts", {})
+	lays.erase(room.home_id)
+	Game.mark_dirty()
+	arranging = false
+	rig.drag_hook = Callable()
+	_sel = null
+	var keep_cam := [rig.yaw_deg, rig.size, rig.position]
+	room.build(Game.state)
+	rig.position = keep_cam[2]
+	player.position = room.nearest_free(player.position)
+	if toby:
+		toby.position = room.nearest_free(toby.position)
+	update_phase(true)
+	start_arrange()
+
+
+func rotate_sel() -> void:
+	if _sel == null:
+		return
+	_sel.rotation_degrees.y = fposmod(roundf(_sel.rotation_degrees.y / 90.0) * 90.0 + 90.0, 360.0)
+	_moved_any = true
+	_check_sel()
+
+
+func _drop_sel() -> void:
+	if _sel and is_instance_valid(_sel):
+		_sel.position.y = 0.0
+	_sel = null
+	if is_instance_valid(_mark):
+		_mark.visible = false
+
+
+func _select(n: Node3D) -> void:
+	_drop_sel()
+	_sel = n
+	_obs = room.obstacles(n)
+	_sel.position.y = 0.04
+	_check_sel()
+
+
+func _check_sel() -> void:
+	if _sel == null:
+		return
+	_valid = room.can_place(_sel, _obs)
+	var f := room.footprint(_sel)
+	_mark.visible = true
+	_mark.position = Vector3(f.get_center().x, 0.04, f.get_center().y)
+	_mark.scale = Vector3(maxf(0.3, f.size.x + 0.1), 1, maxf(0.3, f.size.y + 0.1))
+	_mark_mat.albedo_color = Color(0.35, 0.9, 0.45, 0.45) if _valid else Color(1.0, 0.3, 0.35, 0.5)
+	arrange_selected.emit(_valid, true)
+
+
+func _floor_at(pos: Vector2) -> Variant:
+	var from := rig.cam.project_ray_origin(pos)
+	var dir := rig.cam.project_ray_normal(pos)
+	if absf(dir.y) < 0.001:
+		return null
+	var t := -from.y / dir.y
+	return from + dir * t
+
+
+func _arr_hook(ph: String, pos: Vector2) -> bool:
+	match ph:
+		"press":
+			var n := room.movable_hit(rig.cam.project_ray_origin(pos), rig.cam.project_ray_normal(pos))
+			if n == null:
+				return false
+			if n != _sel:
+				_select(n)
+				Sfx.play("tap")
+			var g: Variant = _floor_at(pos)
+			_grab = (g as Vector3) - _sel.position if g != null else Vector3.ZERO
+			_grab.y = 0
+			return true
+		"drag":
+			if _sel == null:
+				return false
+			var g: Variant = _floor_at(pos)
+			if g == null:
+				return false
+			var p: Vector3 = (g as Vector3) - _grab
+			p.x = snappedf(p.x, 0.25)
+			p.z = snappedf(p.z, 0.25)
+			if p.x != _sel.position.x or p.z != _sel.position.z:
+				_sel.position.x = clampf(p.x, -room.W / 2.0, room.W / 2.0)
+				_sel.position.z = clampf(p.z, -room.D / 2.0, room.D / 2.0)
+				_moved_any = true
+				_check_sel()
+			return true
+		"release":
+			if _sel and not _valid:
+				Sfx.play("error")
+			return true
+	return false
+
+
+func _grid_tex() -> ImageTexture:
+	var img := Image.create(64, 64, false, Image.FORMAT_RGBA8)
+	img.fill(Color(1, 1, 1, 0.0))
+	for i in 64:
+		for k in 2:
+			img.set_pixel(i, k, Color(1, 1, 1, 0.55))
+			img.set_pixel(k, i, Color(1, 1, 1, 0.55))
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)

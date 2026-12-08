@@ -201,9 +201,20 @@ func _side_tile(icon_name: String, text: String) -> Button:
 	return b
 
 
+var _left_col: Control
+var _bottom_row: Control
+var _side_col: Control
+var arr_bar: PanelContainer
+var arr_hint: Label
+var arr_ok: Button
+var arr_rot: Button
+signal arrange_action(act: String)
+
+
 func _build_studio_controls() -> void:
 	# tuiles à gauche : missions, succès
 	var left := UI.vbox(10)
+	_left_col = left
 	left.offset_left = 14
 	left.offset_top = 20
 	studio_ui.add_child(left)
@@ -235,9 +246,11 @@ func _build_studio_controls() -> void:
 	side.offset_right = -14
 	side.offset_top = 20
 	studio_ui.add_child(side)
-	for spec in [["back", "rot_l"], ["chevron", "rot_r"], ["house", "center"]]:
+	_side_col = side
+	for spec in [["back", "rot_l"], ["chevron", "rot_r"], ["house", "center"], ["pin", "rooms"], ["sofa", "arrange"]]:
 		var b := UI.icon_button(spec[0], "dark", 66)
 		b.set_meta("act", spec[1])
+		b.tooltip_text = Loc.t("side_" + str(spec[1]))
 		side.add_child(b)
 	# rangée du bas : carte mission (ou production) + bouton créer
 	var row := UI.hbox(12)
@@ -249,6 +262,8 @@ func _build_studio_controls() -> void:
 	row.offset_top = -196
 	row.offset_bottom = -16
 	studio_ui.add_child(row)
+	_bottom_row = row
+	_build_arrange_bar()
 	_mis_card = Button.new()
 	_mis_card.focus_mode = Control.FOCUS_NONE
 	_mis_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -342,6 +357,77 @@ func _build_studio_controls() -> void:
 	_create_btn.pressed.connect(func(): create_pressed.emit())
 	row.add_child(_create_btn)
 	UI.pulse(_create_btn, 1.03, 1.8)
+
+
+## Barre du mode réaménagement (remplace la carte mission et le bouton créer).
+func _build_arrange_bar() -> void:
+	arr_bar = PanelContainer.new()
+	arr_bar.add_theme_stylebox_override("panel", UI.flat(Color("#FFF5E5"), 28, Color("#E8C77A"), 4))
+	arr_bar.anchor_top = 1.0
+	arr_bar.anchor_bottom = 1.0
+	arr_bar.anchor_right = 1.0
+	arr_bar.offset_left = 16
+	arr_bar.offset_right = -16
+	arr_bar.offset_top = -230
+	arr_bar.offset_bottom = -16
+	arr_bar.visible = false
+	studio_ui.add_child(arr_bar)
+	var m := UI.margin(16, 12, 16, 12)
+	arr_bar.add_child(m)
+	var v := UI.vbox(10)
+	m.add_child(v)
+	var hh := UI.hbox(10)
+	hh.add_child(UI.icon("sofa", 40))
+	var t := UI.label(Loc.t("arr_title"), UI.S, UI.INK, "title_bold")
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hh.add_child(t)
+	var reset := UI.button(Loc.t("arr_reset"), "dark", "", UI.XS, 56)
+	reset.pressed.connect(func(): arrange_action.emit("reset"))
+	hh.add_child(reset)
+	v.add_child(hh)
+	arr_hint = UI.label(Loc.t("arr_hint"), UI.XS, Color("#5A4A7A"))
+	arr_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(arr_hint)
+	var row := UI.hbox(10)
+	var cancel := UI.button(Loc.t("arr_cancel"), "dark", "close", UI.S, 70)
+	cancel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cancel.pressed.connect(func(): arrange_action.emit("cancel"))
+	row.add_child(cancel)
+	arr_rot = UI.button(Loc.t("arr_rotate"), "teal", "chevron", UI.S, 70)
+	arr_rot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	arr_rot.pressed.connect(func(): arrange_action.emit("rotate"))
+	row.add_child(arr_rot)
+	arr_ok = UI.button(Loc.t("arr_ok"), "gold", "check", UI.S, 70)
+	arr_ok.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	arr_ok.pressed.connect(func(): arrange_action.emit("ok"))
+	row.add_child(arr_ok)
+	v.add_child(row)
+
+
+func set_arranging(on: bool) -> void:
+	arr_bar.visible = on
+	_bottom_row.visible = not on
+	_left_col.visible = not on
+	for b in side_buttons():
+		var a := str(b.get_meta("act"))
+		b.visible = not on or a in ["rot_l", "rot_r", "center"]
+	arr_rot.disabled = true
+	arr_hint.text = Loc.t("arr_hint")
+	if on:
+		_hide_coach()
+
+
+func arrange_state(valid: bool, has_sel: bool) -> void:
+	arr_rot.disabled = not has_sel
+	arr_ok.disabled = not valid
+	arr_hint.text = Loc.t("arr_hint") if not has_sel else (Loc.t("arr_ok_place") if valid else Loc.t("arr_bad_place"))
+	arr_hint.add_theme_color_override("font_color", Color("#5A4A7A") if valid else Color("#D23A4E"))
+
+
+func set_rooms_visible(on: bool) -> void:
+	for b in side_buttons():
+		if str(b.get_meta("act")) == "rooms":
+			b.visible = on and not arr_bar.visible
 
 
 func side_buttons() -> Array:
@@ -626,7 +712,7 @@ func _hide_coach() -> void:
 
 func _update_coach() -> void:
 	var p: Dictionary = Game.state.profile
-	if p.get("tutorial_done", false) or not p.get("onboarding_done", false):
+	if p.get("tutorial_done", false) or not p.get("onboarding_done", false) or (arr_bar and arr_bar.visible):
 		_hide_coach()
 		return
 	var cur := {}

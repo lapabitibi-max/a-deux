@@ -112,6 +112,12 @@ func _start_game() -> void:
 	hud.coach_target = _coach_target
 	for b in hud.side_buttons():
 		b.pressed.connect(_on_side.bind(str(b.get_meta("act"))))
+	hud.arrange_action.connect(_on_arrange_action)
+	world.arrange_changed.connect(func(on: bool):
+		hud.set_arranging(on)
+		hud.set_rooms_visible(world.room.zones.size() > 1))
+	world.arrange_selected.connect(hud.arrange_state)
+	hud.set_rooms_visible(world.room.zones.size() > 1)
 	_sync_production(true)
 	_music()
 
@@ -121,16 +127,51 @@ func _music() -> void:
 	Sfx.ambience(world != null and world.phase == "night")
 
 
+var _zone_i := 0
+
+
 func _on_side(act: String) -> void:
 	match act:
 		"rot_l": world.rig.rotate_step(-1)
 		"rot_r": world.rig.rotate_step(1)
 		"center":
+			_zone_i = 0
 			world.rig.recenter()
 			Sfx.play("tap")
+		"rooms":
+			var zs: Array = world.room.zones
+			if zs.size() < 2:
+				return
+			_zone_i = (_zone_i + 1) % zs.size()
+			var z: Dictionary = zs[_zone_i]
+			var r: Rect2 = z.rect
+			world.rig.focus(Vector3(r.get_center().x, 0.5, r.get_center().y), clampf(maxf(r.size.x, r.size.y) * 1.25, 4.5, world.rig.max_size), 0.6)
+			hud.toast(Loc.t("zone_toast", {"n": Loc.t("zone_" + str(z.kind)), "i": _zone_i + 1, "m": zs.size()}), "pin")
+			Sfx.play("whoosh")
+		"arrange":
+			world.start_arrange()
+
+
+func _on_arrange_action(act: String) -> void:
+	match act:
+		"rotate":
+			world.rotate_sel()
+			Sfx.play("switch")
+		"ok":
+			world.end_arrange(true)
+			hud.toast(Loc.t("arr_saved"), "check")
+			Sfx.play("chime")
+		"cancel":
+			world.end_arrange(false)
+			Sfx.play("back")
+		"reset":
+			world.reset_arrange()
+			hud.toast(Loc.t("arr_restored"), "sofa")
 
 
 func _on_tab(id: String) -> void:
+	if id != "studio" and world.arranging:
+		world.end_arrange(false)
 	world.visible = id == "studio"
 	world.rig.input_enabled = id == "studio"
 	for k in hud.pages.keys():
@@ -865,6 +906,7 @@ func _on_trophy(id: String) -> void:
 	var t := DB.trophy(id)
 	if world:
 		world.rebuild_room(Game.state)
+		hud.set_rooms_visible(world.room.zones.size() > 1)
 	if hud == null:
 		return
 	Sfx.play("levelup")
@@ -890,12 +932,14 @@ func _on_profile_changed() -> void:
 	if world == null or _in_cinematic:
 		return
 	world.rebuild_room(Game.state)
+	hud.set_rooms_visible(world.room.zones.size() > 1)
 	world.refresh_avatar(Game.state.profile.avatar)
 
 
 func _on_property_changed() -> void:
 	if world:
 		world.rebuild_room(Game.state)
+		hud.set_rooms_visible(world.room.zones.size() > 1)
 		var s := world.room.spot("center")
 		world.player.position = s.pos
 		world.rig.recenter()

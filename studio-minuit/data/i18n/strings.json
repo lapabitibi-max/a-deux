@@ -143,6 +143,46 @@
   "en": "Sunset",
   "fr": "Coucher de soleil"
  },
+ "arr_bad_place": {
+  "en": "Spot taken: move it to a free (green) cell.",
+  "fr": "Place occupée : déplace-le sur une case libre (verte)."
+ },
+ "arr_cancel": {
+  "en": "Cancel",
+  "fr": "Annuler"
+ },
+ "arr_hint": {
+  "en": "Tap a piece of furniture, then drag it on the grid.",
+  "fr": "Touche un meuble, puis fais-le glisser sur la grille."
+ },
+ "arr_ok": {
+  "en": "Confirm",
+  "fr": "Valider"
+ },
+ "arr_ok_place": {
+  "en": "Good spot! Rotate it or confirm.",
+  "fr": "Bonne place ! Pivote-le ou valide."
+ },
+ "arr_reset": {
+  "en": "Original layout",
+  "fr": "Disposition d'origine"
+ },
+ "arr_restored": {
+  "en": "Original layout restored.",
+  "fr": "Disposition d'origine rétablie."
+ },
+ "arr_rotate": {
+  "en": "Rotate",
+  "fr": "Pivoter"
+ },
+ "arr_saved": {
+  "en": "New layout saved for this home.",
+  "fr": "Nouvelle disposition enregistrée pour ce logement."
+ },
+ "arr_title": {
+  "en": "Rearrange",
+  "fr": "Réaménager"
+ },
  "av_body_regular": {
   "en": "Regular",
   "fr": "Normal"
@@ -1579,6 +1619,26 @@
   "en": "Vibration",
   "fr": "Vibrations"
  },
+ "side_arrange": {
+  "en": "Rearrange",
+  "fr": "Réaménager"
+ },
+ "side_center": {
+  "en": "Overview",
+  "fr": "Vue d'ensemble"
+ },
+ "side_rooms": {
+  "en": "Next room",
+  "fr": "Pièce suivante"
+ },
+ "side_rot_l": {
+  "en": "Rotate left",
+  "fr": "Tourner à gauche"
+ },
+ "side_rot_r": {
+  "en": "Rotate right",
+  "fr": "Tourner à droite"
+ },
  "sp_accept": {
   "en": "Accept",
   "fr": "Accepter"
@@ -2126,5 +2186,73 @@
  "wd_you_are_here": {
   "en": "You are here",
   "fr": "Tu es ici"
+ },
+ "zone_bath": {
+  "en": "Bathroom",
+  "fr": "Salle de bain"
+ },
+ "zone_bedroom": {
+  "en": "Guest room",
+  "fr": "Chambre d'amis"
+ },
+ "zone_cinema": {
+  "en": "Cinema",
+  "fr": "Cinéma"
+ },
+ "zone_dining": {
+  "en": "Dining room",
+  "fr": "Salle à manger"
+ },
+ "zone_gaming": {
+  "en": "Game room",
+  "fr": "Salle de jeux"
+ },
+ "zone_garden": {
+  "en": "Garden",
+  "fr": "Jardin"
+ },
+ "zone_holo": {
+  "en": "Holo lounge",
+  "fr": "Salon holo"
+ },
+ "zone_kitchen": {
+  "en": "Kitchen",
+  "fr": "Cuisine"
+ },
+ "zone_library": {
+  "en": "Library",
+  "fr": "Bibliothèque"
+ },
+ "zone_living": {
+  "en": "Living room",
+  "fr": "Salon"
+ },
+ "zone_music": {
+  "en": "Music corner",
+  "fr": "Coin musique"
+ },
+ "zone_podcast": {
+  "en": "Podcast room",
+  "fr": "Studio podcast"
+ },
+ "zone_pool": {
+  "en": "Pool",
+  "fr": "Piscine"
+ },
+ "zone_salon": {
+  "en": "Fireplace lounge",
+  "fr": "Salon cheminée"
+ },
+ "zone_studio": {
+  "en": "Studio",
+  "fr": "Studio"
+ },
+ "zone_terrace": {
+  "en": "Terrace",
+  "fr": "Terrasse"
+ },
+ "zone_toast": {
+  "en": "{n} · room {i}/{m}",
+  "fr": "{n} · pièce {i}/{m}"
  }
 }

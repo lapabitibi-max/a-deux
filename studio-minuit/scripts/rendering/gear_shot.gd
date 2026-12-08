@@ -85,9 +85,9 @@ func _run() -> void:
 	_busy = true
 	while not _queue.is_empty():
 		var it: Array = _queue.pop_front()
+		if not is_instance_valid(it[2]):
+			continue          # vignette fermée entre-temps (page quittée)
 		var target: Object = it[2]
-		if not is_instance_valid(target):
-			continue
 		var key := str(it[0]) + "|" + str(it[1])
 		if not _cache.has(key):
 			var st: Dictionary = Game.state.duplicate(true)
@@ -134,7 +134,7 @@ func _run() -> void:
 			await RenderingServer.frame_post_draw
 			await RenderingServer.frame_post_draw
 			_cache[key] = ImageTexture.create_from_image(get_texture().get_image())
-		if is_instance_valid(target):
+		if is_instance_valid(it[2]):
 			target.set("texture", _cache[key])
 	_busy = false
 
@@ -196,7 +196,7 @@ func _isolate(slot: String) -> void:
 
 static func _meshes(n: Node) -> Array[MeshInstance3D]:
 	var out: Array[MeshInstance3D] = []
-	if n is MeshInstance3D and (n as MeshInstance3D).is_visible_in_tree() and (n as MeshInstance3D).mesh:
+	if n is MeshInstance3D and (n as MeshInstance3D).is_visible_in_tree() and (n as MeshInstance3D).mesh and not n.has_meta("shadow"):
 		out.append(n)
 	for c in n.get_children():
 		out.append_array(_meshes(c))

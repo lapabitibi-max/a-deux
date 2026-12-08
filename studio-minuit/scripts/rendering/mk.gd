@@ -287,6 +287,7 @@ static func torus(parent: Node3D, inner: float, outer: float, color: Color, pos 
 static func node(parent: Node3D, name: String, pos := Vector3.ZERO) -> Node3D:
 	var n := Node3D.new()
 	n.name = name
+	n.set_meta("bn", name)       # nom stable (Godot renomme les doublons)
 	n.position = pos
 	parent.add_child(n)
 	return n

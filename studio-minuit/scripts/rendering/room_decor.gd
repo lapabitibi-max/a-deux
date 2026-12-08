@@ -104,14 +104,18 @@ static func _contact_shadows(r: Node3D) -> void:
 	for ch in r.get_children():
 		if not (ch is Node3D) or ch is MeshInstance3D or ch is Light3D:
 			continue
-		var bb := _aabb(ch as Node3D, Transform3D.IDENTITY)
-		if bb.size == Vector3.ZERO or bb.position.y > 0.2 or bb.size.y < 0.12:
+		var wb := _aabb(ch as Node3D, Transform3D.IDENTITY)
+		if wb.size == Vector3.ZERO or wb.position.y > 0.2 or wb.size.y < 0.12:
 			continue
-		if bb.size.x * bb.size.z > 7.0 or bb.size.x * bb.size.z < 0.01:
+		if wb.size.x * wb.size.z > 7.0 or wb.size.x * wb.size.z < 0.01:
 			continue
+		# ombre attachée au meuble (elle le suit quand on le déplace)
+		var n3 := ch as Node3D
+		var bb := _aabb(n3, n3.transform.affine_inverse())
 		var c := bb.get_center()
-		var s := MK.blob(r, 0.5, 0.42, Vector3(c.x, 0.008, c.z))
+		var s := MK.blob(n3, 0.5, 0.42, Vector3(c.x, 0.008 - n3.position.y, c.z))
 		s.scale = Vector3(bb.size.x * 1.25 + 0.15, 1, bb.size.z * 1.25 + 0.15)
+		s.set_meta("shadow", true)
 
 
 static func _aabb(n: Node3D, xf: Transform3D) -> AABB:

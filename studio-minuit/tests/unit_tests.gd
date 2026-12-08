@@ -393,3 +393,54 @@ func test_story_chapters_and_path() -> void:
 	Game.state.res.coins = 1e12
 	ok(not bool(Game.city_status("los_angeles").prev_ok), "étape précédente requise")
 	ok(not Game.relocate("los_angeles"), "pas de saut direct vers Los Angeles")
+
+
+func test_room_plans_and_layout() -> void:
+	# chaque grand logement a un vrai plan : pièces distinctes, sans chevauchement, dans les murs
+	for home in RoomPlan.PLANS:
+		var hp := DB.prop(home)
+		var lay: Dictionary = hp.get("layout", {})
+		var W := float(lay.get("w", 10.0))
+		var D := float(lay.get("d", 10.0))
+		var pl := RoomPlan.plan(home, W, D)
+		var zs: Array = pl.zones
+		ok(zs.size() == (RoomPlan.PLANS[home] as Array).size() + 1, "plan complet : " + home)
+		var area := 0.0
+		for i in zs.size():
+			var r: Rect2 = zs[i].rect
+			area += r.get_area()
+			ok(r.position.x >= -W / 2.0 - 0.01 and r.end.x <= W / 2.0 + 0.01 and r.position.y >= -D / 2.0 - 0.01 and r.end.y <= D / 2.0 + 0.01, "pièce dans les murs : " + home)
+			for j in range(i + 1, zs.size()):
+				ok(not r.grow(-0.01).intersects((zs[j].rect as Rect2).grow(-0.01)), "pièces sans chevauchement : " + home)
+		ok(absf(area - W * D) < 0.05, "le plan couvre tout le logement : " + home)
+	# réaménagement : la disposition sauvegardée est réappliquée à la reconstruction
+	var room := Room.new()
+	add_child(room)
+	Game.state.properties.active = "modern_apartment"
+	room.build(Game.state)
+	ok(room.zones.size() == 4, "4 pièces à Montréal")
+	ok(room.movables.size() >= 5, "meubles déplaçables recensés")
+	var bed: Node3D = null
+	for n in room.movables:
+		if Room.key_of(n) == "Bed#0":
+			bed = n
+	ok(bed != null, "lit déplaçable")
+	var d := room.layout_dict()
+	d["Bed#0"] = [0.5, 0.5, 90]
+	Game.state["layouts"] = {"modern_apartment": d}
+	room.build(Game.state)
+	for n in room.movables:
+		if Room.key_of(n) == "Bed#0":
+			bed = n
+	ok(absf(bed.position.x - 0.5) < 0.01 and absf(bed.position.z - 0.5) < 0.01 and roundi(bed.rotation_degrees.y) == 90, "disposition réappliquée")
+	ok((room.spot("bed").pos as Vector3).distance_to(bed.position) < 1.6, "le point « lit » suit le lit")
+	var obs := room.obstacles(bed)
+	var desk: Node3D = null
+	for ch in room.get_children():
+		if ch.has_meta("bn") and str(ch.get_meta("bn")) == "Desk":
+			desk = ch
+	bed.position = Vector3(desk.position.x, 0, desk.position.z + 0.5)
+	ok(not room.can_place(bed, obs), "le lit ne peut pas traverser le bureau")
+	bed.position = Vector3(10.0, 0, 0.0)
+	ok(not room.can_place(bed, obs), "le lit ne peut pas sortir du logement")
+	room.queue_free()
