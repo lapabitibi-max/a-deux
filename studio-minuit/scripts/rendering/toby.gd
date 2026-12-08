@@ -4,9 +4,9 @@ extends Node3D
 ## Corps duveteux (amas de sphères), grandes oreilles beiges, yeux brillants.
 ## Animations générées : idle, wag, walk, sit, sleep, jump, play, bark, stretch, celebrate.
 
-const WHITE := Color("#EEEAE4")
-const CREAM := Color("#E6DCCB")
-const EAR := Color("#D8B27E")
+const WHITE := Color("#E4DED5")
+const CREAM := Color("#DDD0BA")
+const EAR := Color("#D9BC94")
 const NOSE := Color("#7A4E4C")
 const EYE := Color("#2A1710")
 
@@ -33,6 +33,13 @@ func build(acc := "bandana", acc_color := Color("#FF62D0")) -> void:
 	var body := MK.node(self, "Body", Vector3(0, 0.3, 0))
 	MK.add(body, MK.fluff(0.24, 0.16, 34, 12.0, 3), fur, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 0.9, 1.32))
 	MK.add(body, MK.fluff(0.15, 0.2, 18, 10.0, 4), fur, Vector3(0, -0.02, 0.22), Vector3.ZERO, Vector3(1.05, 1.0, 0.8))
+	# couche de poils fins (texture de fourrure) + longue robe qui retombe vers le sol
+	MK.add(body, MK.fluff(0.25, 0.07, 90, 24.0, 31), fur, Vector3(0, 0.01, -0.01), Vector3.ZERO, Vector3(1.0, 0.88, 1.3))
+	for i in 18:
+		var a := TAU * i / 18.0
+		var side := Vector3(cos(a) * 0.21, -0.02, sin(a) * 0.3)
+		var low := side * 1.14 + Vector3(0, -0.15 - 0.015 * (i % 3), 0)
+		MK.add(body, MK.strand([side + Vector3(0, 0.06, 0), side * 1.1 + Vector3(0, -0.06, 0), low], 0.075, 0.045, 1.0, 7, 7), fur if i % 3 else fur2)
 	# mèches ébouriffées sur le dos et les flancs
 	for i in 7:
 		var a := -1.2 + i * 0.4
@@ -60,6 +67,7 @@ func build(acc := "bandana", acc_color := Color("#FF62D0")) -> void:
 	# tête
 	var head := MK.node(body, "Head", Vector3(0, 0.25, 0.27))
 	MK.add(head, MK.fluff(0.2, 0.17, 30, 11.0, 5), fur, Vector3.ZERO, Vector3.ZERO, Vector3(1.06, 0.98, 1.0))
+	MK.add(head, MK.fluff(0.205, 0.06, 70, 22.0, 32), fur, Vector3(0, 0.0, -0.01), Vector3.ZERO, Vector3(1.06, 0.98, 1.0))
 	# toupet ébouriffé
 	for i in 6:
 		var a := -0.9 + i * 0.36
@@ -86,14 +94,19 @@ func build(acc := "bandana", acc_color := Color("#FF62D0")) -> void:
 		# sourcil en mèche
 		MK.add(head, MK.strand([Vector3(sx * 0.05, 0.09, 0.17), Vector3(sx * 0.09, 0.11, 0.18), Vector3(sx * 0.13, 0.1, 0.16)], 0.022, 0.004, 0.6, 5, 5), fur2)
 		# oreille crème, base dressée et pointe repliée vers l'avant
-		var ear := MK.node(head, "Ear" + ("L" if sx > 0 else "R"), Vector3(sx * 0.15, 0.12, -0.01))
+		# oreille tombante couverte de longs poils légèrement beiges
+		var ear := MK.node(head, "Ear" + ("L" if sx > 0 else "R"), Vector3(sx * 0.15, 0.1, -0.02))
 		var em := MK.mat(EAR, "fur")
-		MK.add(ear, MK.strand([Vector3.ZERO, Vector3(sx * 0.05, 0.04, 0.0), Vector3(sx * 0.09, -0.02, 0.02), Vector3(sx * 0.1, -0.11, 0.03)], 0.07, 0.045, 0.45, 8, 7), em)
-		MK.add(ear, MK.strand([Vector3(sx * 0.09, -0.06, 0.05), Vector3(sx * 0.11, -0.13, 0.06), Vector3(sx * 0.1, -0.18, 0.05)], 0.028, 0.004, 0.6, 5, 5), em)
+		var em2 := MK.mat(EAR.lerp(WHITE, 0.45), "fur")
+		MK.add(ear, MK.fluff(0.075, 0.22, 14, 8.0, 40), em, Vector3(sx * 0.035, -0.04, 0.0), Vector3.ZERO, Vector3(0.7, 1.05, 1.0))
+		MK.add(ear, MK.fluff(0.07, 0.25, 12, 8.0, 41), em2, Vector3(sx * 0.055, -0.13, 0.01), Vector3.ZERO, Vector3(0.75, 1.1, 1.0))
+		for k in 4:
+			var o := Vector3(sx * (0.04 + 0.012 * k), -0.12, -0.03 + k * 0.025)
+			MK.add(ear, MK.strand([o, o + Vector3(sx * 0.03, -0.08, 0.0), o + Vector3(sx * 0.02, -0.15, 0.01)], 0.03, 0.004, 0.6, 6, 5), em if k % 2 else em2)
 	# pattes
 	for leg in [["FL", Vector3(0.12, -0.14, 0.17)], ["FR", Vector3(-0.12, -0.14, 0.17)], ["BL", Vector3(0.12, -0.14, -0.17)], ["BR", Vector3(-0.12, -0.14, -0.17)]]:
 		var pv := MK.node(body, "Leg" + leg[0], leg[1])
-		MK.add(pv, MK.capsule_mesh(0.062, 0.2), fur, Vector3(0, -0.06, 0))
+		MK.add(pv, MK.fluff(0.07, 0.18, 12, 7.0, 50), fur, Vector3(0, -0.05, 0), Vector3.ZERO, Vector3(1.0, 1.7, 1.0))
 		MK.add(pv, MK.fluff(0.06, 0.25, 10, 8.0, 7), fur2, Vector3(0, -0.13, 0.02), Vector3.ZERO, Vector3(1, 0.7, 1.2))
 	# queue en panache relevée sur le dos
 	var tail := MK.node(body, "Tail", Vector3(0, 0.12, -0.28))
@@ -190,8 +203,8 @@ func _build_anims() -> void:
 		"Body/LegBL:rotation": [[0, Vector3.ZERO], [0.3, Vector3(50, 0, 0)], [0.6, Vector3.ZERO]],
 		"Body/LegBR:rotation": [[0, Vector3.ZERO], [0.3, Vector3(50, 0, 0)], [0.6, Vector3.ZERO]],
 		"Body/Tail:rotation": [[0, Vector3(-40, -30, 0)], [0.2, Vector3(-40, 30, 0)], [0.4, Vector3(-40, -30, 0)], [0.7, Vector3(-40, 30, 0)]],
-		"Body/Head/EarL:rotation": [[0, Vector3.ZERO], [0.35, Vector3(0, 0, 40)], [0.7, Vector3.ZERO]],
-		"Body/Head/EarR:rotation": [[0, Vector3.ZERO], [0.35, Vector3(0, 0, -40)], [0.7, Vector3.ZERO]],
+		"Body/Head/EarL:rotation": [[0, Vector3.ZERO], [0.35, Vector3(0, 0, 14)], [0.7, Vector3.ZERO]],
+		"Body/Head/EarR:rotation": [[0, Vector3.ZERO], [0.35, Vector3(0, 0, -14)], [0.7, Vector3.ZERO]],
 	}]
 	A["play"] = [0.8, true, {
 		"Body:position": [[0, Vector3(0, 0.27, 0.0)], [0.2, Vector3(0, 0.36, 0.02)], [0.4, Vector3(0, 0.27, 0.0)], [0.6, Vector3(0, 0.36, 0.02)], [0.8, Vector3(0, 0.27, 0.0)]],

@@ -11,6 +11,7 @@ const WALK_SPEED := 1.9
 
 var env: Environment
 var sun: DirectionalLight3D
+var _backdrop_mat: ShaderMaterial
 var room: Room
 var player: Avatar
 var toby: Toby
@@ -44,6 +45,9 @@ func _ready() -> void:
 	env.glow_bloom = 0.04
 	env.glow_hdr_threshold = 1.05
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 1.12
+	env.adjustment_contrast = 1.06
 	we.environment = env
 	add_child(we)
 	sun = DirectionalLight3D.new()
@@ -58,6 +62,18 @@ func _ready() -> void:
 	rig = CameraRig.new()
 	rig.name = "Rig"
 	add_child(rig)
+	# fond dégradé + bokeh attaché à la caméra (remplace le vide uni)
+	_backdrop_mat = ShaderMaterial.new()
+	_backdrop_mat.shader = load("res://shaders/backdrop.gdshader")
+	var bq := QuadMesh.new()
+	bq.size = Vector2(600, 600)
+	var bmi := MeshInstance3D.new()
+	bmi.mesh = bq
+	bmi.material_override = _backdrop_mat
+	bmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	bmi.position = Vector3(0, 0, -110)
+	rig.cam.add_child(bmi)
+	sun.shadow_opacity = 0.85
 	rig.tapped.connect(_on_tap)
 	_make_coin_bubble()
 
@@ -180,11 +196,16 @@ func update_phase(force := false) -> void:
 			sun.rotation_degrees = Vector3(-30, 60, 0)
 		_:
 			env.background_color = Color("#26134F")
-			env.ambient_light_color = Color("#9C86E8")
-			env.ambient_light_energy = 0.55
+			env.ambient_light_color = Color("#A58BE0")
+			env.ambient_light_energy = 0.5
 			sun.light_color = Color("#B7A8FF")
 			sun.light_energy = 0.5
 			sun.rotation_degrees = Vector3(-60, 30, 0)
+	if _backdrop_mat:
+		var bg := env.background_color
+		_backdrop_mat.set_shader_parameter("top_col", bg.darkened(0.55))
+		_backdrop_mat.set_shader_parameter("bot_col", bg.lightened(0.12))
+		_backdrop_mat.set_shader_parameter("halo_col", Color("#9B4FE0") if p == "night" else Color("#E08AD0"))
 	room.set_phase(p)
 
 

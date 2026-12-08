@@ -289,9 +289,9 @@ static func style_button(b: Button, style: String, size := M) -> void:
 	var disabled := normal.duplicate()
 	disabled.bg_color = Color("#5C5277")
 	disabled.border_color = Color("#3D3456")
-	b.add_theme_stylebox_override("normal", normal)
-	b.add_theme_stylebox_override("hover", hover)
-	b.add_theme_stylebox_override("pressed", pressed)
+	b.add_theme_stylebox_override("normal", GlossBox.wrap(normal))
+	b.add_theme_stylebox_override("hover", GlossBox.wrap(hover))
+	b.add_theme_stylebox_override("pressed", GlossBox.wrap(pressed, 0.1))
 	b.add_theme_stylebox_override("disabled", disabled)
 	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	var fc: Color = c[2]
@@ -324,10 +324,12 @@ static func icon_button(icon_name: String, style := "dark", sz := 78) -> Button:
 	b.custom_minimum_size = Vector2(sz, sz)
 	style_button(b, style)
 	for st in ["normal", "hover", "pressed", "disabled"]:
-		var s: StyleBoxFlat = b.get_theme_stylebox(st)
+		var sb := b.get_theme_stylebox(st)
+		var s: StyleBoxFlat = sb.base if sb is GlossBox else sb
 		s.set_corner_radius_all(sz / 2)
-		s.content_margin_left = 14
-		s.content_margin_right = 14
+		for x in [s, sb]:
+			x.content_margin_left = 14
+			x.content_margin_right = 14
 	b.icon = icon_tex(icon_name)
 	b.expand_icon = true
 	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -546,3 +548,31 @@ static func grid(cols := 2, hsep := 16, vsep := 16) -> GridContainer:
 	g.add_theme_constant_override("h_separation", hsep)
 	g.add_theme_constant_override("v_separation", vsep)
 	return g
+
+
+## Fond de bouton « bonbon » : boîte arrondie en relief + reflet brillant sur le haut.
+class GlossBox extends StyleBox:
+	var base: StyleBoxFlat
+	var gloss: StyleBoxFlat
+
+	static func wrap(sb: StyleBoxFlat, alpha := 0.2) -> GlossBox:
+		var g := GlossBox.new()
+		g.base = sb
+		g.gloss = StyleBoxFlat.new()
+		g.gloss.bg_color = Color(1, 1, 1, alpha)
+		var r := maxi(4, sb.corner_radius_top_left - 6)
+		g.gloss.corner_radius_top_left = r
+		g.gloss.corner_radius_top_right = r
+		g.gloss.corner_radius_bottom_left = maxi(4, r / 3)
+		g.gloss.corner_radius_bottom_right = maxi(4, r / 3)
+		g.gloss.corner_detail = 8
+		g.gloss.anti_aliasing = true
+		for side in 4:
+			g.set_content_margin(side, sb.get_content_margin(side))
+		return g
+
+	func _draw(ci: RID, rect: Rect2) -> void:
+		base.draw(ci, rect)
+		var h := (rect.size.y - base.border_width_bottom) * 0.42
+		if rect.size.x > 24.0 and h > 6.0:
+			gloss.draw(ci, Rect2(rect.position + Vector2(7, 4), Vector2(rect.size.x - 14, h)))

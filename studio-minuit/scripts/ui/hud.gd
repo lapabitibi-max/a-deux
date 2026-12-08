@@ -180,7 +180,7 @@ func _side_tile(icon_name: String, text: String) -> Button:
 	s.shadow_color = Color(0.05, 0.02, 0.12, 0.4)
 	s.shadow_size = 5
 	for k in ["normal", "hover", "pressed"]:
-		b.add_theme_stylebox_override(k, s)
+		b.add_theme_stylebox_override(k, UI.GlossBox.wrap(s, 0.13))
 	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	var v := UI.vbox(0)
 	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

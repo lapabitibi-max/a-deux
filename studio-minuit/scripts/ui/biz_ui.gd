@@ -56,10 +56,10 @@ class LiveShow:
 		var chat_bg := UI.card(Color(0.06, 0.03, 0.15, 0.7), 22, 12)
 		chat_bg.anchor_top = 1.0
 		chat_bg.anchor_bottom = 1.0
-		chat_bg.anchor_right = 0.78
-		chat_bg.offset_left = 20
-		chat_bg.offset_top = -640
-		chat_bg.offset_bottom = -190
+		chat_bg.anchor_right = 0.6
+		chat_bg.offset_left = 16
+		chat_bg.offset_top = -470
+		chat_bg.offset_bottom = -186
 		chat_bg.clip_contents = true
 		add_child(chat_bg)
 		_chat = UI.vbox(6)
@@ -99,12 +99,35 @@ class LiveShow:
 			_say_random()
 
 	func _say(text: String, col := Color.WHITE) -> void:
-		var l := UI.label(text, 19, col, "title")
+		var l := UI.label(text, 17, col, "title")
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.custom_minimum_size.x = 200
-		_chat.add_child(l)
-		while _chat.get_child_count() > 9:
+		l.custom_minimum_size.x = 160
+		var pc := PanelContainer.new()
+		var sb := UI.flat(Color(1, 0.78, 0.2, 0.22) if col == UI.GOLD else Color(1, 1, 1, 0.09), 14)
+		sb.content_margin_left = 10
+		sb.content_margin_right = 10
+		sb.content_margin_top = 3
+		sb.content_margin_bottom = 4
+		pc.add_theme_stylebox_override("panel", sb)
+		pc.add_child(l)
+		_chat.add_child(pc)
+		while _chat.get_child_count() > 6:
 			_chat.get_child(0).free()
+
+	## Gros chiffre animé (don, réaction) qui s'envole au-dessus de la scène.
+	func _pop(text: String, col: Color) -> void:
+		var l := UI.label(text, 40, col, "title")
+		l.add_theme_constant_override("outline_size", 12)
+		l.add_theme_color_override("font_outline_color", Color(0.12, 0.04, 0.22))
+		l.position = Vector2(size.x * rng.randf_range(0.6, 0.78), size.y * 0.5)
+		add_child(l)
+		l.pivot_offset = Vector2(50, 24)
+		l.scale = Vector2(0.3, 0.3)
+		var tw := l.create_tween().set_parallel(true)
+		tw.tween_property(l, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(l, "position:y", l.position.y - 180.0, 1.7)
+		tw.tween_property(l, "modulate:a", 0.0, 0.5).set_delay(1.2)
+		tw.chain().tween_callback(l.queue_free)
 
 	func _say_random() -> void:
 		var pool: Array = Game._comment_pool("generic_good")
@@ -133,6 +156,7 @@ class LiveShow:
 				var d := round(rng.randf_range(5, 25) * (1.0 + float(Game.state.res.level) * 0.08))
 				donations += d
 				_say(Loc.t("live_donation", {"u": Game._username(), "c": Loc.num(d)}), UI.GOLD)
+				_pop("+" + Loc.num(d), UI.GOLD)
 				Sfx.play("coin")
 		if t >= Biz.LIVE_LEN_S:
 			_finish()

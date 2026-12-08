@@ -85,6 +85,7 @@ func build(st: Dictionary) -> void:
 		_build_toby_bed()
 	if str(prof.get("channel_name", "")) != "":
 		_build_neon(str(prof.channel_name), decor_i)
+	RoomDecor.dress(self, int(lay.get("windows", 1)), extras)
 	# points où Toby peut se promener
 	for p in [Vector3(bx + W * 0.55, 0, bz + D * 0.68), Vector3(bx + W * 0.3, 0, bz + D * 0.45),
 			Vector3(W / 2.0 - 0.9, 0, D / 2.0 - 0.9), Vector3(bx + W * 0.7, 0, bz + D * 0.4)]:
@@ -176,7 +177,7 @@ func _build_shell(floor_kind: String, n_windows: int, extras: Array) -> void:
 		"glow": fbase = Color("#1F1740")
 	var fl := BoxMesh.new()
 	fl.size = Vector3(W, 0.08, D)
-	MK.add(self, fl, Tex.tri_mat(Tex.floor_tex(floor_kind, fbase, primary), 0.55, "gloss" if floor_kind in ["marble", "tile", "glow"] else "matte", 0.6 if floor_kind == "glow" else 0.0), Vector3(0, -0.04, 0))
+	MK.add(self, fl, Tex.tri_mat(Tex.floor_tex(floor_kind, fbase, primary), 0.55, "gloss" if floor_kind in ["marble", "tile", "glow", "wood", "wood_light", "wood_dark"] else "matte", 0.6 if floor_kind == "glow" else 0.0), Vector3(0, -0.04, 0))
 	# murs
 	var wkind := {"cosy": "stripes", "minimal": "paint", "gaming": "panels", "vintage": "stripes", "modern": "panels"}.get(str(style.get("id", "cosy")), "paint") as String
 	var wm := Tex.tri_mat(Tex.wall_tex(wkind, wall), 0.7, "toon")
@@ -242,8 +243,17 @@ func _window(pos: Vector3, size: Vector2, rot_y: float) -> void:
 	MK.add(n, MK.rounded_box(Vector3(0.035, size.y, 0.05), 0.01), MK.mat(fc), Vector3(0, 0, 0.03), Vector3.ZERO, Vector3.ONE, false)
 	# rideaux (couleur du style)
 	var cc := _c(style.rug).lightened(0.15)
+	var cm := Tex.tri_mat(Tex.fabric_tex(cc, cc.darkened(0.06)), 3.0, "soft")
+	var cm2 := MK.mat(cc.darkened(0.12), "soft")
+	var top_y := size.y / 2.0 + 0.14
+	var bot_y := -size.y / 2.0 - 0.16
 	for sx in [-1, 1]:
-		MK.add(n, MK.rounded_box(Vector3(0.22, size.y + 0.25, 0.06), 0.03), MK.mat(cc, "soft"), Vector3(sx * (size.x / 2.0 + 0.16), 0.0, 0.09))
+		for f in 5:
+			var fx: float = sx * (size.x / 2.0 + 0.04 + f * 0.055)
+			var bulge := 0.035 * sin(f * 1.7)
+			MK.add(n, MK.strand([Vector3(fx, top_y, 0.1), Vector3(fx + sx * 0.01, 0.1, 0.11 + bulge), Vector3(fx + sx * 0.03, bot_y + 0.2, 0.1 + bulge), Vector3(fx + sx * 0.05, bot_y, 0.1)], 0.042, 0.05, 1.0, 10, 7), cm if f % 2 == 0 else cm2)
+		# embrasse
+		MK.add(n, MK.torus_mesh(0.1, 0.13, 18, 6), MK.mat(GOLD, "metal"), Vector3(sx * (size.x / 2.0 + 0.16), -size.y * 0.12, 0.12), Vector3(90, 0, 0), Vector3(1.1, 1, 0.5), false)
 	MK.add(n, MK.cyl_mesh(0.018, 0.018, size.x + 0.7, 8), MK.mat(GREY, "metal"), Vector3(0, size.y / 2.0 + 0.16, 0.1), Vector3(0, 0, 90), Vector3.ONE, false)
 
 
@@ -286,8 +296,16 @@ func _build_bed() -> void:
 	blanket.name = "Blanket"
 	MK.add(n, MK.rounded_box(Vector3(bw + 0.02, 0.06, 0.3), 0.03), MK.mat(bedc.lightened(0.2), "soft"), Vector3(0, 0.54, -0.04))
 	# oreillers
-	MK.add(n, MK.rounded_box(Vector3(0.55, 0.14, 0.34), 0.07), MK.mat(OFFWHITE.darkened(0.03), "soft"), Vector3(-0.3, 0.57, -bl / 2 + 0.3), Vector3(-8, 0, 0))
-	MK.add(n, MK.rounded_box(Vector3(0.55, 0.14, 0.34), 0.07), MK.mat(accent.lightened(0.45), "soft"), Vector3(0.3, 0.57, -bl / 2 + 0.3), Vector3(-8, 0, 0))
+	MK.add(n, MK.fluff(0.2, 0.05, 8, 4.0, 21), MK.mat(OFFWHITE.darkened(0.03), "soft"), Vector3(-0.3, 0.6, -bl / 2 + 0.3), Vector3(-14, 6, 0), Vector3(1.38, 0.42, 0.86))
+	MK.add(n, MK.fluff(0.2, 0.05, 8, 4.0, 22), MK.mat(accent.lightened(0.45), "soft"), Vector3(0.3, 0.6, -bl / 2 + 0.3), Vector3(-14, -6, 0), Vector3(1.38, 0.42, 0.86))
+	MK.add(n, MK.fluff(0.12, 0.04, 6, 4.0, 23), Tex.tri_mat(Tex.fabric_tex(primary.lightened(0.2), primary), 2.0, "soft"), Vector3(0.05, 0.62, -bl / 2 + 0.55), Vector3(-30, 20, 10), Vector3(1.1, 1.0, 0.45))
+	# plaid replié au pied du lit + peluche
+	MK.add(n, MK.rounded_box(Vector3(bw + 0.05, 0.05, 0.36), 0.025), Tex.tri_mat(Tex.fabric_tex(accent.lightened(0.2), Room.OFFWHITE), 2.5, "soft"), Vector3(0, 0.585, bl / 2 - 0.3))
+	MK.add(n, MK.rounded_box(Vector3(bw + 0.07, 0.3, 0.05), 0.025), Tex.tri_mat(Tex.fabric_tex(accent.lightened(0.2), Room.OFFWHITE), 2.5, "soft"), Vector3(0, 0.45, bl / 2 - 0.1))
+	MK.add(n, MK.fluff(0.09, 0.08, 10, 6.0, 24), MK.mat(Color("#C99A6B"), "fur"), Vector3(0.42, 0.66, -bl / 2 + 0.62))
+	MK.add(n, MK.fluff(0.065, 0.08, 8, 6.0, 25), MK.mat(Color("#C99A6B"), "fur"), Vector3(0.42, 0.79, -bl / 2 + 0.6))
+	for ex in [-1, 1]:
+		MK.add(n, MK.sphere_mesh(0.028), MK.mat(Color("#B5835A"), "fur"), Vector3(0.42 + ex * 0.05, 0.85, -bl / 2 + 0.6))
 	# tête de lit
 	MK.add(n, MK.rounded_box(Vector3(bw + 0.08, 0.9, 0.1), 0.05), MK.mat(wood.darkened(0.08)), Vector3(0, 0.55, -bl / 2 - 0.02))
 	MK.add(n, MK.rounded_box(Vector3(bw - 0.2, 0.55, 0.08), 0.06), MK.mat(bedc.darkened(0.15), "soft"), Vector3(0, 0.62, -bl / 2 + 0.03))
@@ -815,12 +833,15 @@ func _build_plant(pos: Vector3, s: float) -> void:
 	var n := MK.node(self, "Plant", pos)
 	MK.add(n, MK.cyl_mesh(0.17 * s, 0.13 * s, 0.32 * s, 16), MK.mat(Color("#E8DDF5")), Vector3(0, 0.16 * s, 0))
 	MK.add(n, MK.cyl_mesh(0.16 * s, 0.16 * s, 0.02, 16), MK.mat(Color("#5B3A2A")), Vector3(0, 0.31 * s, 0))
-	var leaf := Color("#3FBF7F")
-	for k in 7:
-		var ang := TAU * k / 7.0
-		var h := (0.55 + (k % 3) * 0.15) * s
-		MK.add(n, MK.sphere_mesh(0.12 * s), MK.mat(leaf.darkened(0.12 * (k % 2)), "toon"), Vector3(cos(ang) * 0.12 * s, 0.32 * s + h * 0.6, sin(ang) * 0.12 * s), Vector3(0, -rad_to_deg(ang), 30), Vector3(1.6, 0.5, 0.8))
-	MK.add(n, MK.sphere_mesh(0.13 * s), MK.mat(leaf.lightened(0.1), "toon"), Vector3(0, 0.95 * s, 0), Vector3.ZERO, Vector3(1, 0.7, 1))
+	var leaf := Color("#3FB07A")
+	MK.add(n, MK.torus_mesh(0.15 * s, 0.185 * s, 20, 6), MK.mat(Color("#D9CBEA"), "gloss"), Vector3(0, 0.31 * s, 0))
+	for k in 16:
+		var ang := TAU * k / 16.0 + (k % 3) * 0.3
+		var h := (0.45 + float((k * 7) % 5) * 0.11) * s
+		var out := (0.18 + float(k % 4) * 0.06) * s
+		var d := Vector3(cos(ang), 0, sin(ang))
+		var b := Vector3(0, 0.3 * s, 0) + d * 0.03 * s
+		MK.add(n, MK.strand([b, b + d * out * 0.3 + Vector3(0, h * 0.7, 0), b + d * out * 0.85 + Vector3(0, h, 0), b + d * out * 1.25 + Vector3(0, h * 0.82, 0)], 0.055 * s, 0.006, 0.28, 10, 6), MK.mat(leaf.darkened(0.08 * (k % 3)).lerp(Color("#8FD86A"), 0.12 * (k % 2)), "toon"))
 	_blk(pos.x, pos.z, 0.45 * s, 0.45 * s)
 	MK.hotspot(n, "plant", Vector3(0.45, 1.1, 0.45) * s, Vector3(0, 0.55 * s, 0))
 	if not spots.has("plant"):
