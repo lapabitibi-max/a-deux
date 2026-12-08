@@ -1867,6 +1867,14 @@
   "en": "Move in",
   "fr": "Emménager"
  },
+ "wd_move_in": {
+  "en": "Move in",
+  "fr": "Emménager"
+ },
+ "wd_move_in_c": {
+  "en": "Move in · {c}",
+  "fr": "Emménager · {c}"
+ },
  "wd_perks": {
   "en": "Quality {q} · Views {v} · Offline +{o}h · Revenue {r}",
   "fr": "Qualité {q} · Vues {v} · Hors ligne +{o} h · Revenus {r}"

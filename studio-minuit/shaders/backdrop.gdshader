@@ -4,6 +4,7 @@ render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_dis
 uniform vec3 top_col : source_color = vec3(0.07, 0.04, 0.16);
 uniform vec3 bot_col : source_color = vec3(0.24, 0.12, 0.40);
 uniform vec3 halo_col : source_color = vec3(0.62, 0.32, 0.86);
+uniform float bokeh = 1.0;
 
 float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 
@@ -23,7 +24,7 @@ void fragment() {
 			float b = smoothstep(rad, rad * 0.75, length(f - o * 0.5));
 			vec3 bc = mix(vec3(1.0, 0.55, 0.85), vec3(0.55, 0.7, 1.0), h(id + 1.3));
 			bc = mix(bc, vec3(1.0, 0.8, 0.5), step(0.8, h(id + 2.2)));
-			c += bc * b * (0.09 - float(l) * 0.035);
+			c += bc * b * (0.09 - float(l) * 0.035) * bokeh;
 		}
 	}
 	ALBEDO = c;

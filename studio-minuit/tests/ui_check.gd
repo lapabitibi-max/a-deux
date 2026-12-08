@@ -128,6 +128,10 @@ func _do(cmd: String, arg: String) -> void:
 			var args: Array = Array(parts.slice(1))
 			main.callv(m, args)
 			await get_tree().create_timer(0.8).timeout
+		"game":
+			var gp := arg.split(",")
+			Game.callv(gp[0], Array(gp.slice(1)))
+			await get_tree().create_timer(1.0).timeout
 		"wiz":
 			var wz := _find_class(get_tree().root, "video_wizard.gd")
 			for i in int(arg):
@@ -283,7 +287,7 @@ func _preset(name: String) -> Dictionary:
 		_simulate_history(st)
 		if OS.get_environment("LEVEL") != "":
 			st.res.level = int(OS.get_environment("LEVEL"))
-			st.res.coins = 60000.0
+			st.res.coins = float(OS.get_environment("COINS")) if OS.get_environment("COINS") != "" else 60000.0
 	return st
 
 

@@ -24,17 +24,7 @@ func _ready() -> void:
 	var v := UI.vbox(18)
 	m.add_child(v)
 	v.add_child(UI.title(Loc.t("tab_world"), UI.XL, UI.WHITE, HORIZONTAL_ALIGNMENT_LEFT))
-	var tabs := UI.hbox(10)
-	for t in ["map", "homes"]:
-		var c := UI.chip(Loc.t("wd_tab_" + t), tab == t, "primary")
-		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		c.pressed.connect(func():
-			tab = t
-			for ch in tabs.get_children():
-				ch.set_pressed_no_signal(ch == c)
-			rebuild())
-		tabs.add_child(c)
-	v.add_child(tabs)
+	# une seule carte : chaque ville débloque son logement
 	_box = UI.vbox(16)
 	v.add_child(_box)
 	_sel = str(Game.state.city.current)
@@ -43,10 +33,7 @@ func _ready() -> void:
 
 func rebuild() -> void:
 	UI.clear(_box)
-	if tab == "map":
-		_build_map()
-	else:
-		_build_homes()
+	_build_map()
 
 
 # ------------------------------------------------------------ carte
@@ -192,25 +179,51 @@ func _show_city(id: String) -> void:
 	for t in c.get("trends", []):
 		tr.append(Loc.n(DB.cat(str(t)).get("name", {})))
 	var r1 := Widgets.stat_row("chart", Loc.t("wd_trends"), ", ".join(tr), UI.INK)
-	var r2 := Widgets.stat_row("views", Loc.t("wd_bonus"), "+" + Loc.percent(float(c.bonus.get("views", 0.0))), Color("#2F9E3A"))
+	var r2 := Widgets.stat_row("views", Loc.t("wd_bonus"), Loc.percent(float(c.bonus.get("views", 0.0))), Color("#2F9E3A"))
 	for r in [r1, r2]:
 		(r.get_child(1) as Label).add_theme_color_override("font_color", Color("#5A4A88"))
 		v.add_child(r)
+	var hp := DB.prop(str(c.get("home", "")))
+	if not hp.is_empty():
+		var frame := Panel.new()
+		frame.custom_minimum_size = Vector2(0, 260)
+		frame.add_theme_stylebox_override("panel", UI.flat(Color("#2B1A55"), 22))
+		frame.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+		var shot_tr := TextureRect.new()
+		shot_tr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		shot_tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		shot_tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		frame.add_child(shot_tr)
+		GearShot.request("@home", str(hp.id), shot_tr)
+		v.add_child(frame)
+		var hh := UI.hbox(10)
+		hh.add_child(UI.icon("house", 48))
+		var hv := UI.vbox(2)
+		hv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		hv.add_child(UI.label(Loc.n(hp.name), UI.M, UI.INK, "title_bold"))
+		hv.add_child(UI.label("%d m²" % int(hp.get("area", 0)), UI.XS, Color("#5A4A88")))
+		hh.add_child(hv)
+		v.add_child(hh)
+		v.add_child(UI.para(Loc.n(hp.desc), 19, Color("#5A4A88")))
+		var perks: Dictionary = hp.perks
+		v.add_child(UI.label(Loc.t("wd_perks", {"q": Loc.percent(float(perks.quality)), "v": Loc.percent(float(perks.views)), "o": int(perks.offline_h), "r": Loc.percent(float(perks.revenue))}), UI.XS, Color("#2F9E3A"), "title"))
 	var b: Button
-	if id == Game.state.city.current:
+	var owned: bool = str(c.get("home", "")) in Game.state.properties.owned
+	if id == Game.state.city.current and str(c.get("home", "")) == str(Game.state.properties.active):
 		b = UI.button(Loc.t("wd_you_are_here"), "dark", "pin", UI.S, 84)
 		b.disabled = true
 	elif lvl < int(c.level):
 		b = UI.button(Loc.t("lock_level", {"n": int(c.level)}), "dark", "lock", UI.S, 84)
 		b.disabled = true
 	else:
-		var known: bool = id in Game.state.city.unlocked
-		b = UI.button(Loc.t("wd_go_free") if known else Loc.t("wd_go", {"c": Loc.num(float(c.travel_cost))}), "primary", "plane", UI.M, 90)
-		b.disabled = not known and not Game.can_afford(float(c.travel_cost))
+		var price := 0.0 if owned or hp.is_empty() else float(hp.price)
+		b = UI.button(Loc.t("wd_move_in") if price <= 0.0 else Loc.t("wd_move_in_c", {"c": Loc.num(price)}), "gold", "house", UI.M, 90)
+		b.disabled = price > 0.0 and not Game.can_afford(price)
 		b.pressed.connect(func():
-			if Game.travel(id):
-				Sfx.play("whoosh")
+			if Game.relocate(id):
+				Sfx.play("door")
 				Sfx.play("chime")
+				moved.emit()
 				rebuild())
 	v.add_child(b)
 	card.add_child(v)

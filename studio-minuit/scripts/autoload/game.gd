@@ -546,6 +546,33 @@ func move_to(id: String) -> bool:
 
 
 # ----------------------------------------------------------------- villes
+## Emménager dans une ville : on débloque la ville ET son logement en une fois.
+## Matériel, trophées, tenues, argent, progression et Toby suivent le joueur.
+func relocate(city_id: String) -> bool:
+	var c := DB.city(city_id)
+	if c.is_empty() or int(state.res.level) < int(c.level):
+		return false
+	var home := str(c.get("home", ""))
+	var p := DB.prop(home)
+	if p.is_empty():
+		return false
+	if not home in state.properties.owned:
+		if not spend(float(p.price), home):
+			return false
+		state.properties.owned.append(home)
+	if not city_id in state.city.unlocked:
+		state.city.unlocked.append(city_id)
+	if not city_id in state.city.visited:
+		state.city.visited.append(city_id)
+	state.city.current = city_id
+	state.properties.active = home
+	_check_missions()
+	city_changed.emit()
+	property_changed.emit()
+	save_game()
+	return true
+
+
 func travel(id: String) -> bool:
 	var c := DB.city(id)
 	if c.is_empty() or int(state.res.level) < int(c.level) or id == state.city.current:

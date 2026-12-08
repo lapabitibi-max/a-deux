@@ -1,94 +1,854 @@
 {
-  "_doc": "Propriétés et villes. layout décrit l'architecture 3D générée (dimensions en mètres, fenêtres, extras). perks : quality (+ qualité), views (+% vues), offline_h (+ heures de gains hors ligne), revenue (+% revenus).",
-  "properties": [
-    {"id": "small_room", "price": 0, "level": 1, "city": "nova_bay", "area": 12,
-     "name": {"fr": "Petite chambre", "en": "Small bedroom"}, "desc": {"fr": "Là où tout commence.", "en": "Where it all begins."},
-     "layout": {"w": 6.0, "d": 6.0, "h": 3.0, "windows": 1, "floor": "wood", "extras": []},
-     "perks": {"quality": 0.0, "views": 0.0, "offline_h": 0, "revenue": 0.0}},
-    {"id": "cozy_room", "price": 3500, "level": 4, "city": "nova_bay", "area": 18,
-     "name": {"fr": "Chambre cosy", "en": "Cozy bedroom"}, "desc": {"fr": "Plus d'espace, une grande fenêtre.", "en": "More space, a big window."},
-     "layout": {"w": 7.0, "d": 6.5, "h": 3.0, "windows": 2, "floor": "wood_light", "extras": ["rug_round", "armchair"]},
-     "perks": {"quality": 0.03, "views": 0.05, "offline_h": 1, "revenue": 0.0}},
-    {"id": "student_studio", "price": 14000, "level": 7, "city": "nova_bay", "area": 28,
-     "name": {"fr": "Studio indépendant", "en": "Indie studio"}, "desc": {"fr": "Un coin tournage séparé.", "en": "A separate filming corner."},
-     "layout": {"w": 8.0, "d": 7.0, "h": 3.2, "windows": 2, "floor": "tile", "extras": ["backdrop", "kitchenette"]},
-     "perks": {"quality": 0.05, "views": 0.08, "offline_h": 1, "revenue": 0.05}},
-    {"id": "modern_apartment", "price": 60000, "level": 11, "city": "montreal", "area": 55,
-     "name": {"fr": "Appartement moderne", "en": "Modern apartment"}, "desc": {"fr": "Baie vitrée et salle de montage.", "en": "Bay window and editing room."},
-     "layout": {"w": 9.0, "d": 8.0, "h": 3.2, "windows": 3, "floor": "concrete", "extras": ["sofa", "bay_window", "partition"]},
-     "perks": {"quality": 0.08, "views": 0.12, "offline_h": 2, "revenue": 0.08}},
-    {"id": "creative_loft", "price": 210000, "level": 15, "city": "toronto", "area": 90,
-     "name": {"fr": "Loft créatif", "en": "Creative loft"}, "desc": {"fr": "Briques, hauts plafonds, studio musical.", "en": "Bricks, high ceilings, music studio."},
-     "layout": {"w": 10.0, "d": 9.0, "h": 4.2, "windows": 4, "floor": "wood_dark", "extras": ["bricks", "music_corner", "sofa", "mezzanine"]},
-     "perks": {"quality": 0.11, "views": 0.16, "offline_h": 2, "revenue": 0.12}},
-    {"id": "luxury_condo", "price": 650000, "level": 19, "city": "new_york", "area": 120,
-     "name": {"fr": "Condo de luxe", "en": "Luxury condo"}, "desc": {"fr": "Vue panoramique sur la ville.", "en": "Panoramic city view."},
-     "layout": {"w": 11.0, "d": 9.0, "h": 3.6, "windows": 5, "floor": "marble", "extras": ["panorama", "sofa", "gaming_room"]},
-     "perks": {"quality": 0.14, "views": 0.20, "offline_h": 3, "revenue": 0.16}},
-    {"id": "creator_house", "price": 1800000, "level": 24, "city": "los_angeles", "area": 220,
-     "name": {"fr": "Maison de créateur", "en": "Creator house"}, "desc": {"fr": "Jardin, garage et salle de podcast.", "en": "Garden, garage and podcast room."},
-     "layout": {"w": 12.0, "d": 10.0, "h": 3.4, "windows": 4, "floor": "wood_light", "extras": ["garden", "podcast_corner", "sofa"]},
-     "perks": {"quality": 0.17, "views": 0.25, "offline_h": 3, "revenue": 0.2}},
-    {"id": "penthouse", "price": 5500000, "level": 30, "city": "dubai", "area": 300,
-     "name": {"fr": "Penthouse", "en": "Penthouse"}, "desc": {"fr": "Le toit du monde.", "en": "On top of the world."},
-     "layout": {"w": 13.0, "d": 11.0, "h": 4.0, "windows": 6, "floor": "marble", "extras": ["panorama", "terrace", "cinema"]},
-     "perks": {"quality": 0.2, "views": 0.3, "offline_h": 4, "revenue": 0.25}},
-    {"id": "pool_villa", "price": 16000000, "level": 36, "city": "miami", "area": 420,
-     "name": {"fr": "Villa avec piscine", "en": "Pool villa"}, "desc": {"fr": "Tournages au bord de l'eau.", "en": "Poolside shoots."},
-     "layout": {"w": 14.0, "d": 12.0, "h": 3.6, "windows": 6, "floor": "tile", "extras": ["pool", "terrace", "garden", "sofa"]},
-     "perks": {"quality": 0.23, "views": 0.36, "offline_h": 5, "revenue": 0.3}},
-    {"id": "manor", "price": 48000000, "level": 44, "city": "london", "area": 800,
-     "name": {"fr": "Manoir", "en": "Manor"}, "desc": {"fr": "Bibliothèque et cinéma privé.", "en": "Library and private cinema."},
-     "layout": {"w": 15.0, "d": 13.0, "h": 4.6, "windows": 6, "floor": "wood_dark", "extras": ["library", "cinema", "fireplace"]},
-     "perks": {"quality": 0.26, "views": 0.42, "offline_h": 6, "revenue": 0.36}},
-    {"id": "future_villa", "price": 140000000, "level": 54, "city": "tokyo", "area": 950,
-     "name": {"fr": "Villa futuriste", "en": "Futuristic villa"}, "desc": {"fr": "Murs lumineux et studio robotisé.", "en": "Glowing walls and robot studio."},
-     "layout": {"w": 15.0, "d": 13.0, "h": 4.2, "windows": 7, "floor": "glow", "extras": ["holo", "pool", "panorama"]},
-     "perks": {"quality": 0.3, "views": 0.5, "offline_h": 7, "revenue": 0.42}},
-    {"id": "celebrity_estate", "price": 420000000, "level": 65, "city": "los_angeles", "area": 2000,
-     "name": {"fr": "Domaine de célébrité", "en": "Celebrity estate"}, "desc": {"fr": "Un empire média complet.", "en": "A full media empire."},
-     "layout": {"w": 16.0, "d": 14.0, "h": 4.8, "windows": 8, "floor": "marble", "extras": ["pool", "garden", "cinema", "terrace", "holo"]},
-     "perks": {"quality": 0.35, "views": 0.6, "offline_h": 8, "revenue": 0.5}}
-  ],
-  "cities": [
-    {"id": "nova_bay", "level": 1, "travel_cost": 0, "pos": [0.0, 0.0], "color": "#7045D6", "landmark": "lighthouse",
-     "name": {"fr": "Nova Bay", "en": "Nova Bay"}, "desc": {"fr": "Ta ville de départ, douce et créative.", "en": "Your cozy, creative hometown."},
-     "trends": ["vlog", "lifestyle"], "bonus": {"views": 0.0}},
-    {"id": "chambly", "level": 2, "travel_cost": 300, "pos": [-2.6, -1.6], "color": "#60D85B", "landmark": "fort",
-     "name": {"fr": "Chambly", "en": "Chambly"}, "desc": {"fr": "Petite ville au bord de la rivière et de son vieux fort.", "en": "A small riverside town with an old fort."},
-     "trends": ["sport", "animals"], "bonus": {"views": 0.04}},
-    {"id": "montreal", "level": 4, "travel_cost": 900, "pos": [-3.6, 0.6], "color": "#FF62D0", "landmark": "dome",
-     "name": {"fr": "Montréal", "en": "Montreal"}, "desc": {"fr": "Festivals, musique et bonne cuisine.", "en": "Festivals, music and great food."},
-     "trends": ["music", "cooking"], "bonus": {"views": 0.06}},
-    {"id": "toronto", "level": 6, "travel_cost": 1800, "pos": [-2.0, 2.6], "color": "#65DDE7", "landmark": "tower",
-     "name": {"fr": "Toronto", "en": "Toronto"}, "desc": {"fr": "Grande tour et scène tech.", "en": "Tall tower and tech scene."},
-     "trends": ["tech", "sport"], "bonus": {"views": 0.08}},
-    {"id": "new_york", "level": 9, "travel_cost": 4000, "pos": [0.6, 3.2], "color": "#FFD45C", "landmark": "skyline",
-     "name": {"fr": "New York", "en": "New York"}, "desc": {"fr": "La ville qui ne dort jamais.", "en": "The city that never sleeps."},
-     "trends": ["fashion", "humor"], "bonus": {"views": 0.1}},
-    {"id": "miami", "level": 12, "travel_cost": 7000, "pos": [3.0, 2.0], "color": "#FF9F43", "landmark": "palm",
-     "name": {"fr": "Miami", "en": "Miami"}, "desc": {"fr": "Plages, soleil et défis fun.", "en": "Beaches, sun and fun challenges."},
-     "trends": ["challenge", "lifestyle"], "bonus": {"views": 0.12}},
-    {"id": "los_angeles", "level": 15, "travel_cost": 12000, "pos": [3.8, -0.6], "color": "#FF5A6E", "landmark": "hills",
-     "name": {"fr": "Los Angeles", "en": "Los Angeles"}, "desc": {"fr": "Capitale des créateurs.", "en": "Creator capital."},
-     "trends": ["vlog", "humor"], "bonus": {"views": 0.15}},
-    {"id": "paris", "level": 18, "travel_cost": 18000, "pos": [2.2, -2.8], "color": "#D7C4FF", "landmark": "iron_tower",
-     "name": {"fr": "Paris", "en": "Paris"}, "desc": {"fr": "Mode, art et cafés.", "en": "Fashion, art and cafés."},
-     "trends": ["fashion", "cooking"], "bonus": {"views": 0.17}},
-    {"id": "london", "level": 21, "travel_cost": 24000, "pos": [-0.6, -3.6], "color": "#4D8BFF", "landmark": "clock",
-     "name": {"fr": "Londres", "en": "London"}, "desc": {"fr": "Musique et humour britannique.", "en": "Music and British humor."},
-     "trends": ["music", "humor"], "bonus": {"views": 0.19}},
-    {"id": "dubai", "level": 25, "travel_cost": 36000, "pos": [5.2, -2.6], "color": "#F2A93B", "landmark": "spire",
-     "name": {"fr": "Dubaï", "en": "Dubai"}, "desc": {"fr": "Tout est plus grand ici.", "en": "Everything is bigger here."},
-     "trends": ["travel", "tech"], "bonus": {"views": 0.22}},
-    {"id": "tokyo", "level": 29, "travel_cost": 50000, "pos": [6.4, 0.8], "color": "#FF62D0", "landmark": "pagoda",
-     "name": {"fr": "Tokyo", "en": "Tokyo"}, "desc": {"fr": "Une ville moderne et inspirante !", "en": "A modern, inspiring city!"},
-     "trends": ["gaming", "tech"], "bonus": {"views": 0.25}},
-    {"id": "seoul", "level": 33, "travel_cost": 65000, "pos": [5.6, 3.2], "color": "#A83CFF", "landmark": "tower",
-     "name": {"fr": "Séoul", "en": "Seoul"}, "desc": {"fr": "Musique, danse et mode.", "en": "Music, dance and fashion."},
-     "trends": ["music", "fashion"], "bonus": {"views": 0.28}},
-    {"id": "sydney", "level": 38, "travel_cost": 85000, "pos": [7.6, 4.4], "color": "#60D85B", "landmark": "sails",
-     "name": {"fr": "Sydney", "en": "Sydney"}, "desc": {"fr": "Nature, surf et animaux.", "en": "Nature, surf and animals."},
-     "trends": ["travel", "animals"], "bonus": {"views": 0.3}}
-  ]
+ "_doc": "Propriétés et villes. layout décrit l'architecture 3D générée (dimensions en mètres, fenêtres, extras). perks : quality (+ qualité), views (+% vues), offline_h (+ heures de gains hors ligne), revenue (+% revenus). | V3.3 : chaque ville a un logement (champ home) ; emménager = débloquer la ville.",
+ "properties": [
+  {
+   "id": "small_room",
+   "price": 0,
+   "level": 1,
+   "city": "nova_bay",
+   "area": 12,
+   "name": {
+    "fr": "Petite chambre",
+    "en": "Small bedroom"
+   },
+   "desc": {
+    "fr": "Là où tout commence.",
+    "en": "Where it all begins."
+   },
+   "layout": {
+    "w": 6.0,
+    "d": 6.0,
+    "h": 3.0,
+    "windows": 1,
+    "floor": "wood",
+    "extras": []
+   },
+   "perks": {
+    "quality": 0.0,
+    "views": 0.0,
+    "offline_h": 0,
+    "revenue": 0.0
+   }
+  },
+  {
+   "id": "cozy_room",
+   "price": 3500,
+   "level": 4,
+   "city": "chambly",
+   "area": 18,
+   "name": {
+    "fr": "Chambre cosy",
+    "en": "Cozy bedroom"
+   },
+   "desc": {
+    "fr": "Une chambre cosy près de la rivière, avec une grande fenêtre.",
+    "en": "A cozy bedroom by the river, with a big window."
+   },
+   "layout": {
+    "w": 7.0,
+    "d": 6.5,
+    "h": 3.0,
+    "windows": 2,
+    "floor": "wood_light",
+    "extras": [
+     "rug_round",
+     "armchair"
+    ]
+   },
+   "perks": {
+    "quality": 0.03,
+    "views": 0.05,
+    "offline_h": 1,
+    "revenue": 0.0
+   }
+  },
+  {
+   "id": "modern_apartment",
+   "price": 14000,
+   "level": 7,
+   "city": "montreal",
+   "area": 55,
+   "name": {
+    "fr": "Appartement moderne",
+    "en": "Modern apartment"
+   },
+   "desc": {
+    "fr": "Baie vitrée et salle de montage.",
+    "en": "Bay window and editing room."
+   },
+   "layout": {
+    "w": 9.0,
+    "d": 8.0,
+    "h": 3.2,
+    "windows": 3,
+    "floor": "concrete",
+    "extras": [
+     "sofa",
+     "bay_window",
+     "partition"
+    ]
+   },
+   "perks": {
+    "quality": 0.05,
+    "views": 0.08,
+    "offline_h": 1,
+    "revenue": 0.05
+   }
+  },
+  {
+   "id": "creative_loft",
+   "price": 60000,
+   "level": 11,
+   "city": "toronto",
+   "area": 90,
+   "name": {
+    "fr": "Loft créatif",
+    "en": "Creative loft"
+   },
+   "desc": {
+    "fr": "Briques, hauts plafonds, studio musical.",
+    "en": "Bricks, high ceilings, music studio."
+   },
+   "layout": {
+    "w": 10.0,
+    "d": 9.0,
+    "h": 4.2,
+    "windows": 4,
+    "floor": "wood_dark",
+    "extras": [
+     "bricks",
+     "music_corner",
+     "sofa",
+     "mezzanine"
+    ]
+   },
+   "perks": {
+    "quality": 0.08,
+    "views": 0.12,
+    "offline_h": 2,
+    "revenue": 0.08
+   }
+  },
+  {
+   "id": "paris_apartment",
+   "price": 210000,
+   "level": 15,
+   "city": "paris",
+   "area": 75,
+   "name": {
+    "fr": "Appartement parisien",
+    "en": "Paris apartment"
+   },
+   "desc": {
+    "fr": "Moulures, parquet clair et un balcon sur les toits.",
+    "en": "Mouldings, light parquet and a balcony over the rooftops."
+   },
+   "layout": {
+    "w": 9.5,
+    "d": 8.0,
+    "h": 3.8,
+    "windows": 3,
+    "floor": "wood_light",
+    "extras": [
+     "terrace",
+     "fireplace",
+     "sofa",
+     "library"
+    ]
+   },
+   "perks": {
+    "quality": 0.11,
+    "views": 0.16,
+    "offline_h": 2,
+    "revenue": 0.12
+   }
+  },
+  {
+   "id": "seoul_studio",
+   "price": 650000,
+   "level": 19,
+   "city": "seoul",
+   "area": 95,
+   "name": {
+    "fr": "Studio techno de Séoul",
+    "en": "Seoul tech studio"
+   },
+   "desc": {
+    "fr": "Néons, écrans et un coin gaming dernier cri.",
+    "en": "Neon, screens and a cutting-edge gaming corner."
+   },
+   "layout": {
+    "w": 10.0,
+    "d": 9.0,
+    "h": 3.6,
+    "windows": 4,
+    "floor": "glow",
+    "extras": [
+     "gaming_room",
+     "holo",
+     "backdrop",
+     "podcast_corner"
+    ]
+   },
+   "perks": {
+    "quality": 0.14,
+    "views": 0.2,
+    "offline_h": 3,
+    "revenue": 0.16
+   }
+  },
+  {
+   "id": "luxury_condo",
+   "price": 1800000,
+   "level": 24,
+   "city": "new_york",
+   "area": 120,
+   "name": {
+    "fr": "Condo de luxe",
+    "en": "Luxury condo"
+   },
+   "desc": {
+    "fr": "Vue panoramique sur la ville.",
+    "en": "Panoramic city view."
+   },
+   "layout": {
+    "w": 11.0,
+    "d": 9.0,
+    "h": 3.6,
+    "windows": 5,
+    "floor": "marble",
+    "extras": [
+     "panorama",
+     "sofa",
+     "gaming_room"
+    ]
+   },
+   "perks": {
+    "quality": 0.17,
+    "views": 0.25,
+    "offline_h": 3,
+    "revenue": 0.2
+   }
+  },
+  {
+   "id": "sydney_house",
+   "price": 5500000,
+   "level": 30,
+   "city": "sydney",
+   "area": 160,
+   "name": {
+    "fr": "Maison sur l'eau à Sydney",
+    "en": "Sydney waterfront house"
+   },
+   "desc": {
+    "fr": "Grandes baies vitrées, terrasse et jardin face à la baie.",
+    "en": "Big glass walls, terrace and garden facing the bay."
+   },
+   "layout": {
+    "w": 12.0,
+    "d": 10.0,
+    "h": 3.6,
+    "windows": 5,
+    "floor": "wood_light",
+    "extras": [
+     "panorama",
+     "terrace",
+     "garden",
+     "sofa"
+    ]
+   },
+   "perks": {
+    "quality": 0.2,
+    "views": 0.3,
+    "offline_h": 4,
+    "revenue": 0.25
+   }
+  },
+  {
+   "id": "pool_villa",
+   "price": 16000000,
+   "level": 36,
+   "city": "miami",
+   "area": 420,
+   "name": {
+    "fr": "Villa avec piscine",
+    "en": "Pool villa"
+   },
+   "desc": {
+    "fr": "Tournages au bord de l'eau.",
+    "en": "Poolside shoots."
+   },
+   "layout": {
+    "w": 14.0,
+    "d": 12.0,
+    "h": 3.6,
+    "windows": 6,
+    "floor": "tile",
+    "extras": [
+     "pool",
+     "terrace",
+     "garden",
+     "sofa"
+    ]
+   },
+   "perks": {
+    "quality": 0.23,
+    "views": 0.36,
+    "offline_h": 5,
+    "revenue": 0.3
+   }
+  },
+  {
+   "id": "manor",
+   "price": 48000000,
+   "level": 44,
+   "city": "london",
+   "area": 800,
+   "name": {
+    "fr": "Manoir",
+    "en": "Manor"
+   },
+   "desc": {
+    "fr": "Bibliothèque et cinéma privé.",
+    "en": "Library and private cinema."
+   },
+   "layout": {
+    "w": 15.0,
+    "d": 13.0,
+    "h": 4.6,
+    "windows": 6,
+    "floor": "wood_dark",
+    "extras": [
+     "library",
+     "cinema",
+     "fireplace"
+    ]
+   },
+   "perks": {
+    "quality": 0.26,
+    "views": 0.42,
+    "offline_h": 6,
+    "revenue": 0.36
+   }
+  },
+  {
+   "id": "penthouse",
+   "price": 85000000,
+   "level": 49,
+   "city": "dubai",
+   "area": 300,
+   "name": {
+    "fr": "Penthouse",
+    "en": "Penthouse"
+   },
+   "desc": {
+    "fr": "Le toit du monde.",
+    "en": "On top of the world."
+   },
+   "layout": {
+    "w": 13.0,
+    "d": 11.0,
+    "h": 4.0,
+    "windows": 6,
+    "floor": "marble",
+    "extras": [
+     "panorama",
+     "terrace",
+     "cinema"
+    ]
+   },
+   "perks": {
+    "quality": 0.28,
+    "views": 0.45999999999999996,
+    "offline_h": 6,
+    "revenue": 0.39
+   }
+  },
+  {
+   "id": "future_villa",
+   "price": 140000000,
+   "level": 54,
+   "city": "tokyo",
+   "area": 950,
+   "name": {
+    "fr": "Villa futuriste",
+    "en": "Futuristic villa"
+   },
+   "desc": {
+    "fr": "Murs lumineux et studio robotisé.",
+    "en": "Glowing walls and robot studio."
+   },
+   "layout": {
+    "w": 15.0,
+    "d": 13.0,
+    "h": 4.2,
+    "windows": 7,
+    "floor": "glow",
+    "extras": [
+     "holo",
+     "pool",
+     "panorama"
+    ]
+   },
+   "perks": {
+    "quality": 0.3,
+    "views": 0.5,
+    "offline_h": 7,
+    "revenue": 0.42
+   }
+  },
+  {
+   "id": "celebrity_estate",
+   "price": 420000000,
+   "level": 65,
+   "city": "los_angeles",
+   "area": 2000,
+   "name": {
+    "fr": "Domaine de célébrité",
+    "en": "Celebrity estate"
+   },
+   "desc": {
+    "fr": "Un empire média complet.",
+    "en": "A full media empire."
+   },
+   "layout": {
+    "w": 16.0,
+    "d": 14.0,
+    "h": 4.8,
+    "windows": 8,
+    "floor": "marble",
+    "extras": [
+     "pool",
+     "garden",
+     "cinema",
+     "terrace",
+     "holo"
+    ]
+   },
+   "perks": {
+    "quality": 0.35,
+    "views": 0.6,
+    "offline_h": 8,
+    "revenue": 0.5
+   }
+  },
+  {
+   "id": "student_studio",
+   "price": 14000,
+   "level": 7,
+   "city": "nova_bay",
+   "area": 28,
+   "name": {
+    "fr": "Studio indépendant",
+    "en": "Indie studio"
+   },
+   "desc": {
+    "fr": "Un coin tournage séparé.",
+    "en": "A separate filming corner."
+   },
+   "layout": {
+    "w": 8.0,
+    "d": 7.0,
+    "h": 3.2,
+    "windows": 2,
+    "floor": "tile",
+    "extras": [
+     "backdrop",
+     "kitchenette"
+    ]
+   },
+   "perks": {
+    "quality": 0.05,
+    "views": 0.08,
+    "offline_h": 1,
+    "revenue": 0.05
+   }
+  },
+  {
+   "id": "creator_house",
+   "price": 1800000,
+   "level": 24,
+   "city": "los_angeles",
+   "area": 220,
+   "name": {
+    "fr": "Maison de créateur",
+    "en": "Creator house"
+   },
+   "desc": {
+    "fr": "Jardin, garage et salle de podcast.",
+    "en": "Garden, garage and podcast room."
+   },
+   "layout": {
+    "w": 12.0,
+    "d": 10.0,
+    "h": 3.4,
+    "windows": 4,
+    "floor": "wood_light",
+    "extras": [
+     "garden",
+     "podcast_corner",
+     "sofa"
+    ]
+   },
+   "perks": {
+    "quality": 0.17,
+    "views": 0.25,
+    "offline_h": 3,
+    "revenue": 0.2
+   }
+  }
+ ],
+ "cities": [
+  {
+   "id": "nova_bay",
+   "level": 1,
+   "travel_cost": 0,
+   "pos": [
+    0.0,
+    0.0
+   ],
+   "color": "#7045D6",
+   "landmark": "lighthouse",
+   "name": {
+    "fr": "Nova Bay",
+    "en": "Nova Bay"
+   },
+   "desc": {
+    "fr": "Ta ville de départ, douce et créative.",
+    "en": "Your cozy, creative hometown."
+   },
+   "trends": [
+    "vlog",
+    "lifestyle"
+   ],
+   "bonus": {
+    "views": 0.0
+   },
+   "home": "small_room"
+  },
+  {
+   "id": "chambly",
+   "level": 4,
+   "travel_cost": 0,
+   "pos": [
+    -2.6,
+    -1.6
+   ],
+   "color": "#60D85B",
+   "landmark": "fort",
+   "name": {
+    "fr": "Chambly",
+    "en": "Chambly"
+   },
+   "desc": {
+    "fr": "Petite ville au bord de la rivière et de son vieux fort.",
+    "en": "A small riverside town with an old fort."
+   },
+   "trends": [
+    "sport",
+    "animals"
+   ],
+   "bonus": {
+    "views": 0.04
+   },
+   "home": "cozy_room"
+  },
+  {
+   "id": "montreal",
+   "level": 7,
+   "travel_cost": 0,
+   "pos": [
+    -3.6,
+    0.6
+   ],
+   "color": "#FF62D0",
+   "landmark": "dome",
+   "name": {
+    "fr": "Montréal",
+    "en": "Montreal"
+   },
+   "desc": {
+    "fr": "Festivals, musique et bonne cuisine.",
+    "en": "Festivals, music and great food."
+   },
+   "trends": [
+    "music",
+    "cooking"
+   ],
+   "bonus": {
+    "views": 0.06
+   },
+   "home": "modern_apartment"
+  },
+  {
+   "id": "toronto",
+   "level": 11,
+   "travel_cost": 0,
+   "pos": [
+    -2.0,
+    2.6
+   ],
+   "color": "#65DDE7",
+   "landmark": "tower",
+   "name": {
+    "fr": "Toronto",
+    "en": "Toronto"
+   },
+   "desc": {
+    "fr": "Grande tour et scène tech.",
+    "en": "Tall tower and tech scene."
+   },
+   "trends": [
+    "tech",
+    "sport"
+   ],
+   "bonus": {
+    "views": 0.08
+   },
+   "home": "creative_loft"
+  },
+  {
+   "id": "paris",
+   "level": 15,
+   "travel_cost": 0,
+   "pos": [
+    2.2,
+    -2.8
+   ],
+   "color": "#D7C4FF",
+   "landmark": "iron_tower",
+   "name": {
+    "fr": "Paris",
+    "en": "Paris"
+   },
+   "desc": {
+    "fr": "Mode, art et cafés.",
+    "en": "Fashion, art and cafés."
+   },
+   "trends": [
+    "fashion",
+    "cooking"
+   ],
+   "bonus": {
+    "views": 0.17
+   },
+   "home": "paris_apartment"
+  },
+  {
+   "id": "seoul",
+   "level": 19,
+   "travel_cost": 0,
+   "pos": [
+    5.6,
+    3.2
+   ],
+   "color": "#A83CFF",
+   "landmark": "tower",
+   "name": {
+    "fr": "Séoul",
+    "en": "Seoul"
+   },
+   "desc": {
+    "fr": "Musique, danse et mode.",
+    "en": "Music, dance and fashion."
+   },
+   "trends": [
+    "music",
+    "fashion"
+   ],
+   "bonus": {
+    "views": 0.28
+   },
+   "home": "seoul_studio"
+  },
+  {
+   "id": "new_york",
+   "level": 24,
+   "travel_cost": 0,
+   "pos": [
+    0.6,
+    3.2
+   ],
+   "color": "#FFD45C",
+   "landmark": "skyline",
+   "name": {
+    "fr": "New York",
+    "en": "New York"
+   },
+   "desc": {
+    "fr": "La ville qui ne dort jamais.",
+    "en": "The city that never sleeps."
+   },
+   "trends": [
+    "fashion",
+    "humor"
+   ],
+   "bonus": {
+    "views": 0.1
+   },
+   "home": "luxury_condo"
+  },
+  {
+   "id": "sydney",
+   "level": 30,
+   "travel_cost": 0,
+   "pos": [
+    7.6,
+    4.4
+   ],
+   "color": "#60D85B",
+   "landmark": "sails",
+   "name": {
+    "fr": "Sydney",
+    "en": "Sydney"
+   },
+   "desc": {
+    "fr": "Nature, surf et animaux.",
+    "en": "Nature, surf and animals."
+   },
+   "trends": [
+    "travel",
+    "animals"
+   ],
+   "bonus": {
+    "views": 0.3
+   },
+   "home": "sydney_house"
+  },
+  {
+   "id": "miami",
+   "level": 36,
+   "travel_cost": 0,
+   "pos": [
+    3.0,
+    2.0
+   ],
+   "color": "#FF9F43",
+   "landmark": "palm",
+   "name": {
+    "fr": "Miami",
+    "en": "Miami"
+   },
+   "desc": {
+    "fr": "Plages, soleil et défis fun.",
+    "en": "Beaches, sun and fun challenges."
+   },
+   "trends": [
+    "challenge",
+    "lifestyle"
+   ],
+   "bonus": {
+    "views": 0.12
+   },
+   "home": "pool_villa"
+  },
+  {
+   "id": "london",
+   "level": 44,
+   "travel_cost": 0,
+   "pos": [
+    -0.6,
+    -3.6
+   ],
+   "color": "#4D8BFF",
+   "landmark": "clock",
+   "name": {
+    "fr": "Londres",
+    "en": "London"
+   },
+   "desc": {
+    "fr": "Musique et humour britannique.",
+    "en": "Music and British humor."
+   },
+   "trends": [
+    "music",
+    "humor"
+   ],
+   "bonus": {
+    "views": 0.19
+   },
+   "home": "manor"
+  },
+  {
+   "id": "dubai",
+   "level": 49,
+   "travel_cost": 0,
+   "pos": [
+    5.2,
+    -2.6
+   ],
+   "color": "#F2A93B",
+   "landmark": "spire",
+   "name": {
+    "fr": "Dubaï",
+    "en": "Dubai"
+   },
+   "desc": {
+    "fr": "Tout est plus grand ici.",
+    "en": "Everything is bigger here."
+   },
+   "trends": [
+    "travel",
+    "tech"
+   ],
+   "bonus": {
+    "views": 0.22
+   },
+   "home": "penthouse"
+  },
+  {
+   "id": "tokyo",
+   "level": 54,
+   "travel_cost": 0,
+   "pos": [
+    6.4,
+    0.8
+   ],
+   "color": "#FF62D0",
+   "landmark": "pagoda",
+   "name": {
+    "fr": "Tokyo",
+    "en": "Tokyo"
+   },
+   "desc": {
+    "fr": "Une ville moderne et inspirante !",
+    "en": "A modern, inspiring city!"
+   },
+   "trends": [
+    "gaming",
+    "tech"
+   ],
+   "bonus": {
+    "views": 0.25
+   },
+   "home": "future_villa"
+  },
+  {
+   "id": "los_angeles",
+   "level": 65,
+   "travel_cost": 0,
+   "pos": [
+    3.8,
+    -0.6
+   ],
+   "color": "#FF5A6E",
+   "landmark": "hills",
+   "name": {
+    "fr": "Los Angeles",
+    "en": "Los Angeles"
+   },
+   "desc": {
+    "fr": "Capitale des créateurs.",
+    "en": "Creator capital."
+   },
+   "trends": [
+    "vlog",
+    "humor"
+   ],
+   "bonus": {
+    "views": 0.15
+   },
+   "home": "celebrity_estate"
+  }
+ ]
 }

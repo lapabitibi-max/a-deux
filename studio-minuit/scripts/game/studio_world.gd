@@ -15,6 +15,7 @@ var _backdrop_mat: ShaderMaterial
 var room: Room
 var player: Avatar
 var toby: Toby
+var city: CityEnv
 var rig: CameraRig
 var coin_bubble: Node3D
 var _coin_label: Label3D
@@ -75,6 +76,10 @@ func _ready() -> void:
 	rig.cam.add_child(bmi)
 	sun.shadow_opacity = 0.85
 	rig.tapped.connect(_on_tap)
+	city = CityEnv.new()
+	city.name = "City"
+	city.rig = rig
+	add_child(city)
 	_make_coin_bubble()
 
 
@@ -85,6 +90,7 @@ func setup(st: Dictionary) -> void:
 	rig.setup_for_room(room.W, room.D, room.H)
 	_build_player(st.profile.get("avatar", {}))
 	_build_toby(st)
+	_build_city(st)
 	update_phase(true)
 	var s := room.spot("center")
 	player.position = s.pos
@@ -97,9 +103,20 @@ func rebuild_room(st: Dictionary) -> void:
 	room.build(st)
 	rig.setup_for_room(room.W, room.D, room.H)
 	_build_toby(st)
+	_build_city(st)
 	player.position = room.nearest_free(player.position)
+	# Toby suit toujours le joueur dans chaque nouveau logement
+	if toby:
+		toby.position = room.nearest_free(player.position + Vector3(0.7, 0, 0.5))
 	_path = PackedVector3Array()
 	update_phase(true)
+
+
+func _build_city(st: Dictionary) -> void:
+	if city == null or preview:
+		return
+	city.build(str(st.get("city", {}).get("current", "nova_bay")), room.W, room.D)
+	city.set_phase(phase)
 
 
 func _build_player(av: Dictionary) -> void:
@@ -203,10 +220,15 @@ func update_phase(force := false) -> void:
 			sun.rotation_degrees = Vector3(-60, 30, 0)
 	if _backdrop_mat:
 		var bg := env.background_color
-		_backdrop_mat.set_shader_parameter("top_col", bg.darkened(0.55))
-		_backdrop_mat.set_shader_parameter("bot_col", bg.lightened(0.12))
-		_backdrop_mat.set_shader_parameter("halo_col", Color("#9B4FE0") if p == "night" else Color("#E08AD0"))
+		# vrai ciel : bleu le jour, orangé-rose au coucher, bleu nuit étoilé
+		var sk: Array = {"day": ["#3E86E0", "#BFE4FF", "#FFF4C8", 0.15], "sunset": ["#3B2C7E", "#FF9E6E", "#FFC27A", 0.5]}.get(p, ["#070B26", "#2B2463", "#6A4FD0", 1.0])
+		_backdrop_mat.set_shader_parameter("top_col", Color(sk[0]))
+		_backdrop_mat.set_shader_parameter("bot_col", Color(sk[1]))
+		_backdrop_mat.set_shader_parameter("halo_col", Color(sk[2]))
+		_backdrop_mat.set_shader_parameter("bokeh", sk[3])
 	room.set_phase(p)
+	if city:
+		city.set_phase(p)
 
 
 # =================================================================== personnage
@@ -492,6 +514,9 @@ func _on_tap(pos: Vector2) -> void:
 	if r.is_empty():
 		return
 	var id := str(r.get("id", ""))
+	if id.begins_with("env:") and city:
+		city.react(int(id.substr(4)))
+		return
 	if id == "toby" and toby and toby.nose and rig.cam.unproject_position(toby.nose.global_position).distance_to(pos) < 46.0:
 		id = "toby_nose"
 	if id != "":

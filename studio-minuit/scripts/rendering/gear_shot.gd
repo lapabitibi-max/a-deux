@@ -68,13 +68,21 @@ func _run() -> void:
 		var key := str(it[0]) + "|" + str(it[1])
 		if not _cache.has(key):
 			var st: Dictionary = Game.state.duplicate(true)
-			st.gear[str(it[0])] = str(it[1])
-			room.build(st)
-			var f: Array = FOCUS.get(str(it[0]), [0.5, 2.0])
-			var n: Node3D = room.gear_nodes.get(str(it[0]))
-			var p := (n.global_position if n else Vector3.ZERO) + Vector3(0, float(f[0]), 0)
-			cam.position = p + Vector3(0.75, 0.55, 1.0).normalized() * float(f[1])
-			cam.look_at(p)
+			if str(it[0]) == "@home":
+				# vue d'ensemble d'un logement (aperçu avant d'emménager)
+				st.properties.active = str(it[1])
+				room.build(st)
+				var p := Vector3(0, 0.7, 0)
+				cam.position = p + Vector3(1.0, 1.05, 1.0).normalized() * maxf(room.W, room.D) * 2.05
+				cam.look_at(p)
+			else:
+				st.gear[str(it[0])] = str(it[1])
+				room.build(st)
+				var f: Array = FOCUS.get(str(it[0]), [0.5, 2.0])
+				var n: Node3D = room.gear_nodes.get(str(it[0]))
+				var p := (n.global_position if n else Vector3.ZERO) + Vector3(0, float(f[0]), 0)
+				cam.position = p + Vector3(0.75, 0.55, 1.0).normalized() * float(f[1])
+				cam.look_at(p)
 			render_target_update_mode = SubViewport.UPDATE_ONCE
 			await RenderingServer.frame_post_draw
 			await RenderingServer.frame_post_draw
