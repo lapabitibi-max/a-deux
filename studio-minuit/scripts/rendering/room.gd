@@ -114,6 +114,9 @@ func _collect_walls() -> void:
 	for ch in get_children():
 		if not (ch is Node3D) or ch is Light3D:
 			continue
+		# le matériel posé (lampe de bureau, etc.) n'est pas accroché au mur
+		if ch in gear_nodes.values():
+			continue
 		var bb := _local_aabb(ch as Node3D, (ch as Node3D).transform)
 		if bb.size == Vector3.ZERO:
 			continue

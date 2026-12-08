@@ -731,6 +731,10 @@
   "en": "Next: {n}",
   "fr": "Suivant : {n}"
  },
+ "gear_next_short": {
+  "en": "Next",
+  "fr": "Suivant"
+ },
  "gear_note": {
   "en": "Every purchase replaces the object in your 3D studio and raises video quality.",
   "fr": "Chaque achat remplace l'objet dans ton studio 3D et augmente la qualité de tes vidéos."
@@ -739,13 +743,33 @@
   "en": "In your studio",
   "fr": "Dans ton studio"
  },
+ "gear_now_short": {
+  "en": "Current",
+  "fr": "Actuel"
+ },
  "gear_open_shop": {
   "en": "Open the gear shop",
   "fr": "Voir le matériel"
  },
+ "gear_q": {
+  "en": "quality {p}",
+  "fr": "qualité {p}"
+ },
+ "gear_sec_buy": {
+  "en": "BUY THE NEXT MODEL",
+  "fr": "ACHETER LE MODÈLE SUIVANT"
+ },
+ "gear_sec_upgrade": {
+  "en": "UPGRADE THIS MODEL",
+  "fr": "AMÉLIORER CE MODÈLE"
+ },
  "gear_see": {
   "en": "See in studio",
   "fr": "Voir dans le studio"
+ },
+ "gear_stars_max": {
+  "en": "All stars earned for this model.",
+  "fr": "Toutes les étoiles sont obtenues pour ce modèle."
  },
  "gear_then": {
   "en": "After buying",
@@ -759,9 +783,21 @@
   "en": "Gear quality: {p}",
   "fr": "Qualité du matériel : {p}"
  },
+ "gear_ultimate": {
+  "en": "ULTIMATE MODEL",
+  "fr": "MODÈLE ULTIME"
+ },
+ "gear_ultimate_info": {
+  "en": "Level {n} required · quality {p}",
+  "fr": "Niveau {n} requis · qualité {p}"
+ },
  "gear_upgrade": {
   "en": "Upgrade (lv. {n}) · {c}",
   "fr": "Améliorer (niv. {n}) · {c}"
+ },
+ "gear_upgrade_info": {
+  "en": "Stars {s}/{m}: each star adds {p} quality without changing the item.",
+  "fr": "Étoiles {s}/{m} : chaque étoile ajoute {p} de qualité sans changer d'objet."
  },
  "hud_biz": {
   "en": "Career",

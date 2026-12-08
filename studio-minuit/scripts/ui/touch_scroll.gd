@@ -14,6 +14,7 @@ var _coast: ScrollContainer
 var _axis := 1
 var _pos := Vector2.ZERO
 var _vel := 0.0
+var _inject := false     # vrai pendant l'envoi de nos propres événements
 
 
 func _ready() -> void:
@@ -30,6 +31,8 @@ func _on_node(n: Node) -> void:
 
 
 func _input(e: InputEvent) -> void:
+	if _inject:
+		return
 	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
 		if e.pressed:
 			_down = true
@@ -48,7 +51,9 @@ func _input(e: InputEvent) -> void:
 				var r := e.duplicate() as InputEventMouseButton
 				r.position = Vector2(-99999, -99999)
 				r.global_position = r.position
+				_inject = true
 				get_viewport().push_input(r)
+				_inject = false
 				if absf(_vel) > 60.0:
 					_coast = _sc
 	elif e is InputEventMouseMotion and _down:
@@ -63,6 +68,15 @@ func _input(e: InputEvent) -> void:
 				return
 			_dragging = true
 			_pos = Vector2(_sc.scroll_horizontal, _sc.scroll_vertical)
+			# le bouton sous le doigt doit savoir que le doigt l'a quitté,
+			# sinon il se déclencherait au relâchement (achat involontaire)
+			var away := InputEventMouseMotion.new()
+			away.button_mask = MOUSE_BUTTON_MASK_LEFT
+			away.position = Vector2(-99999, -99999)
+			away.global_position = away.position
+			_inject = true
+			get_viewport().push_input(away)
+			_inject = false
 		var d: Vector2 = e.position - _last
 		_last = e.position
 		var dd := d.y if _axis == 1 else d.x

@@ -11,6 +11,12 @@ var _busy := false
 var room: Room
 var cam: Camera3D
 var city: CityEnv
+var base: MeshInstance3D     # socle sous l'objet isolé
+
+## Objets gardés pour l'aperçu isolé : nœuds racine de la pièce, enfants du bureau.
+const ISO_ROOT := {"camera": ["CameraRig"], "audio": ["Desk", "Console"], "computer": ["Desk", "Rack"],
+	"light": ["FilmLight", "FillLight"], "decor": ["Desk", "Chair"]}
+const ISO_DESK := {"audio": ["Audio", "Headset", "Speaker"], "computer": ["Computer", "Tower"]}
 
 
 static func request(slot: String, tier_id: String, target: Object) -> void:
@@ -57,6 +63,19 @@ func _ready() -> void:
 	cam = Camera3D.new()
 	cam.fov = 32
 	add_child(cam)
+	base = MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 1.0
+	cm.bottom_radius = 1.04
+	cm.height = 0.06
+	cm.radial_segments = 48
+	base.mesh = cm
+	var bm := StandardMaterial3D.new()
+	bm.albedo_color = Color("#D8C3A0")
+	bm.roughness = 0.9
+	base.material_override = bm
+	base.visible = false
+	add_child(base)
 	_run()
 
 
@@ -74,6 +93,8 @@ func _run() -> void:
 			var st: Dictionary = Game.state.duplicate(true)
 			city.visible = str(it[0]) == "@city"
 			room.visible = true
+			base.visible = false
+			size = Vector2i(340, 280) if str(it[0]).begins_with("iso:") else Vector2i(300, 220)
 			if str(it[0]) == "@city":
 				# vignette illustrée de la ville : île, monument, ville et logement réels
 				var c := DB.city(str(it[1]))
@@ -95,6 +116,12 @@ func _run() -> void:
 				var p := Vector3(0, 0.7, 0)
 				cam.position = p + Vector3(1.0, 1.05, 1.0).normalized() * maxf(room.W, room.D) * 2.05
 				cam.look_at(p)
+			elif str(it[0]).begins_with("iso:"):
+				# objet seul sur un socle, cadré automatiquement (page Matériel)
+				var slot := str(it[0]).substr(4)
+				st.gear[slot] = str(it[1])
+				room.build(st)
+				_isolate(slot)
 			else:
 				st.gear[str(it[0])] = str(it[1])
 				room.build(st)
@@ -110,3 +137,67 @@ func _run() -> void:
 		if is_instance_valid(target):
 			target.set("texture", _cache[key])
 	_busy = false
+
+
+## Ne garde visible que le matériel de l'emplacement (et le plateau du bureau
+## qui le porte), pose un socle dessous et cadre la caméra sur l'ensemble.
+func _isolate(slot: String) -> void:
+	var keep_root: Array = ISO_ROOT.get(slot, [])
+	var desk_keep: Array = ISO_DESK.get(slot, [])
+	var focus_nodes: Array[Node3D] = []
+	for c in room.get_children():
+		if not c is Node3D:
+			continue
+		var nm := str(c.name)
+		(c as Node3D).visible = nm in keep_root
+		if not (c as Node3D).visible:
+			continue
+		if nm == "Desk" and not desk_keep.is_empty():
+			for d in c.get_children():
+				if d is MeshInstance3D:
+					continue      # plateau et pieds du bureau : contexte
+				if d is Node3D:
+					(d as Node3D).visible = str(d.name) in desk_keep
+					if (d as Node3D).visible:
+						focus_nodes.append(d)
+		elif slot == "camera" and c.has_node("Head"):
+			focus_nodes.append(c.get_node("Head"))      # le boîtier, pas tout le trépied
+		else:
+			focus_nodes.append(c)
+	var box := AABB()
+	var first := true
+	for n in focus_nodes:
+		for mi in _meshes(n):
+			var b: AABB = mi.global_transform * mi.mesh.get_aabb()
+			box = b if first else box.merge(b)
+			first = false
+	if first:
+		box = AABB(Vector3(-0.5, 0, -0.5), Vector3(1, 1, 1))
+	if slot == "camera":
+		box = box.grow(0.06)
+		box.position.y -= 0.3      # haut du trépied visible
+		box.size.y += 0.3
+	# socle : sous le bureau s'il est visible, sinon sous l'objet
+	var desk_vis := false
+	for c in room.get_children():
+		if c is Node3D and str(c.name) == "Desk" and (c as Node3D).visible:
+			desk_vis = true
+	var ctr := box.get_center()
+	var rad := maxf(box.size.x, box.size.z) * 0.62 + 0.18
+	base.visible = slot != "camera"
+	base.scale = Vector3(rad, 1, rad)
+	base.position = Vector3(ctr.x, (0.0 if desk_vis else box.position.y) - 0.03, ctr.z)
+	var r := box.size.length() * 0.5
+	var dist := r / sin(deg_to_rad(cam.fov * 0.5)) * 0.92
+	var dir := Vector3(0.55, 0.42, 1.0).normalized()
+	cam.position = ctr + dir * maxf(dist, 0.7)
+	cam.look_at(ctr)
+
+
+static func _meshes(n: Node) -> Array[MeshInstance3D]:
+	var out: Array[MeshInstance3D] = []
+	if n is MeshInstance3D and (n as MeshInstance3D).is_visible_in_tree() and (n as MeshInstance3D).mesh:
+		out.append(n)
+	for c in n.get_children():
+		out.append_array(_meshes(c))
+	return out

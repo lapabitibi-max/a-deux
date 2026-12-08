@@ -58,111 +58,167 @@ func rebuild() -> void:
 
 
 func _slot_card(s: Dictionary) -> Control:
+	var sid := str(s.id)
 	var lvl := int(Game.state.res.level)
-	var cur := Game.gear_tier(str(s.id))
-	var idx := DB.tier_index(str(s.id), str(cur.id))
+	var cur := Game.gear_tier(sid)
+	var idx := DB.tier_index(sid, str(cur.id))
+	var tiers: Array = s.tiers
 	var glvl := Sim.gear_level(Game.state, str(cur.id))
-	var c := UI.card(Color("#3B2770"), 28, 20)
+	var maxl := int(DB.equipment.max_level)
+	var bonus := float(DB.equipment.get("upgrade_bonus", 0.035))
+	var c := UI.card(Color("#2A2456"), 28, 20)
 	var v := UI.vbox(12)
+	# en-tête : emplacement, modèle actuel, étoiles d'amélioration
 	var h := UI.hbox(14)
 	var ic := PanelContainer.new()
-	ic.add_theme_stylebox_override("panel", UI.flat(Color("#5A35B8"), 24))
-	ic.custom_minimum_size = Vector2(100, 100)
-	ic.add_child(UI.icon(str(s.icon), 76))
+	ic.add_theme_stylebox_override("panel", UI.flat(Color("#4B3F8F"), 24))
+	ic.custom_minimum_size = Vector2(92, 92)
+	ic.add_child(UI.icon(str(s.icon), 70))
 	h.add_child(ic)
 	var tv := UI.vbox(4)
 	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tv.add_child(UI.label(Loc.n(s.name), UI.XS, UI.LAVENDER, "title"))
-	tv.add_child(UI.label(Loc.n(cur.name), UI.M, UI.WHITE, "title_bold"))
+	tv.add_child(UI.label(Loc.n(s.name) + "  ·  " + Loc.t("gear_tier", {"n": idx + 1, "m": tiers.size()}), UI.XS, UI.LAVENDER, "title"))
+	var nm := UI.label(Loc.n(cur.name), UI.M, UI.WHITE, "title_bold")
+	nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tv.add_child(nm)
 	var stars := UI.hbox(2)
-	for i in int(DB.equipment.max_level):
-		var st := UI.icon("star", 30)
+	for i in maxl:
+		var st := UI.icon("star", 28)
 		st.modulate = Color.WHITE if i < glvl else Color(1, 1, 1, 0.2)
 		stars.add_child(st)
-	stars.add_child(UI.label("  " + Loc.t("gear_tier", {"n": idx + 1, "m": (s.tiers as Array).size()}), UI.XS, UI.LAVENDER))
 	tv.add_child(stars)
 	h.add_child(tv)
 	var see := UI.icon_button("house", "dark", 70)
 	see.tooltip_text = Loc.t("gear_see")
-	see.pressed.connect(func(): show_in_studio.emit(str(s.id)))
+	see.pressed.connect(func(): show_in_studio.emit(sid))
 	h.add_child(see)
 	v.add_child(h)
+	# comparaison 3D isolée : modèle actuel → modèle suivant (ou modèle ultime)
+	var nxt := DB.next_tier(sid, str(cur.id))
+	var cmp := PanelContainer.new()
+	cmp.add_theme_stylebox_override("panel", UI.flat(Color("#FFF5E5"), 24))
+	var ch := UI.hbox(4)
+	ch.alignment = BoxContainer.ALIGNMENT_CENTER
+	var q_cur := float(cur.quality) + (glvl - 1) * bonus
+	ch.add_child(_shot(sid, str(cur.id), Loc.t("gear_now_short"), Loc.t("gear_q", {"p": Loc.percent(q_cur).trim_prefix("+")})))
+	if not nxt.is_empty():
+		var ar := UI.icon("chevron", 40)
+		ar.modulate = Color("#C59A2E")
+		ar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ch.add_child(ar)
+		ch.add_child(_shot(sid, str(nxt.id), Loc.t("gear_next_short"), Loc.t("gear_q", {"p": Loc.percent(float(nxt.quality)).trim_prefix("+")})))
+	cmp.add_child(ch)
+	v.add_child(cmp)
 	v.add_child(UI.para(Loc.n(cur.get("desc", {})), UI.XS, Color(1, 1, 1, 0.75)))
-	# amélioration du modèle actuel
-	if glvl < int(DB.equipment.max_level):
+	# 1) améliorer le modèle actuel (étoiles)
+	var up_box := _section(Loc.t("gear_sec_upgrade"), "star")
+	var uv: VBoxContainer = up_box.get_meta("col")
+	if glvl < maxl:
+		uv.add_child(UI.para(Loc.t("gear_upgrade_info", {"s": glvl, "m": maxl, "p": Loc.percent(bonus)}), UI.XS, UI.LAVENDER))
 		var cost := Sim.upgrade_cost(cur, glvl)
-		var up := UI.button(Loc.t("gear_upgrade", {"n": glvl + 1, "c": Loc.num(cost)}), "teal", "coin", UI.S, 80)
+		var up := UI.button(Loc.t("gear_upgrade", {"n": glvl + 1, "c": Loc.num(cost)}), "teal", "coin", UI.S, 78)
 		up.disabled = not Game.can_afford(cost)
 		if first_upgrade == null and not up.disabled:
 			first_upgrade = up
 		up.pressed.connect(func():
-			if Game.upgrade_gear(str(s.id)):
+			if Game.upgrade_gear(sid):
 				Sfx.play("purchase")
 				rebuild())
-		v.add_child(up)
-	# prochain modèle
-	var nxt := DB.next_tier(str(s.id), str(cur.id))
-	if nxt.is_empty():
-		v.add_child(UI.label(Loc.t("gear_max"), UI.S, UI.GOLD, "title"))
+		uv.add_child(up)
 	else:
-		var nc := UI.card(Color("#2B1A55"), 22, 16, Color("#FFD45C") if lvl >= int(nxt.level) and Game.can_afford(float(nxt.price)) else Color("#5A44A0"), 3)
-		var nv := UI.vbox(8)
-		# aperçu 3D : l'objet actuel dans le studio → le prochain modèle
-		var pv := UI.hbox(6)
-		pv.alignment = BoxContainer.ALIGNMENT_CENTER
-		pv.add_child(_shot(str(s.id), str(cur.id), Loc.t("gear_now")))
-		var ar := UI.icon("chevron", 40)
-		ar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		pv.add_child(ar)
-		pv.add_child(_shot(str(s.id), str(nxt.id), Loc.t("gear_then")))
-		nv.add_child(pv)
+		uv.add_child(UI.label(Loc.t("gear_stars_max"), UI.XS, UI.GOLD, "title"))
+	v.add_child(up_box)
+	# 2) acheter le modèle suivant (remplace l'objet dans le studio)
+	var buy_box := _section(Loc.t("gear_sec_buy"), "sparkle")
+	var bv: VBoxContainer = buy_box.get_meta("col")
+	if nxt.is_empty():
+		bv.add_child(UI.label(Loc.t("gear_max"), UI.S, UI.GOLD, "title"))
+	else:
 		var nh := UI.hbox(10)
-		nh.add_child(UI.icon("sparkle", 36))
-		var nl := UI.label(Loc.t("gear_next", {"n": Loc.n(nxt.name)}), UI.S, UI.WHITE, "title_bold")
+		var nl := UI.label(Loc.n(nxt.name), UI.S, UI.WHITE, "title_bold")
 		nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		nh.add_child(nl)
-		nh.add_child(UI.label(Loc.percent(float(nxt.quality) - float(cur.quality)), UI.S, UI.GREEN, "title"))
-		nv.add_child(nh)
-		nv.add_child(UI.para(Loc.n(nxt.get("desc", {})), UI.XS, Color(1, 1, 1, 0.75)))
+		nh.add_child(UI.label(Loc.percent(float(nxt.quality) - q_cur), UI.S, UI.GREEN, "title"))
+		bv.add_child(nh)
+		bv.add_child(UI.para(Loc.n(nxt.get("desc", {})), UI.XS, Color(1, 1, 1, 0.75)))
 		var buy: Button
 		if lvl < int(nxt.level):
-			buy = UI.button(Loc.t("lock_level", {"n": int(nxt.level)}), "dark", "lock", UI.S, 80)
+			buy = UI.button(Loc.t("lock_level", {"n": int(nxt.level)}), "dark", "lock", UI.S, 78)
 			buy.disabled = true
 		else:
-			buy = UI.button(Loc.t("gear_buy", {"c": Loc.num(float(nxt.price))}), "gold", "coin", UI.S, 84)
+			buy = UI.button(Loc.t("gear_buy", {"c": Loc.num(float(nxt.price))}), "gold", "coin", UI.S, 80)
 			buy.disabled = not Game.can_afford(float(nxt.price))
 			if first_buy == null and not buy.disabled:
 				first_buy = buy
 			buy.pressed.connect(func():
-				if Game.buy_next_gear(str(s.id)):
+				if Game.buy_next_gear(sid):
 					Sfx.play("purchase")
 					Sfx.haptic(40, 0.7)
 					rebuild()
-					show_in_studio.emit(str(s.id)))
-		nv.add_child(buy)
-		nc.add_child(nv)
-		v.add_child(nc)
+					show_in_studio.emit(sid))
+		bv.add_child(buy)
+	v.add_child(buy_box)
+	# 3) objectif ultime : aperçu du meilleur modèle de l'emplacement
+	var top: Dictionary = tiers[tiers.size() - 1]
+	if str(top.id) != str(cur.id):
+		var th := UI.hbox(12)
+		var mini := _shot(sid, str(top.id), "", "", Vector2(120, 96))
+		mini.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		th.add_child(mini)
+		var tl := UI.vbox(2)
+		tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		tl.add_child(UI.label(Loc.t("gear_ultimate"), UI.XS, UI.GOLD, "title"))
+		var tn := UI.label(Loc.n(top.name), UI.S, UI.WHITE, "title_bold")
+		tn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		tl.add_child(tn)
+		tl.add_child(UI.label(Loc.t("gear_ultimate_info", {"n": int(top.level), "p": Loc.percent(float(top.quality)).trim_prefix("+")}), UI.XS, UI.LAVENDER))
+		th.add_child(tl)
+		v.add_child(th)
 	c.add_child(v)
 	return c
 
 
-## Vignette 3D d'un modèle de matériel posé dans le studio du joueur.
-func _shot(slot: String, tier_id: String, caption: String) -> Control:
-	var v := UI.vbox(4)
+func _section(title: String, icon: String) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", UI.flat(Color("#1E1A42"), 20, Color("#3E3878"), 2))
+	var m := UI.margin(16, 12, 16, 14)
+	var hv := UI.hbox(8)
+	hv.add_child(UI.icon(icon, 30))
+	hv.add_child(UI.label(title, UI.XS, UI.GOLD, "title"))
+	var v := UI.vbox(8)
+	v.add_child(hv)
+	m.add_child(v)
+	p.add_child(m)
+	var col := UI.vbox(8)
+	v.add_child(col)
+	p.set_meta("col", col)
+	return p
+
+
+## Rendu 3D isolé d'un modèle (objet seul sur socle).
+func _shot(slot: String, tier_id: String, caption: String, sub := "", sz := Vector2(0, 176)) -> Control:
+	var v := UI.vbox(2)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var frame := Panel.new()
-	frame.custom_minimum_size = Vector2(150, 110)
-	frame.add_theme_stylebox_override("panel", UI.flat(Color("#4A2F8F"), 18))
-	frame.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
 	var tr := TextureRect.new()
-	tr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	tr.custom_minimum_size = sz
+	tr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	frame.add_child(tr)
-	v.add_child(frame)
-	var l := UI.label(caption, UI.XS, UI.LAVENDER, "title")
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(l)
-	GearShot.request(slot, tier_id, tr)
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	if caption == "":
+		var fr := PanelContainer.new()
+		fr.add_theme_stylebox_override("panel", UI.flat(Color("#FFF5E5"), 18))
+		fr.add_child(tr)
+		v.add_child(fr)
+	else:
+		v.add_child(tr)
+		var l := UI.label(caption, UI.XS, UI.INK, "title_bold")
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(l)
+		if sub != "":
+			var sl := UI.label(sub, 18, Color("#7A6A9A"), "title")
+			sl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			v.add_child(sl)
+	GearShot.request("iso:" + slot, tier_id, tr)
 	return v
