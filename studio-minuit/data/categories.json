@@ -1,0 +1,164 @@
+{
+  "_doc": "Catégories de contenu. rpm = pièces gagnées pour 1000 vues. audience = taille relative du public. topics = sujets précis (identifiants stables).",
+  "categories": [
+    {"id": "gaming", "icon": "cat_gaming", "color": "#7045D6", "rpm": 260, "audience": 1.25, "unlock_level": 1,
+     "name": {"fr": "Gaming", "en": "Gaming"},
+     "topics": [
+       {"id": "g_setup", "fr": "Je teste mon nouveau setup", "en": "Testing my new setup"},
+       {"id": "g_best", "fr": "Mon meilleur moment gaming", "en": "My best gaming moment"},
+       {"id": "g_popular", "fr": "On teste les jeux les plus populaires", "en": "Testing the most popular games"},
+       {"id": "g_speed", "fr": "Speedrun d'un niveau impossible", "en": "Speedrunning an impossible level"},
+       {"id": "g_retro", "fr": "Je rejoue à un jeu rétro", "en": "Replaying a retro game"},
+       {"id": "g_toby", "fr": "Toby me regarde jouer", "en": "Toby watches me play"},
+       {"id": "g_build", "fr": "Je construis une ville géante", "en": "Building a giant city"},
+       {"id": "g_tips", "fr": "10 astuces pour débutants", "en": "10 tips for beginners"}
+     ]},
+    {"id": "vlog", "icon": "cat_vlog", "color": "#FF62D0", "rpm": 200, "audience": 1.1, "unlock_level": 1,
+     "name": {"fr": "Vlog", "en": "Vlog"},
+     "topics": [
+       {"id": "v_day", "fr": "Une journée dans ma vie", "en": "A day in my life"},
+       {"id": "v_room", "fr": "Je transforme ma chambre", "en": "Transforming my room"},
+       {"id": "v_toby", "fr": "Une journée avec Toby", "en": "A day with Toby"},
+       {"id": "v_morning", "fr": "Ma routine du matin", "en": "My morning routine"},
+       {"id": "v_city", "fr": "Je découvre une nouvelle ville", "en": "Discovering a new city"},
+       {"id": "v_tour", "fr": "Visite de mon studio", "en": "Studio tour"},
+       {"id": "v_qna", "fr": "Je réponds à vos questions", "en": "Answering your questions"},
+       {"id": "v_night", "fr": "Une nuit au studio", "en": "A night at the studio"}
+     ]},
+    {"id": "music", "icon": "cat_music", "color": "#A83CFF", "rpm": 230, "audience": 1.0, "unlock_level": 1,
+     "name": {"fr": "Musique", "en": "Music"},
+     "topics": [
+       {"id": "m_song", "fr": "Je crée une chanson", "en": "Making a song"},
+       {"id": "m_cover", "fr": "Ma reprise acoustique", "en": "My acoustic cover"},
+       {"id": "m_beat", "fr": "Un beat en 10 minutes", "en": "A beat in 10 minutes"},
+       {"id": "m_concert", "fr": "Mon premier concert", "en": "My first concert"},
+       {"id": "m_lofi", "fr": "Musique lofi pour étudier", "en": "Lofi music to study"},
+       {"id": "m_toby", "fr": "Une chanson pour Toby", "en": "A song for Toby"},
+       {"id": "m_react", "fr": "Je réagis à vos compositions", "en": "Reacting to your songs"}
+     ]},
+    {"id": "humor", "icon": "cat_humor", "color": "#FFD45C", "rpm": 180, "audience": 1.2, "unlock_level": 1,
+     "name": {"fr": "Humour", "en": "Comedy"},
+     "topics": [
+       {"id": "h_sketch", "fr": "Sketch : le créateur débutant", "en": "Sketch: the beginner creator"},
+       {"id": "h_fail", "fr": "Mes pires ratés en tournage", "en": "My worst filming fails"},
+       {"id": "h_imit", "fr": "Les types de joueurs", "en": "Types of gamers"},
+       {"id": "h_prank", "fr": "Une blague gentille à Toby", "en": "A gentle prank on Toby"},
+       {"id": "h_school", "fr": "Le premier jour d'école", "en": "First day of school"},
+       {"id": "h_impro", "fr": "Impro avec vos idées", "en": "Improv with your ideas"}
+     ]},
+    {"id": "tech", "icon": "cat_tech", "color": "#65DDE7", "rpm": 320, "audience": 0.85, "unlock_level": 1,
+     "name": {"fr": "Technologie", "en": "Tech"},
+     "topics": [
+       {"id": "t_camera", "fr": "Je teste une nouvelle caméra", "en": "Testing a new camera"},
+       {"id": "t_unbox", "fr": "Déballage mystère", "en": "Mystery unboxing"},
+       {"id": "t_pc", "fr": "Je monte mon PC", "en": "Building my PC"},
+       {"id": "t_phone", "fr": "Téléphone d'hier contre aujourd'hui", "en": "Old phone vs new phone"},
+       {"id": "t_gadgets", "fr": "5 gadgets étonnants", "en": "5 amazing gadgets"},
+       {"id": "t_desk", "fr": "Le bureau parfait", "en": "The perfect desk setup"},
+       {"id": "t_ai", "fr": "Les robots du futur", "en": "Robots of the future"}
+     ]},
+    {"id": "cooking", "icon": "cat_cooking", "color": "#FF9F43", "rpm": 210, "audience": 0.95, "unlock_level": 2,
+     "name": {"fr": "Cuisine", "en": "Cooking"},
+     "topics": [
+       {"id": "c_cake", "fr": "Gâteau arc-en-ciel", "en": "Rainbow cake"},
+       {"id": "c_5min", "fr": "Recettes en 5 minutes", "en": "5-minute recipes"},
+       {"id": "c_world", "fr": "Je goûte des plats du monde", "en": "Tasting world dishes"},
+       {"id": "c_toby", "fr": "Des biscuits pour Toby", "en": "Dog treats for Toby"},
+       {"id": "c_pizza", "fr": "La pizza parfaite", "en": "The perfect pizza"},
+       {"id": "c_challenge", "fr": "Défi : un seul ingrédient", "en": "Challenge: one ingredient"}
+     ]},
+    {"id": "travel", "icon": "cat_travel", "color": "#4D8BFF", "rpm": 280, "audience": 0.9, "unlock_level": 3,
+     "name": {"fr": "Voyage", "en": "Travel"},
+     "topics": [
+       {"id": "tr_city", "fr": "48 heures dans une nouvelle ville", "en": "48 hours in a new city"},
+       {"id": "tr_food", "fr": "La meilleure rue gourmande", "en": "The best food street"},
+       {"id": "tr_hidden", "fr": "Lieux secrets à visiter", "en": "Hidden places to visit"},
+       {"id": "tr_budget", "fr": "Voyager petit budget", "en": "Travel on a budget"},
+       {"id": "tr_night", "fr": "La ville la nuit", "en": "The city at night"},
+       {"id": "tr_pack", "fr": "Ma valise parfaite", "en": "My perfect suitcase"}
+     ]},
+    {"id": "animals", "icon": "cat_animals", "color": "#FF8FB1", "rpm": 190, "audience": 1.15, "unlock_level": 1,
+     "name": {"fr": "Animaux", "en": "Pets"},
+     "topics": [
+       {"id": "a_toby", "fr": "Une aventure avec Toby", "en": "An adventure with Toby"},
+       {"id": "a_tricks", "fr": "J'apprends un tour à Toby", "en": "Teaching Toby a trick"},
+       {"id": "a_toys", "fr": "Toby teste des jouets", "en": "Toby tests toys"},
+       {"id": "a_care", "fr": "Prendre soin de son chien", "en": "Taking care of your dog"},
+       {"id": "a_park", "fr": "Une journée au parc", "en": "A day at the park"},
+       {"id": "a_reaction", "fr": "Toby réagit à des sons", "en": "Toby reacts to sounds"}
+     ]},
+    {"id": "fashion", "icon": "cat_fashion", "color": "#E05AF0", "rpm": 240, "audience": 0.9, "unlock_level": 4,
+     "name": {"fr": "Mode", "en": "Fashion"},
+     "topics": [
+       {"id": "f_outfits", "fr": "5 tenues avec 1 hoodie", "en": "5 outfits with 1 hoodie"},
+       {"id": "f_haul", "fr": "Mes nouveaux vêtements", "en": "My new clothes haul"},
+       {"id": "f_diy", "fr": "Je personnalise une veste", "en": "Customizing a jacket"},
+       {"id": "f_week", "fr": "Une semaine de looks", "en": "A week of looks"},
+       {"id": "f_color", "fr": "Une tenue d'une seule couleur", "en": "A one-color outfit"}
+     ]},
+    {"id": "sport", "icon": "cat_sport", "color": "#60D85B", "rpm": 200, "audience": 0.95, "unlock_level": 3,
+     "name": {"fr": "Sport", "en": "Sport"},
+     "topics": [
+       {"id": "s_30days", "fr": "30 jours d'entraînement", "en": "30 days of training"},
+       {"id": "s_toby", "fr": "Course avec Toby", "en": "Running with Toby"},
+       {"id": "s_trick", "fr": "J'apprends une figure", "en": "Learning a trick"},
+       {"id": "s_match", "fr": "Le match de l'année", "en": "Match of the year"},
+       {"id": "s_stretch", "fr": "Étirements du matin", "en": "Morning stretches"}
+     ]},
+    {"id": "lifestyle", "icon": "cat_lifestyle", "color": "#D7C4FF", "rpm": 220, "audience": 1.0, "unlock_level": 1,
+     "name": {"fr": "Lifestyle", "en": "Lifestyle"},
+     "topics": [
+       {"id": "l_routine", "fr": "Ma routine du soir", "en": "My evening routine"},
+       {"id": "l_goals", "fr": "Mes objectifs du mois", "en": "My goals this month"},
+       {"id": "l_organize", "fr": "J'organise tout mon studio", "en": "Organizing my whole studio"},
+       {"id": "l_cozy", "fr": "Soirée cosy parfaite", "en": "The perfect cozy night"},
+       {"id": "l_plants", "fr": "Mes plantes préférées", "en": "My favorite plants"},
+       {"id": "l_journal", "fr": "Mon carnet créatif", "en": "My creative journal"}
+     ]},
+    {"id": "decor", "icon": "cat_decor", "color": "#B07A4F", "rpm": 230, "audience": 0.85, "unlock_level": 2,
+     "name": {"fr": "Décoration", "en": "Home decor"},
+     "topics": [
+       {"id": "d_makeover", "fr": "Relooking de ma chambre", "en": "Room makeover"},
+       {"id": "d_neon", "fr": "J'installe des néons", "en": "Installing neon lights"},
+       {"id": "d_small", "fr": "Optimiser un petit espace", "en": "Small space hacks"},
+       {"id": "d_budget", "fr": "Déco à petit prix", "en": "Budget decor"},
+       {"id": "d_theme", "fr": "Une chambre thématique", "en": "A themed room"}
+     ]},
+    {"id": "challenge", "icon": "cat_challenge", "color": "#FF5A6E", "rpm": 190, "audience": 1.3, "unlock_level": 5,
+     "name": {"fr": "Défis", "en": "Challenges"},
+     "topics": [
+       {"id": "ch_24h", "fr": "24 heures dans mon studio", "en": "24 hours in my studio"},
+       {"id": "ch_color", "fr": "Tout en une seule couleur", "en": "Everything in one color"},
+       {"id": "ch_silent", "fr": "Une vidéo sans parler", "en": "A video without talking"},
+       {"id": "ch_toby", "fr": "Toby choisit ma journée", "en": "Toby picks my day"},
+       {"id": "ch_mystery", "fr": "La boîte mystère", "en": "The mystery box"}
+     ]},
+    {"id": "tutorial", "icon": "cat_tutorial", "color": "#2FA9C9", "rpm": 300, "audience": 0.8, "unlock_level": 2,
+     "name": {"fr": "Tutoriels", "en": "Tutorials"},
+     "topics": [
+       {"id": "tu_edit", "fr": "Apprendre à monter une vidéo", "en": "Learn to edit a video"},
+       {"id": "tu_light", "fr": "Bien s'éclairer avec une lampe", "en": "Good lighting with one lamp"},
+       {"id": "tu_draw", "fr": "Dessiner un personnage", "en": "Drawing a character"},
+       {"id": "tu_thumb", "fr": "Créer une miniature lisible", "en": "Making a readable thumbnail"},
+       {"id": "tu_origami", "fr": "Origami facile", "en": "Easy origami"}
+     ]},
+    {"id": "podcast", "icon": "cat_podcast", "color": "#38236A", "rpm": 270, "audience": 0.75, "unlock_level": 6,
+     "name": {"fr": "Podcasts", "en": "Podcasts"},
+     "topics": [
+       {"id": "p_story", "fr": "Mes débuts de créateur", "en": "My creator beginnings"},
+       {"id": "p_guest", "fr": "Discussion avec un invité", "en": "Chat with a guest"},
+       {"id": "p_dreams", "fr": "Parlons de nos rêves", "en": "Let's talk about dreams"},
+       {"id": "p_tips", "fr": "Conseils pour bien commencer", "en": "Tips to get started"}
+     ]}
+  ],
+  "formats": [
+    {"id": "video", "icon": "video", "unlock_level": 1, "views": 1.0, "revenue": 1.0, "subs": 1.0, "time": 1.0, "xp": 1.0,
+     "name": {"fr": "Vidéo", "en": "Video"}, "desc": {"fr": "Le format classique, équilibré.", "en": "The classic, balanced format."}},
+    {"id": "short", "icon": "short", "unlock_level": 1, "views": 1.7, "revenue": 0.35, "subs": 1.25, "time": 0.5, "xp": 0.7,
+     "name": {"fr": "Short", "en": "Short"}, "desc": {"fr": "Rapide à faire, beaucoup de vues, peu de revenus.", "en": "Quick to make, many views, low revenue."}},
+    {"id": "podcast", "icon": "podcast", "unlock_level": 6, "views": 0.7, "revenue": 1.4, "subs": 0.8, "time": 1.4, "xp": 1.2,
+     "name": {"fr": "Podcast", "en": "Podcast"}, "desc": {"fr": "Fidélise ta communauté et rapporte plus.", "en": "Builds loyalty and pays more."}},
+    {"id": "collab", "icon": "collab", "unlock_level": 8, "views": 1.5, "revenue": 1.1, "subs": 1.5, "time": 1.3, "xp": 1.5,
+     "name": {"fr": "Collaboration", "en": "Collab"}, "desc": {"fr": "Avec un créateur ami : nouvelle audience.", "en": "With a creator friend: new audience."}}
+  ]
+}

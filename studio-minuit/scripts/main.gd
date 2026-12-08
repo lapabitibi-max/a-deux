@@ -1,0 +1,761 @@
+extends Node
+## Point d'entrée : accueil (onboarding) → cinématique 3D → jeu.
+## Relie le monde 3D, l'interface, les fenêtres modales et la simulation.
+
+var world: StudioWorld
+var hud: Hud
+var ui_layer: CanvasLayer
+var modal_layer: CanvasLayer
+var _stage := "?"
+var _lang0 := ""
+var _text0 := 1.0
+var _cine_skip := false
+var _in_cinematic := false
+
+
+func _ready() -> void:
+	name = "Main"
+	var s: Dictionary = Game.state.settings
+	UI.text_scale = float(s.get("text_scale", 1.0))
+	UI.reduced_motion = bool(s.get("reduced_motion", false))
+	UI.reset_theme()
+	_lang0 = Loc.lang
+	_text0 = UI.text_scale
+	ui_layer = CanvasLayer.new()
+	ui_layer.layer = 1
+	add_child(ui_layer)
+	modal_layer = CanvasLayer.new()
+	modal_layer.layer = 10
+	add_child(modal_layer)
+	Game.toast.connect(_on_toast)
+	Game.level_up.connect(_on_level_up)
+	Game.trophy_unlocked.connect(_on_trophy)
+	Game.profile_changed.connect(_on_profile_changed)
+	Game.property_changed.connect(_on_property_changed)
+	Game.city_changed.connect(_on_city_changed)
+	if not Game.state.profile.onboarding_done:
+		if int(Game.state.profile.get("onboarding_step", 0)) >= 11:
+			_start_cinematic()
+		else:
+			_start_onboarding()
+	else:
+		_start_game()
+		_show_offline_summary()
+
+
+func _on_toast(t: String, i: String) -> void:
+	if hud:
+		hud.toast(t, i)
+
+
+func _back_to_idle() -> void:
+	if world.activity == "idle":
+		world.player.play("idle")
+
+
+func add_modal(c: Control) -> void:
+	if c.theme == null:
+		c.theme = UI.theme()
+	modal_layer.add_child(c)
+
+
+func has_modal() -> bool:
+	for c in modal_layer.get_children():
+		if not c.is_queued_for_deletion():
+			return true
+	return false
+
+
+# =================================================================== accueil
+func _start_onboarding() -> void:
+	var ob = load("res://scripts/ui/onboarding.gd").new()
+	ui_layer.add_child(ob)
+	ob.finished.connect(func():
+		ob.queue_free()
+		_start_cinematic())
+
+
+# =================================================================== jeu
+func _build_world() -> void:
+	if world:
+		return
+	world = StudioWorld.new()
+	world.name = "World"
+	add_child(world)
+	move_child(world, 0)
+	world.setup(Game.state)
+	world.interacted.connect(_on_interact)
+
+
+func _start_game() -> void:
+	_build_world()
+	hud = Hud.new()
+	ui_layer.add_child(hud)
+	hud.tab_changed.connect(_on_tab)
+	hud.create_pressed.connect(_open_wizard)
+	hud.publish_pressed.connect(_publish)
+	hud.minigame_pressed.connect(_open_minigame)
+	hud.missions_pressed.connect(_open_missions)
+	hud.claim_tutorial.connect(func(id: String):
+		if Game.claim_mission(id):
+			hud.toast(Loc.t("coach_reward"), "gift")
+			world.burst_confetti(world.player.position + Vector3(0, 1.5, 0), 30))
+	hud.coach_target = _coach_target
+	for b in hud.side_buttons():
+		b.pressed.connect(_on_side.bind(str(b.get_meta("act"))))
+	_sync_production(true)
+	_music()
+
+
+func _music() -> void:
+	Sfx.music("theme_night" if world and world.phase == "night" else "theme_cosy", 1.5)
+	Sfx.ambience(world != null and world.phase == "night")
+
+
+func _on_side(act: String) -> void:
+	match act:
+		"rot_l": world.rig.rotate_step(-1)
+		"rot_r": world.rig.rotate_step(1)
+		"center":
+			world.rig.recenter()
+			Sfx.play("tap")
+
+
+func _on_tab(id: String) -> void:
+	world.visible = id == "studio"
+	world.rig.input_enabled = id == "studio"
+	for k in hud.pages.keys():
+		if k != id and is_instance_valid(hud.pages[k]):
+			hud.pages[k].queue_free()
+			hud.pages.erase(k)
+	match id:
+		"channel":
+			hud.add_page(id, load("res://scripts/ui/pages/channel_page.gd").new())
+		"gear":
+			var g = load("res://scripts/ui/pages/gear_page.gd").new()
+			g.show_in_studio.connect(_show_gear_in_studio)
+			hud.add_page(id, g)
+		"world":
+			var w = load("res://scripts/ui/pages/world_page.gd").new()
+			hud.add_page(id, w)
+		"profile":
+			var p = load("res://scripts/ui/pages/profile_page.gd").new()
+			p.profile_edited.connect(func(): world.refresh_avatar(Game.state.profile.avatar))
+			p.replay_tutorial.connect(_replay_tutorial)
+			hud.add_page(id, p)
+
+
+func _show_gear_in_studio(slot: String) -> void:
+	hud.set_tab("studio")
+	var n: Node3D = world.room.gear_nodes.get(slot)
+	if n:
+		world.rig.focus(n.global_position + Vector3(0, 0.5, 0), 3.6, 0.7)
+		world.room.pop_gear(slot)
+		Sfx.play("sparkle")
+
+
+func _replay_tutorial() -> void:
+	Game.state.profile.tutorial_done = false
+	Game.mark_dirty()
+	hud.set_tab("studio")
+	hud.toast(Loc.t("coach_replay"), "sparkle")
+
+
+func settings_changed() -> void:
+	Game.save_game()
+	if Loc.lang != _lang0 or not is_equal_approx(float(Game.state.settings.text_scale), _text0):
+		get_tree().reload_current_scene()
+		return
+	UI.reduced_motion = bool(Game.state.settings.reduced_motion)
+	if world:
+		world.apply_quality(str(Game.state.settings.quality))
+		world.update_phase(true)
+		_music()
+
+
+# =================================================================== cinématique
+func _start_cinematic() -> void:
+	_in_cinematic = true
+	_build_world()
+	world.preview = true
+	world.rig.input_enabled = false
+	var door := world.room.spot("door")
+	world.player.position = door.pos
+	world.player.rotation.y = PI / 2.0
+	if world.toby:
+		world.toby.position = world.room.nearest_free(door.pos + Vector3(0.5, 0, -0.6))
+	world.rig.focus(door.pos + Vector3(0.8, 0.6, 0), 4.2, 0.01)
+	Sfx.music("theme_cosy", 2.0)
+	var layer := Control.new()
+	layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui_layer.add_child(layer)
+	var black := ColorRect.new()
+	black.color = Color("#120826")
+	black.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	black.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(black)
+	var cap := UI.card(Color(0.08, 0.03, 0.18, 0.86), 30, 24)
+	cap.anchor_top = 1.0
+	cap.anchor_bottom = 1.0
+	cap.anchor_right = 1.0
+	cap.offset_left = 30
+	cap.offset_right = -30
+	cap.offset_top = -330
+	cap.offset_bottom = -170
+	var cap_l := UI.para("", UI.L, UI.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+	cap.add_child(cap_l)
+	cap.modulate.a = 0.0
+	layer.add_child(cap)
+	var skip := UI.button(Loc.t("cine_skip"), "ghost", "chevron", UI.S, 76)
+	skip.anchor_left = 1.0
+	skip.anchor_right = 1.0
+	skip.offset_left = -240
+	skip.offset_right = -24
+	skip.offset_top = 40
+	skip.offset_bottom = 116
+	skip.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	skip.mouse_filter = Control.MOUSE_FILTER_STOP
+	skip.pressed.connect(func(): _cine_skip = true)
+	layer.add_child(skip)
+	var tw := create_tween()
+	tw.tween_property(black, "modulate:a", 0.0, 1.2)
+	Sfx.play("door")
+	# 1. entrée dans la chambre
+	await _caption(cap, cap_l, Loc.t("cine_1", {"p": Game.state.profile.pseudo}))
+	world.go("center", "idle_look")
+	_toby_follow()
+	world.rig.focus(world.room.spot("center").pos + Vector3(0, 0.6, 0), 6.5, 2.4)
+	await _wait(3.6)
+	# 2. le bureau et le matériel modeste
+	await _caption(cap, cap_l, Loc.t("cine_2"))
+	world.go("desk_front", "think")
+	_toby_follow()
+	world.rig.focus(world.room.spot("desk").pos + Vector3(0, 0.8, -0.3), 3.6, 1.6)
+	await _wait(3.4)
+	world.room.pop_gear("computer")
+	Sfx.play("sparkle")
+	await _wait(1.0)
+	# 3. le coin tournage
+	await _caption(cap, cap_l, Loc.t("cine_3"))
+	world.go("film", "wave")
+	_toby_follow()
+	world.rig.focus(world.room.spot("film").pos + Vector3(0, 0.8, 0.6), 4.2, 1.6)
+	await _wait(3.4)
+	# 4. Toby
+	if world.toby:
+		await _caption(cap, cap_l, Loc.t("cine_4"))
+		world.toby_react("jump")
+		world.player.play("play_pet")
+		Sfx.play("yip")
+		await _wait(2.4)
+	world.player.play("celebrate")
+	world.rig.focus(Vector3(0, 0.6, 0), (world.room.W + world.room.D) * 0.64, 1.4)
+	var tw2 := create_tween()
+	tw2.tween_property(cap, "modulate:a", 0.0, 0.3)
+	skip.queue_free()
+	await get_tree().create_timer(0.4).timeout
+	_final_message(layer)
+
+
+func _toby_follow() -> void:
+	if world.toby == null:
+		return
+	var target := world.room.nearest_free(world.room.spot(world._path_spot).pos + Vector3(0.7, 0, 0.6))
+	world._toby_path = world.room.path(world.toby.position, target)
+	world.toby.play("walk")
+	# arrivée gérée par la marche de Toby (même code que l'IA)
+	world.preview = true
+	_toby_walk_driver()
+
+
+func _toby_walk_driver() -> void:
+	while world._toby_path.size() > 0 and is_inside_tree():
+		var dt := get_process_delta_time()
+		var tgt := world._toby_path[0]
+		var d := Vector3(tgt.x - world.toby.position.x, 0, tgt.z - world.toby.position.z)
+		var step := 1.7 * dt
+		if d.length() <= step:
+			world.toby.position = Vector3(tgt.x, 0, tgt.z)
+			world._toby_path.remove_at(0)
+		else:
+			world.toby.position += d.normalized() * step
+			world.toby.rotation.y = lerp_angle(world.toby.rotation.y, atan2(d.x, d.z), minf(1.0, dt * 10.0))
+		await get_tree().process_frame
+	if is_instance_valid(world.toby):
+		world.toby.play("sit")
+
+
+func _caption(cap: Control, l: Label, text: String) -> void:
+	if _cine_skip:
+		return
+	l.text = text
+	var tw := create_tween()
+	tw.tween_property(cap, "modulate:a", 1.0, 0.35)
+	UI.pop_in(cap)
+	Sfx.play("pop")
+	await get_tree().create_timer(0.2).timeout
+
+
+func _wait(t: float) -> void:
+	var e := 0.0
+	while e < t and not _cine_skip:
+		await get_tree().process_frame
+		e += get_process_delta_time()
+
+
+func _final_message(layer: Control) -> void:
+	var dim := UI.gradient_rect(Color(0.07, 0.02, 0.16, 0.15), Color(0.07, 0.02, 0.16, 0.92))
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(dim)
+	var box := UI.vbox(30)
+	box.anchor_top = 0.45
+	box.anchor_right = 1.0
+	box.anchor_bottom = 1.0
+	box.offset_left = 44
+	box.offset_right = -44
+	box.offset_bottom = -110
+	box.alignment = BoxContainer.ALIGNMENT_END
+	layer.add_child(box)
+	var t := UI.title(Loc.t("cine_final"), UI.XL, UI.WHITE)
+	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(t)
+	var go := UI.button(Loc.t("cine_go"), "pink", "sparkle", UI.XL, 130)
+	go.mouse_filter = Control.MOUSE_FILTER_STOP
+	box.add_child(go)
+	UI.pop_in(t, 0.1)
+	UI.pop_in(go, 0.5)
+	Sfx.play("sparkle")
+	await get_tree().create_timer(0.8).timeout
+	UI.pulse(go, 1.05, 1.3)
+	go.pressed.connect(func():
+		Sfx.play("levelup")
+		Sfx.haptic(60, 0.8)
+		Game.finish_onboarding()
+		world.burst_confetti(world.player.position + Vector3(0, 1.6, 0), 90)
+		var tw := create_tween()
+		tw.tween_property(layer, "modulate:a", 0.0, 0.5)
+		tw.tween_callback(layer.queue_free)
+		world.preview = false
+		world.rig.input_enabled = true
+		world.player.play("idle")
+		_in_cinematic = false
+		_start_game())
+
+
+# =================================================================== production
+func _process(_d: float) -> void:
+	if hud and world and not _in_cinematic:
+		_sync_production(false)
+
+
+func _sync_production(force: bool) -> void:
+	var st := Game.production_stage()
+	if st == _stage and not force:
+		return
+	var prev := _stage
+	_stage = st
+	match st:
+		"film":
+			world.go("film", "talk", "film")
+			world.room.set_filming(true)
+		"edit":
+			world.room.set_filming(false)
+			world.go("desk", "type", "desk")
+			if prev == "film":
+				Sfx.play("keyboard")
+		"ready":
+			world.room.set_filming(false)
+			world.go("desk_front", "celebrate", "celebrate")
+			if prev == "edit":
+				hud.toast(Loc.t("prod_ready_toast"), "sparkle")
+				Sfx.play("chime")
+				Sfx.haptic(30, 0.5)
+		_:
+			world.room.set_filming(false)
+			if world.activity in ["film", "desk", "celebrate"]:
+				world.activity = "idle"
+				world.player.play("idle")
+
+
+func _open_wizard() -> void:
+	if Game.is_producing():
+		hud.toast(Loc.t("prod_busy"), "clock")
+		return
+	var w := VideoWizard.new()
+	w.started.connect(func(draft: Dictionary):
+		Game.start_production(draft)
+		_sync_production(true)
+		world.rig.focus(world.room.spot("film").pos + Vector3(0, 0.8, 0.4), 5.0, 0.8))
+	add_modal(w)
+
+
+func _open_minigame(kind: String) -> void:
+	var m := Minigames.new(kind)
+	add_modal(m)
+
+
+func _publish() -> void:
+	var v := Game.publish()
+	if v.is_empty():
+		return
+	Sfx.play("publish")
+	Sfx.haptic(50, 0.8)
+	world.burst_confetti(world.player.position + Vector3(0, 1.8, 0), 70)
+	var sh := Widgets.Sheet.new(Loc.t("pub_title"), false)
+	add_modal(sh)
+	var th := Widgets.Thumb.new(v.thumb, str(v.category), 520)
+	th.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	sh.body.add_child(th)
+	var tl := UI.title(str(v.title), UI.M, UI.WHITE)
+	tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	sh.body.add_child(tl)
+	if v.viral:
+		sh.body.add_child(UI.title(Loc.t("pub_viral"), UI.L, UI.GOLD))
+	var stars := UI.hbox(6)
+	stars.alignment = BoxContainer.ALIGNMENT_CENTER
+	for i in 5:
+		var s := UI.icon("star", 60)
+		s.modulate = Color.WHITE if i < clampi(int(round(float(v.quality) * 5.0)), 1, 5) else Color(1, 1, 1, 0.2)
+		stars.add_child(s)
+	sh.body.add_child(stars)
+	sh.body.add_child(Widgets.stat_row("views", Loc.t("pub_views_now"), Loc.num(float(v.views))))
+	sh.body.add_child(Widgets.stat_row("subs", Loc.t("pub_subs"), "+" + Loc.num(float(v.subs))))
+	sh.body.add_child(Widgets.stat_row("xp", Loc.t("pub_xp"), "+" + str(Sim.xp_for_video(v, Game.state, Game.now()))))
+	if float(v.trend) > 0:
+		sh.body.add_child(Widgets.stat_row("chart", Loc.t("pub_trend"), "+" + Loc.percent(float(v.trend)), UI.GREEN))
+	sh.body.add_child(UI.para(Loc.t("pub_note"), UI.S, UI.LAVENDER, HORIZONTAL_ALIGNMENT_CENTER))
+	var h := UI.hbox(12)
+	var see := UI.button(Loc.t("pub_see"), "primary", "channel", UI.S, 90)
+	see.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	see.pressed.connect(func():
+		sh.close()
+		hud.set_tab("channel"))
+	var ok := UI.button(Loc.t("pub_ok"), "gold", "check", UI.S, 90)
+	ok.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ok.pressed.connect(sh.close)
+	h.add_child(see)
+	h.add_child(ok)
+	sh.footer.add_child(h)
+	world.player.play("celebrate")
+
+
+# =================================================================== interactions 3D
+func _on_interact(id: String) -> void:
+	if has_modal() or _in_cinematic:
+		return
+	match id:
+		"coins":
+			var got := Game.collect()
+			if got > 0:
+				Sfx.play("coin")
+				Sfx.haptic(30, 0.6)
+				var sp := world.rig.cam.unproject_position(world.coin_bubble.global_position)
+				hud.float_text(sp, "+" + Loc.num(got))
+				world.burst_confetti(world.coin_bubble.global_position, 24)
+		"computer":
+			if not Game.is_producing():
+				world.go("desk", "type", "desk")
+				_open_wizard()
+			elif Game.production_stage() == "edit" and not Game.state.production.draft.has("edit_score"):
+				_open_minigame("edit")
+			else:
+				hud.toast(Loc.t("prod_busy"), "clock")
+		"camera":
+			if Game.production_stage() == "film" and not Game.state.production.draft.has("film_score"):
+				_open_minigame("film")
+			else:
+				_gear_info("camera")
+		"mic": _gear_info("audio")
+		"light": _gear_info("light")
+		"decor", "chair": _gear_info("decor")
+		"bed":
+			if not Game.is_producing():
+				world.go("bed", "sleep", "sleep")
+				hud.toast(Loc.t("act_nap"), "energy")
+				get_tree().create_timer(7.0).timeout.connect(_wake_up)
+		"lamp":
+			world.room.toggle_lamp()
+			Sfx.play("switch")
+		"window":
+			var order := ["auto", "day", "sunset", "night"]
+			var cur := str(Game.state.settings.get("ambiance", "auto"))
+			var nxt: String = order[(order.find(cur) + 1) % order.size()]
+			Game.state.settings.ambiance = nxt
+			world.update_phase(true)
+			_music()
+			hud.toast(Loc.t("act_ambiance", {"a": Loc.t("amb_" + nxt)}), "light")
+		"door":
+			Sfx.play("door")
+			hud.set_tab("world")
+		"trophies":
+			_trophy_sheet()
+		"toby", "toby_bed":
+			_pet_toby()
+		"plant":
+			world.go("plant", "think")
+			Sfx.play("sparkle")
+			hud.toast(Loc.t("act_plant"), "sparkle")
+		"neon":
+			hud.set_tab("channel")
+		"player":
+			world.player.play(["wave", "dance", "celebrate", "surprise"][randi() % 4])
+		_:
+			if id.begins_with("prop_"):
+				var anims := {"prop_console": "game", "prop_guitar": "sing", "prop_vlog_cam": "talk", "prop_ball": "celebrate",
+					"prop_books": "think", "prop_mixer": "eat", "prop_pet_toys": "play_pet", "prop_globe": "think", "prop_rack": "dance"}
+				var n := world.room.get_node_or_null("Prop_" + id.substr(5))
+				if n:
+					world.go_point(n.position + Vector3(-0.7, 0, 0.3))
+					get_tree().create_timer(1.2).timeout.connect(func(): world.player.play(anims.get(id, "wave")))
+
+
+func _wake_up() -> void:
+	if world.activity == "sleep":
+		world.activity = "idle"
+		world.go("bed", "idle")
+
+
+func _pet_toby() -> void:
+	if world.toby == null:
+		return
+	var p := world.room.nearest_free(world.toby.position + Vector3(-0.7, 0, 0.35))
+	world.go_point(p)
+	world._toby_path = PackedVector3Array()
+	world._toby_wait = 4.0
+	await get_tree().create_timer(0.9).timeout
+	world.player.look_at(Vector3(world.toby.global_position.x, world.player.global_position.y, world.toby.global_position.z), Vector3.UP, true)
+	world.player.play("play_pet")
+	world.toby_react("jump")
+	Sfx.play("bark")
+	Game.pet_toby()
+	hud.toast(Loc.t("act_toby", {"m": int(DB.economy.toby_boost_minutes)}), "paw")
+	get_tree().create_timer(2.5).timeout.connect(_back_to_idle)
+
+
+func _gear_info(slot: String) -> void:
+	var t := Game.gear_tier(slot)
+	var sh := Widgets.Sheet.new(Loc.n(DB.slot(slot).name), false)
+	add_modal(sh)
+	var h := UI.hbox(14)
+	h.add_child(UI.icon(str(DB.slot(slot).icon), 90))
+	var v := UI.vbox(4)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_child(UI.label(Loc.n(t.name), UI.L, UI.WHITE, "title_bold"))
+	v.add_child(UI.para(Loc.n(t.get("desc", {})), UI.S, UI.LAVENDER))
+	h.add_child(v)
+	sh.body.add_child(h)
+	var b := UI.button(Loc.t("gear_open_shop"), "gold", "gear_tab", UI.M, 96)
+	b.pressed.connect(func():
+		sh.close()
+		hud.set_tab("gear"))
+	sh.footer.add_child(b)
+
+
+func _trophy_sheet() -> void:
+	var sh := Widgets.Sheet.new(Loc.t("pf_trophies"), true)
+	add_modal(sh)
+	var won: Array = Game.state.trophies
+	for t in DB.progression.trophies:
+		var ok: bool = t.id in won
+		var row := UI.hbox(12)
+		var ic := UI.icon("trophy", 60)
+		ic.modulate = Color(str(t.color)) if ok else Color(1, 1, 1, 0.2)
+		row.add_child(ic)
+		var l := UI.label(Loc.n(t.name), UI.S, UI.WHITE if ok else Color(1, 1, 1, 0.5), "title")
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		row.add_child(l)
+		row.add_child(UI.icon("check" if ok else "lock", 40))
+		sh.body.add_child(row)
+
+
+# =================================================================== missions
+func _open_missions() -> void:
+	var sh := Widgets.Sheet.new(Loc.t("ms_title"), true)
+	add_modal(sh)
+	_fill_missions(sh)
+
+
+func _fill_missions(sh: Widgets.Sheet) -> void:
+	UI.clear(sh.body)
+	var last_kind := ""
+	for mv in Game.mission_list():
+		if mv.kind != last_kind:
+			last_kind = mv.kind
+			sh.body.add_child(UI.label(Loc.t("ms_kind_" + str(mv.kind)), UI.S, UI.LAVENDER, "title"))
+		var c := UI.card(Color("#3B2770"), 24, 16, UI.GOLD if mv.done and not mv.claimed else Color("#5A44A0"), 3)
+		var v := UI.vbox(8)
+		var h := UI.hbox(10)
+		h.add_child(UI.icon("mission" if mv.kind != "daily" else "calendar", 44))
+		var tl := UI.label(str(mv.title), UI.S, UI.WHITE, "title_bold")
+		tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		h.add_child(tl)
+		v.add_child(h)
+		var prog := clampf(float(mv.progress) / maxf(1.0, float(mv.target)), 0.0, 1.0)
+		var ph := UI.hbox(10)
+		var b := UI.bar(prog, UI.GREEN if mv.done else UI.PINK, 18)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		ph.add_child(b)
+		ph.add_child(UI.label("%s / %s" % [Loc.num(minf(float(mv.progress), float(mv.target))), Loc.num(float(mv.target))], UI.XS, UI.LAVENDER))
+		v.add_child(ph)
+		var rw: Dictionary = mv.reward
+		var rl := Loc.t("ms_reward", {"c": Loc.num(float(rw.get("coins", 0))), "x": int(rw.get("xp", 0))})
+		if mv.claimed:
+			v.add_child(UI.label(Loc.t("ms_claimed"), UI.XS, UI.GREEN, "title"))
+		elif mv.done:
+			var cb := UI.button(Loc.t("ms_claim") + " · " + rl, "gold", "gift", UI.S, 80)
+			cb.pressed.connect(func():
+				if Game.claim_mission(str(mv.id)):
+					world.burst_confetti(world.player.position + Vector3(0, 1.6, 0), 30)
+					hud.toast(Loc.t("coach_reward"), "gift")
+					_fill_missions(sh))
+			v.add_child(cb)
+		else:
+			v.add_child(UI.label(rl, UI.XS, UI.GOLD))
+		c.add_child(v)
+		sh.body.add_child(c)
+
+
+# =================================================================== événements
+func _on_level_up(level: int) -> void:
+	if hud == null:
+		return
+	Sfx.play("levelup")
+	Sfx.haptic(60, 0.8)
+	world.burst_confetti(world.player.position + Vector3(0, 1.8, 0), 90)
+	world.player.play("celebrate")
+	var sh := Widgets.Sheet.new(Loc.t("lv_title", {"n": level}), false)
+	add_modal(sh)
+	var unlocks: Array[String] = []
+	for f in DB.formats:
+		if int(f.unlock_level) == level:
+			unlocks.append(Loc.t("lv_format", {"n": Loc.n(f.name)}))
+	for c in DB.categories:
+		if int(c.unlock_level) == level:
+			unlocks.append(Loc.t("lv_cat", {"n": Loc.n(c.name)}))
+	for s in DB.slots:
+		for t in s.tiers:
+			if int(t.level) == level:
+				unlocks.append(Loc.t("lv_gear", {"n": Loc.n(t.name)}))
+	for c in DB.cities:
+		if int(c.level) == level:
+			unlocks.append(Loc.t("lv_city", {"n": Loc.n(c.name)}))
+	for p in DB.properties:
+		if int(p.level) == level:
+			unlocks.append(Loc.t("lv_home", {"n": Loc.n(p.name)}))
+	var ch := DB.chapter_for(level)
+	if int(ch.get("from", 0)) == level:
+		sh.body.add_child(UI.title(Loc.t("lv_chapter", {"n": Loc.n(ch.name)}), UI.M, UI.GOLD))
+	if unlocks.is_empty():
+		sh.body.add_child(UI.para(Loc.t("lv_keep_going"), UI.M, UI.WHITE, HORIZONTAL_ALIGNMENT_CENTER))
+	for u in unlocks:
+		sh.body.add_child(Widgets.stat_row("sparkle", u, ""))
+	var ok := UI.button(Loc.t("pub_ok"), "gold", "check", UI.M, 90)
+	ok.pressed.connect(sh.close)
+	sh.footer.add_child(ok)
+
+
+func _on_trophy(id: String) -> void:
+	var t := DB.trophy(id)
+	if world:
+		world.rebuild_room(Game.state)
+	if hud == null:
+		return
+	Sfx.play("levelup")
+	var sh := Widgets.Sheet.new(Loc.t("tr_title"), false)
+	add_modal(sh)
+	var ic := UI.icon("trophy", 160)
+	ic.modulate = Color(str(t.color))
+	ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	sh.body.add_child(ic)
+	sh.body.add_child(UI.title(Loc.n(t.name), UI.L, UI.WHITE))
+	sh.body.add_child(UI.para(Loc.t("tr_reward", {"c": Loc.num(float(t.reward))}), UI.M, UI.GOLD, HORIZONTAL_ALIGNMENT_CENTER))
+	var see := UI.button(Loc.t("tr_see"), "gold", "house", UI.M, 90)
+	see.pressed.connect(func():
+		sh.close()
+		hud.set_tab("studio")
+		var n := world.room.get_node_or_null("Trophies")
+		if n:
+			world.rig.focus(n.global_position, 3.4, 0.8))
+	sh.footer.add_child(see)
+
+
+func _on_profile_changed() -> void:
+	if world == null or _in_cinematic:
+		return
+	world.rebuild_room(Game.state)
+	world.refresh_avatar(Game.state.profile.avatar)
+
+
+func _on_property_changed() -> void:
+	if world:
+		world.rebuild_room(Game.state)
+		var s := world.room.spot("center")
+		world.player.position = s.pos
+		world.rig.recenter()
+		hud.toast(Loc.t("toast_moved", {"n": Loc.n(DB.prop(str(Game.state.properties.active)).name)}), "house")
+
+
+func _on_city_changed() -> void:
+	if hud:
+		var c := DB.city(str(Game.state.city.current))
+		hud.toast(Loc.t("toast_city", {"c": Loc.n(c.name)}), "plane")
+
+
+func _show_offline_summary() -> void:
+	var s: Dictionary = Game.offline_summary
+	if s.is_empty() or float(s.get("elapsed", 0.0)) < 60.0:
+		return
+	var sh := Widgets.Sheet.new(Loc.t("off_title"), false)
+	add_modal(sh)
+	sh.body.add_child(UI.para(Loc.t("off_text", {"t": Loc.duration(float(s.elapsed))}), UI.M, UI.WHITE))
+	sh.body.add_child(Widgets.stat_row("views", Loc.t("st_views"), "+" + Loc.num(float(s.views))))
+	sh.body.add_child(Widgets.stat_row("subs", Loc.t("st_subs"), "+" + Loc.num(float(s.subs))))
+	sh.body.add_child(Widgets.stat_row("coin", Loc.t("off_coins"), "+" + Loc.num(float(s.coins)), UI.GOLD))
+	if s.get("capped", false):
+		sh.body.add_child(UI.para(Loc.t("off_capped", {"h": int(s.cap_h)}), UI.XS, UI.LAVENDER))
+	if s.get("clock_issue", false):
+		sh.body.add_child(UI.para(Loc.t("off_clock"), UI.XS, UI.RED))
+	var b := UI.button(Loc.t("off_collect"), "gold", "coin", UI.L, 100)
+	b.pressed.connect(func():
+		var got := Game.collect()
+		if got > 0:
+			Sfx.play("coin")
+			hud.toast("+" + Loc.num(got), "coin")
+		sh.close())
+	sh.footer.add_child(b)
+
+
+# =================================================================== coach
+func _coach_target(mission_id: String) -> Vector2:
+	if has_modal():
+		return Vector2(-1, -1)
+	match mission_id:
+		"tuto_create":
+			if hud.tab != "studio":
+				return _center_top(hud.tab_button("studio"))
+			if Game.production_stage() == "ready" or not Game.is_producing():
+				return _center_top(hud._prod_btn if Game.is_producing() else hud._create_btn)
+		"tuto_collect":
+			if hud.tab == "studio" and world.coin_bubble.visible:
+				return world.rig.cam.unproject_position(world.coin_bubble.global_position)
+		"tuto_upgrade":
+			if hud.tab != "gear":
+				return _center_top(hud.tab_button("gear"))
+		"tuto_channel":
+			return _center_top(hud.tab_button("channel"))
+		"tuto_toby":
+			if world.toby and hud.tab == "studio":
+				return world.rig.cam.unproject_position(world.toby.global_position + Vector3(0, 0.9, 0))
+			elif hud.tab != "studio":
+				return _center_top(hud.tab_button("studio"))
+	return Vector2(-1, -1)
+
+
+func _center_top(c: Control) -> Vector2:
+	if c == null or not c.is_visible_in_tree():
+		return Vector2(-1, -1)
+	var r := c.get_global_rect()
+	return Vector2(r.position.x + r.size.x / 2.0, r.position.y + 10)

@@ -1,0 +1,255 @@
+extends Node
+## Tests automatisés (sans affichage) : simulation, économie, hors ligne,
+## sauvegarde (atomique, secours, somme de contrôle, migration, export/import),
+## missions (récompense unique), localisation.
+## Lancement : godot --headless res://tests/unit_tests.tscn
+## Code de sortie 0 si tout passe, 1 sinon.
+
+var passed := 0
+var failed := 0
+const DIR := "user://unit_tmp"
+
+
+func _ready() -> void:
+	Game.save_dir = DIR
+	Game.paused_sim = true
+	_clean()
+	for m in get_method_list():
+		var n: String = m.name
+		if n.begins_with("test_"):
+			Game.state = Game.default_state()
+			Game.state.profile.onboarding_done = true
+			Game.state.profile.pseudo = "Nova"
+			call(n)
+	_clean()
+	print("UNIT_TESTS %d réussis, %d échoués" % [passed, failed])
+	get_tree().quit(1 if failed > 0 else 0)
+
+
+func ok(cond: bool, what: String) -> void:
+	if cond:
+		passed += 1
+	else:
+		failed += 1
+		print("  ÉCHEC : ", what)
+
+
+func _clean() -> void:
+	var d := DirAccess.open(DIR)
+	if d:
+		for f in d.get_files():
+			d.remove(f)
+
+
+func _draft(cat := "gaming", fmt := "video") -> Dictionary:
+	return {"format": fmt, "category": cat, "topic": "", "title": "Mon super test", "toby": false,
+		"thumb": {"bg": "#A83CFF", "style": 0, "icon": "star", "text": "", "fg": "#FFFFFF", "toby": false, "score": 0.6}}
+
+
+# ------------------------------------------------------------ simulation
+func test_views_monotonic_and_bounded() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1
+	var v := Sim.make_video(Game.state, _draft(), 1000.0, rng)
+	var prev := -1.0
+	var mono := true
+	for h in [0, 0.1, 1, 6, 24, 72, 24 * 30, 24 * 90]:
+		var x := Sim.views_at(v, 1000.0 + h * 3600.0)
+		if x < prev:
+			mono = false
+		prev = x
+	ok(mono, "les vues d'une vidéo ne diminuent jamais")
+	ok(Sim.views_at(v, 500.0) <= Sim.views_at(v, 1000.0) + 0.001, "aucune vue avant la publication")
+	ok(Sim.views_at(v, 1000.0 + 3650 * 86400.0) == Sim.views_at(v, 1000.0 + 365 * 86400.0), "la traîne s'arrête (pas de croissance infinie)")
+
+
+func test_advance_is_path_independent() -> void:
+	# avancer en 1 fois ou en 50 petits pas donne le même résultat (modèle analytique)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	var a := Game.default_state()
+	var t0 := 10000.0
+	for i in 4:
+		a.videos.append(Sim.make_video(a, _draft(), t0 + i * 600.0, rng))
+	var b := a.duplicate(true)
+	Sim.advance(a, t0 + 86400.0, true)
+	for k in 50:
+		Sim.advance(b, t0 + 86400.0 * (k + 1) / 50.0, true)
+	ok(absf(float(a.res.views_total) - float(b.res.views_total)) < 0.01, "vues identiques quel que soit le découpage")
+	ok(absf(float(a.pending_coins) - float(b.pending_coins)) < 0.01, "revenus identiques quel que soit le découpage")
+
+
+func test_trends_deterministic() -> void:
+	var t := 1_700_000_000.0
+	var a := Sim.trends(Game.state, t)
+	var b := Sim.trends(Game.state, t + 60.0)
+	ok(str(a) == str(b), "mêmes tendances dans une même période de 6 h")
+	ok(Sim.trend_epoch(t) == Sim.trend_epoch(t + 60.0), "même époque de tendance")
+	ok(Sim.trend_end(t) > t, "fin de tendance dans le futur")
+
+
+func test_quality_bounds() -> void:
+	var ex := Sim.expected(Game.state, _draft(), Game.now())
+	ok(float(ex.quality) > 0.0 and float(ex.quality) <= 1.5, "qualité dans un intervalle raisonnable")
+	ok(float(ex.potential) > 0.0, "potentiel de vues positif")
+	ok(Sim.title_quality("") < Sim.title_quality("Ma chambre-studio en 24 h"), "un vrai titre vaut mieux qu'un titre vide")
+	ok(Sim.title_quality("TOUT EN MAJUSCULES POUR CRIER") < Sim.title_quality("Tout en minuscules pour parler"), "les majuscules sont pénalisées")
+
+
+# ------------------------------------------------------------ hors ligne
+func test_offline_cap_and_clock() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var st := Game.default_state()
+	var t0 := 1_000_000.0
+	st.videos.append(Sim.make_video(st, _draft(), t0, rng))
+	st.last_seen = t0
+	var s1 := st.duplicate(true)
+	var r1 := Sim.offline(s1, t0 + 48 * 3600.0)
+	ok(r1.capped, "48 h d'absence : gains plafonnés")
+	var s2 := st.duplicate(true)
+	Sim.advance(s2, t0 + float(r1.cap_h) * 3600.0, true)
+	ok(absf(float(s1.pending_coins) - float(s2.pending_coins)) < 0.01, "pièces hors ligne = pièces gagnées jusqu'au plafond seulement")
+	ok(float(s1.res.views_total) >= float(s2.res.views_total), "les vues continuent après le plafond")
+	var s3 := st.duplicate(true)
+	var r3 := Sim.offline(s3, t0 - 3600.0)
+	ok(r3.clock_issue and float(s3.pending_coins) == 0.0, "horloge reculée : aucun gain, aucune pénalité")
+	ok(float(r1.cap_h) <= Sim.E("offline_max_h", 24), "plafond hors ligne borné")
+
+
+# ------------------------------------------------------------ économie
+func test_spend_never_negative() -> void:
+	Game.state.res.coins = 100.0
+	ok(not Game.spend(150.0, "test"), "achat refusé sans assez de pièces")
+	ok(float(Game.state.res.coins) == 100.0, "solde inchangé après refus")
+	ok(Game.spend(60.0, "test"), "achat accepté")
+	ok(float(Game.state.res.coins) == 40.0, "solde débité exactement")
+
+
+func test_gear_purchase_and_upgrade() -> void:
+	Game.state.res.coins = 100000.0
+	Game.state.res.level = 50
+	var before := str(Game.state.gear.camera)
+	ok(Game.buy_next_gear("camera"), "achat du modèle suivant")
+	ok(str(Game.state.gear.camera) != before, "le matériel installé change")
+	var tier := Game.gear_tier("camera")
+	var c1 := Sim.upgrade_cost(tier, 1)
+	var c2 := Sim.upgrade_cost(tier, 2)
+	ok(c2 > c1, "le coût d'amélioration augmente")
+	var q0: float = Sim.gear_quality(Game.state).total
+	ok(Game.upgrade_gear("camera"), "amélioration acceptée")
+	ok(float(Sim.gear_quality(Game.state).total) >= q0, "l'amélioration ne réduit jamais la qualité")
+	Game.state.res.level = 1
+	Game.state.res.coins = 1e12
+	var locked := DB.next_tier("camera", str(Game.state.gear.camera))
+	if not locked.is_empty() and int(locked.level) > 1:
+		ok(not Game.buy_next_gear("camera"), "matériel verrouillé par le niveau")
+
+
+func test_publish_flow() -> void:
+	Game.start_production(_draft())
+	ok(Game.production_stage() == "film", "la production commence par le tournage")
+	ok(Game.publish().is_empty(), "impossible de publier avant la fin")
+	var p: Dictionary = Game.state.production
+	p.start = Game.now() - float(p.film) - float(p.edit) - 1.0
+	ok(Game.production_stage() == "ready", "production terminée")
+	var v := Game.publish()
+	ok(not v.is_empty(), "publication réussie")
+	ok(Game.state.videos.size() == 1 and not Game.is_producing(), "vidéo ajoutée, production libérée")
+	ok(Game.counter("videos_published") == 1.0, "compteur de vidéos publiées")
+	ok(v.comments.size() >= 3, "commentaires initiaux générés")
+
+
+# ------------------------------------------------------------ missions
+func test_mission_claim_once() -> void:
+	Game.state.stats.counters["videos_published"] = 1
+	var coins0 := float(Game.state.res.coins)
+	ok(Game.claim_mission("tuto_create"), "récompense obtenue une fois")
+	var coins1 := float(Game.state.res.coins)
+	ok(coins1 > coins0, "pièces créditées")
+	ok(not Game.claim_mission("tuto_create"), "deuxième réclamation refusée")
+	ok(float(Game.state.res.coins) == coins1, "aucune récompense en double")
+	ok(not Game.claim_mission("tuto_subs10"), "mission non terminée : refus")
+
+
+func test_trophies_unlock_once() -> void:
+	Game.state.res.subs = 150.0
+	Game._after_progress()
+	var n := (Game.state.trophies as Array).size()
+	Game._after_progress()
+	ok(n >= 2 and (Game.state.trophies as Array).size() == n, "trophées débloqués une seule fois")
+
+
+# ------------------------------------------------------------ sauvegarde
+func test_save_roundtrip() -> void:
+	Game.state.res.coins = 1234.5
+	Game.state.profile.channel_name = "Planète Nova"
+	ok(SaveManager.save(Game.state, DIR) == OK, "sauvegarde écrite")
+	var r := SaveManager.load_state(DIR)
+	ok(r.status == "ok", "relecture OK")
+	ok(float(r.state.res.coins) == 1234.5 and r.state.profile.channel_name == "Planète Nova", "données identiques")
+	ok(not FileAccess.file_exists(SaveManager.path(DIR) + ".tmp"), "pas de fichier temporaire résiduel")
+
+
+func test_save_corruption_uses_backup() -> void:
+	Game.state.res.coins = 10.0
+	SaveManager.save(Game.state, DIR)
+	Game.state.res.coins = 20.0
+	SaveManager.save(Game.state, DIR)   # 20 dans le principal, 10 dans la copie
+	var f := FileAccess.open(SaveManager.path(DIR), FileAccess.WRITE)
+	f.store_string("{\"format\":\"studio-minuit-save\",\"payload\":\"{}\",\"checksum\":\"faux\"}")
+	f.close()
+	var r := SaveManager.load_state(DIR)
+	ok(r.status == "restored_backup", "fichier altéré détecté, copie de secours utilisée")
+	ok(r.state != null and float(r.state.res.coins) == 10.0, "copie de secours chargée")
+
+
+func test_save_migration_v0() -> void:
+	var f := FileAccess.open(SaveManager.path(DIR), FileAccess.WRITE)
+	f.store_string(JSON.stringify({"money": 500, "followers": 42, "views": 9000, "name": "Ancienne chaîne"}))
+	f.close()
+	var r := SaveManager.load_state(DIR)
+	ok(r.status == "ok" and int(r.state.version) == SaveManager.VERSION, "ancien format migré")
+	ok(float(r.state.res.coins) == 500.0 and float(r.state.res.subs) == 42.0, "valeurs conservées par la migration")
+	var st: Dictionary = r.state
+	Game._fill_defaults(st, Game.default_state())
+	ok(st.has("gear") and st.has("settings") and st.profile.has("avatar"), "champs manquants complétés")
+
+
+func test_export_import() -> void:
+	Game.state.res.coins = 777.0
+	var txt := SaveManager.export_text(Game.state)
+	var back = SaveManager.import_text(txt)
+	ok(back != null and float(back.res.coins) == 777.0, "export puis import identiques")
+	ok(SaveManager.import_text("n'importe quoi") == null, "texte invalide refusé")
+	ok(SaveManager.import_text(txt.replace("777", "999999")) == null, "texte modifié refusé (somme de contrôle)")
+
+
+# ------------------------------------------------------------ localisation
+func test_localisation() -> void:
+	var miss := 0
+	for k in Loc.strings:
+		var e: Dictionary = Loc.strings[k]
+		if str(e.get("fr", "")) == "" or str(e.get("en", "")) == "":
+			miss += 1
+	ok(miss == 0, "toutes les clés ont FR et EN")
+	var old := Loc.lang
+	Loc.lang = "fr"
+	ok(Loc.num(1240000) == "1,24 M", "format FR : 1,24 M")
+	ok(Loc.group(42580) == "42 580", "séparateur FR")
+	Loc.lang = "en"
+	ok(Loc.num(1240000) == "1.24M", "format EN : 1.24M")
+	ok(Loc.t("cine_go") == "Start my adventure", "traduction EN")
+	Loc.lang = "fr"
+	ok(Loc.t("cine_final") == "Toute grande carrière commence par une première vidéo. La tienne commence maintenant !", "message final exact")
+	ok(Loc.t("cine_go") == "Commencer mon aventure", "bouton final exact")
+	Loc.lang = old
+
+
+func test_names_are_safe() -> void:
+	var OB = load("res://scripts/ui/onboarding.gd")
+	ok(OB.clean_name("Planète Nova").ok, "nom normal accepté")
+	ok(not OB.clean_name("www.monsite.com").ok, "lien refusé")
+	ok(not OB.clean_name("moi@mail.com").ok, "adresse refusée")
+	ok(not OB.clean_name("Nova 5145551234").ok, "numéro refusé")
+	ok(not OB.clean_name("a").ok, "trop court refusé")

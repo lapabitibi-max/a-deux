@@ -1,0 +1,648 @@
+extends Node
+## État de la partie et règles du jeu (logique séparée de la présentation).
+## Les écrans appellent ces méthodes ; les changements sont diffusés par signaux.
+
+signal changed                      # n'importe quelle donnée a changé
+signal coins_changed(amount: float)
+signal level_up(level: int)
+signal video_published(video: Dictionary)
+signal production_changed
+signal mission_ready(id: String)
+signal trophy_unlocked(id: String)
+signal toast(text: String, icon: String)
+signal profile_changed               # apparence / chambre / couleurs modifiées
+signal property_changed
+signal city_changed
+
+const TICK_S := 1.0
+const AUTOSAVE_S := 20.0
+
+var state: Dictionary = {}
+var save_dir := SaveManager.DEFAULT_DIR
+var load_status := "none"
+var offline_summary: Dictionary = {}
+var rng := RandomNumberGenerator.new()
+var _tick_acc := 0.0
+var _save_acc := 0.0
+var _dirty := false
+var paused_sim := false
+
+
+func _ready() -> void:
+	rng.randomize()
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	get_tree().set_auto_accept_quit(false)
+	load_game()
+
+
+func now() -> float:
+	return Time.get_unix_time_from_system()
+
+
+# ------------------------------------------------------------------ état
+func default_state() -> Dictionary:
+	var gear := {}
+	for s in DB.slots:
+		gear[s.id] = s.tiers[0].id
+	return {
+		"version": SaveManager.VERSION,
+		"created_at": now(),
+		"last_seen": now(),
+		"trend_seed": randi() % 100000,
+		"profile": {
+			"onboarding_done": false, "tutorial_done": false, "tutorial_step": 0,
+			"channel_name": "", "pseudo": "", "age": int(DB.options.age.default),
+			"avatar": default_avatar(),
+			"creator_types": [], "personality": [], "dream": "",
+			"room_style": "cosy", "color_primary": "#A83CFF", "color_accent": "#FF62D0",
+			"toby_adopted": false, "banner": 0, "description": "",
+		},
+		"res": {"coins": float(DB.economy.start_coins), "xp": 0.0, "level": 1, "subs": 0.0,
+			"views_total": 0.0, "revenue_total": 0.0, "loyalty": 10.0, "reputation": 50.0},
+		"pending_coins": 0.0,
+		"videos": [],
+		"production": {},
+		"last_publish": 0.0,
+		"gear": gear,
+		"gear_levels": {},
+		"properties": {"owned": ["small_room"], "active": "small_room"},
+		"city": {"current": "nova_bay", "unlocked": ["nova_bay"], "visited": ["nova_bay"]},
+		"missions": {"claimed": [], "daily_date": "", "daily": [], "daily_base": {}},
+		"trophies": [],
+		"stats": {"counters": {}, "history": [], "by_cat": {}},
+		"toby": {"happiness": 80.0, "boost_until": 0.0, "accessory": "bandana"},
+		"settings": {"music": 0.6, "sfx": 0.9, "ambience": 0.35, "vibration": true,
+			"reduced_motion": false, "lang": Loc.lang, "quality": "medium", "text_scale": 1.0,
+			"ambiance": "auto"},
+		"purchases": [],
+	}
+
+
+func default_avatar() -> Dictionary:
+	return {"body": "regular", "skin": 1, "face": "round", "eyes": 0, "eye_shape": "round",
+		"brows": "soft", "nose": "button", "mouth": "smile", "hair": "tousled", "hair_color": 1,
+		"top": "hoodie", "top_color": 0, "bottom": "pants", "bottom_color": 0, "shoes": "sneakers",
+		"shoes_color": 1, "glasses": "none", "hat": "none", "extra": "none", "accent_color": 4}
+
+
+## Fusion profonde : ajoute les nouveaux champs sans écraser la progression.
+func _fill_defaults(target: Dictionary, defaults: Dictionary) -> void:
+	for k in defaults:
+		if not target.has(k):
+			target[k] = defaults[k]
+		elif typeof(defaults[k]) == TYPE_DICTIONARY and typeof(target[k]) == TYPE_DICTIONARY and not k in ["gear_levels", "by_cat", "counters", "daily_base"]:
+			_fill_defaults(target[k], defaults[k])
+
+
+func load_game() -> void:
+	var r := SaveManager.load_state(save_dir)
+	load_status = r.status
+	if r.state == null:
+		state = default_state()
+	else:
+		state = r.state
+		_fill_defaults(state, default_state())
+	Loc.set_lang(state.settings.get("lang", Loc.lang))
+	Sfx.apply_settings(state.settings)
+	# progression hors ligne
+	offline_summary = {}
+	if state.profile.onboarding_done:
+		offline_summary = Sim.offline(state, now())
+		_after_progress()
+	state.last_seen = now()
+	_ensure_daily()
+
+
+func save_game() -> void:
+	state.last_seen = now()
+	var err := SaveManager.save(state, save_dir)
+	if err != OK:
+		push_warning("Sauvegarde impossible : %s" % err)
+	_dirty = false
+
+
+func reset_game() -> void:
+	state = default_state()
+	save_game()
+	changed.emit()
+
+
+func mark_dirty() -> void:
+	_dirty = true
+	changed.emit()
+
+
+func _process(delta: float) -> void:
+	if state.is_empty() or not state.profile.onboarding_done:
+		return
+	_tick_acc += delta
+	_save_acc += delta
+	if _tick_acc >= TICK_S and not paused_sim:
+		_tick_acc = 0.0
+		var t := now()
+		if t < float(state.last_seen) - 5.0:
+			# horloge reculée pendant la partie : on resynchronise sans pénalité
+			state.last_seen = t
+		var a := Sim.advance(state, t, true)
+		state.last_seen = t
+		if a.views > 0.0 or a.coins > 0.0:
+			_after_progress()
+			changed.emit()
+		_update_production(t)
+	if _save_acc >= AUTOSAVE_S:
+		_save_acc = 0.0
+		save_game()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		if not state.is_empty():
+			save_game()
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		get_tree().quit()
+	if what == NOTIFICATION_APPLICATION_RESUMED and not state.is_empty() and state.profile.onboarding_done:
+		offline_summary = Sim.offline(state, now())
+		state.last_seen = now()
+		_after_progress()
+		changed.emit()
+
+
+# --------------------------------------------------------------- compteurs
+func counter(id: String) -> float:
+	match id:
+		"subs": return float(state.res.subs)
+		"views_total": return float(state.res.views_total)
+		"level": return float(state.res.level)
+		"revenue_total": return float(state.res.revenue_total)
+		"cities_visited": return float(state.city.visited.size())
+		"properties": return float(state.properties.owned.size())
+		"videos_fav":
+			var fav: Array = state.profile.creator_types
+			var n := 0.0
+			for c in fav:
+				n += float(state.stats.by_cat.get(c, 0))
+			return n
+	return float(state.stats.counters.get(id, 0))
+
+
+func bump(id: String, amount := 1.0) -> void:
+	state.stats.counters[id] = float(state.stats.counters.get(id, 0)) + amount
+	_check_missions()
+
+
+# ---------------------------------------------------------------- monnaie
+func coins() -> float:
+	return float(state.res.coins)
+
+
+func can_afford(price: float) -> bool:
+	return coins() >= price - 0.001
+
+
+func spend(price: float, item: String) -> bool:
+	if not can_afford(price):
+		return false
+	state.res.coins = coins() - price
+	state.purchases.append({"t": now(), "item": item, "price": price})
+	if state.purchases.size() > 300:
+		state.purchases = state.purchases.slice(-300)
+	coins_changed.emit(-price)
+	mark_dirty()
+	return true
+
+
+func give_coins(amount: float) -> void:
+	state.res.coins = coins() + amount
+	coins_changed.emit(amount)
+	mark_dirty()
+
+
+func collect() -> float:
+	var p := floor(float(state.pending_coins))
+	if p < 1.0:
+		return 0.0
+	state.pending_coins = float(state.pending_coins) - p
+	give_coins(p)
+	bump("collects")
+	bump("coins_collected", p)
+	return p
+
+
+func add_xp(amount: float) -> void:
+	var res: Dictionary = state.res
+	res.xp = float(res.xp) + amount
+	var max_level := int(DB.economy.get("max_level", 100))
+	while int(res.level) < max_level and float(res.xp) >= Sim.xp_needed(int(res.level)):
+		res.xp = float(res.xp) - Sim.xp_needed(int(res.level))
+		res.level = int(res.level) + 1
+		level_up.emit(int(res.level))
+	_check_missions()
+	mark_dirty()
+
+
+# ------------------------------------------------------------- production
+func is_producing() -> bool:
+	return not state.production.is_empty()
+
+
+func start_production(draft: Dictionary) -> void:
+	var t := now()
+	var times := Sim.production_times(state, draft.get("format", "video"), t)
+	state.production = {"draft": draft, "start": t, "film": times.film, "edit": times.edit, "film_done": false, "edit_done": false}
+	production_changed.emit()
+	mark_dirty()
+
+
+## Étape de production : "film", "edit" ou "ready".
+func production_stage(t := -1.0) -> String:
+	if not is_producing():
+		return ""
+	if t < 0:
+		t = now()
+	var p: Dictionary = state.production
+	var elapsed := t - float(p.start)
+	if elapsed < float(p.film):
+		return "film"
+	if elapsed < float(p.film) + float(p.edit):
+		return "edit"
+	return "ready"
+
+
+func production_progress(t := -1.0) -> float:
+	if not is_producing():
+		return 0.0
+	if t < 0:
+		t = now()
+	var p: Dictionary = state.production
+	var stage := production_stage(t)
+	var elapsed := t - float(p.start)
+	if stage == "film":
+		return elapsed / float(p.film)
+	if stage == "edit":
+		return (elapsed - float(p.film)) / float(p.edit)
+	return 1.0
+
+
+func _update_production(t: float) -> void:
+	if not is_producing():
+		return
+	var p: Dictionary = state.production
+	var st := production_stage(t)
+	if st != "film" and not p.film_done:
+		p.film_done = true
+		production_changed.emit()
+	if st == "ready" and not p.edit_done:
+		p.edit_done = true
+		production_changed.emit()
+
+
+## Mini-jeu réussi : améliore le score de tournage ou de montage.
+func set_minigame_score(kind: String, score: float) -> void:
+	if not is_producing():
+		return
+	state.production.draft[kind + "_score"] = clampf(score, 0.0, 1.0)
+	if score >= 0.9:
+		bump("minigame_perfect")
+	mark_dirty()
+
+
+func publish() -> Dictionary:
+	if production_stage() != "ready":
+		return {}
+	var t := now()
+	var draft: Dictionary = state.production.draft
+	var v := Sim.make_video(state, draft, t, rng)
+	_seed_comments(v, 3)
+	state.videos.append(v)
+	state.production = {}
+	state.last_publish = t
+	Sim.advance(state, t, true)
+	var counters: Dictionary = state.stats.counters
+	bump("videos_published")
+	if v.format == "short":
+		bump("shorts_published")
+	if float(v.trend) > 0.0:
+		bump("trend_videos")
+	state.stats.by_cat[v.category] = int(state.stats.by_cat.get(v.category, 0)) + 1
+	add_xp(Sim.xp_for_video(v, state, t))
+	_after_progress()
+	video_published.emit(v)
+	production_changed.emit()
+	save_game()
+	return v
+
+
+# ------------------------------------------------------------ communauté
+func _username() -> String:
+	var a: Array = DB.community.user_a
+	var b: Array = DB.community.user_b
+	return "%s%s%d" % [a[rng.randi() % a.size()], b[rng.randi() % b.size()], rng.randi_range(1, 99)]
+
+
+func _comment_text(v: Dictionary) -> Dictionary:
+	var c: Dictionary = DB.community
+	var pool_id := ""
+	var kind := "fan"
+	var q := float(v.quality)
+	var roll := rng.randf()
+	if v.get("toby", false) and roll < 0.35:
+		pool_id = "toby"
+		kind = "toby"
+	elif roll < 0.6 and c.category.has(v.category):
+		pool_id = "category/" + str(v.category)
+	elif roll < 0.75:
+		pool_id = "requests"
+		kind = "request"
+	if pool_id == "" or _comment_pool(pool_id).is_empty():
+		pool_id = "generic_good" if q > 0.55 else ("generic_ok" if q > 0.3 else "generic_low")
+	var pool := _comment_pool(pool_id)
+	var i := rng.randi() % pool.size()
+	return {"text": _fill_comment(str(pool[i])), "kind": kind, "pool": pool_id, "i": i}
+
+
+func _comment_pool(pool_id: String) -> Array:
+	var c: Dictionary = DB.community
+	if pool_id.begins_with("category/"):
+		return Loc.list(c.category.get(pool_id.substr(9), {}))
+	return Loc.list(c.get(pool_id, {}))
+
+
+func _fill_comment(text: String) -> String:
+	return text.replace("{pseudo}", str(state.profile.pseudo)).replace("{toby}", "Toby")
+
+
+## Texte d'un commentaire dans la langue actuelle (les commentaires stockent
+## une référence à la bibliothèque ; le texte enregistré sert de secours).
+func comment_text(cm: Dictionary) -> String:
+	if cm.has("p"):
+		var pool := _comment_pool(str(cm.p))
+		var i := int(cm.get("i", -1))
+		if i >= 0 and i < pool.size():
+			return _fill_comment(str(pool[i]))
+	return str(cm.get("t", ""))
+
+
+func _seed_comments(v: Dictionary, n: int) -> void:
+	for i in n:
+		var ct := _comment_text(v)
+		v.comments.append({"u": _username(), "t": ct.text, "k": ct.kind, "p": ct.pool, "i": ct.i, "likes": rng.randi_range(0, 12), "r": ""})
+
+
+## Les commentaires arrivent au fil des vues (plafonnés pour rester lisibles).
+func _grow_comments() -> void:
+	for v in state.videos:
+		var target := mini(14, 3 + int(floor(log(float(v.views) + 1.0) / log(10.0) * 2.2)))
+		if v.comments.size() < target:
+			_seed_comments(v, 1)
+
+
+func reply(video_id: String, index: int, reply_id: String) -> void:
+	for v in state.videos:
+		if v.id == video_id and index >= 0 and index < v.comments.size():
+			var cm: Dictionary = v.comments[index]
+			if cm.r != "":
+				return
+			cm.r = reply_id
+			var rp := {}
+			for r in DB.community.replies:
+				if r.id == reply_id:
+					rp = r
+			var gain := float(rp.get("loyalty", 1.0)) * (1.0 + float(Sim.bonuses(state, now()).loyalty_gain))
+			state.res.loyalty = clampf(float(state.res.loyalty) + gain * 0.6, 0.0, 100.0)
+			bump("replies")
+			mark_dirty()
+			return
+
+
+# --------------------------------------------------------------- matériel
+func gear_tier(slot_id: String) -> Dictionary:
+	return DB.tier(state.gear.get(slot_id, ""))
+
+
+func buy_next_gear(slot_id: String) -> bool:
+	var cur := gear_tier(slot_id)
+	var nxt := DB.next_tier(slot_id, cur.get("id", ""))
+	if nxt.is_empty() or int(state.res.level) < int(nxt.level):
+		return false
+	if not spend(float(nxt.price), nxt.id):
+		return false
+	state.gear[slot_id] = nxt.id
+	bump("gear_bought")
+	toast.emit(Loc.t("toast_installed", {"item": Loc.n(nxt.name)}), DB.slot(slot_id).icon)
+	profile_changed.emit()
+	save_game()
+	return true
+
+
+func upgrade_gear(slot_id: String) -> bool:
+	var cur := gear_tier(slot_id)
+	var lvl := Sim.gear_level(state, cur.id)
+	if lvl >= int(DB.equipment.max_level):
+		return false
+	var cost := Sim.upgrade_cost(cur, lvl)
+	if not spend(cost, cur.id + "+%d" % (lvl + 1)):
+		return false
+	state.gear_levels[cur.id] = lvl + 1
+	bump("gear_upgrades")
+	save_game()
+	return true
+
+
+# ------------------------------------------------------------ immobilier
+func buy_property(id: String) -> bool:
+	var p := DB.prop(id)
+	if p.is_empty() or id in state.properties.owned or int(state.res.level) < int(p.level):
+		return false
+	if not spend(float(p.price), id):
+		return false
+	state.properties.owned.append(id)
+	toast.emit(Loc.t("toast_property", {"name": Loc.n(p.name)}), "house")
+	save_game()
+	return true
+
+
+func move_to(id: String) -> bool:
+	if not id in state.properties.owned:
+		return false
+	state.properties.active = id
+	property_changed.emit()
+	save_game()
+	return true
+
+
+# ----------------------------------------------------------------- villes
+func travel(id: String) -> bool:
+	var c := DB.city(id)
+	if c.is_empty() or int(state.res.level) < int(c.level) or id == state.city.current:
+		return false
+	if not id in state.city.unlocked:
+		if not spend(float(c.travel_cost), "travel:" + id):
+			return false
+		state.city.unlocked.append(id)
+	if not id in state.city.visited:
+		state.city.visited.append(id)
+	state.city.current = id
+	_check_missions()
+	city_changed.emit()
+	save_game()
+	return true
+
+
+# ------------------------------------------------------------------- Toby
+func adopt_toby() -> void:
+	state.profile.toby_adopted = true
+	profile_changed.emit()
+	toast.emit(Loc.t("toast_toby_adopted"), "toby")
+	save_game()
+
+
+func pet_toby() -> void:
+	if not state.profile.toby_adopted:
+		return
+	var tb: Dictionary = state.toby
+	tb.happiness = minf(100.0, float(tb.happiness) + 8.0)
+	tb.boost_until = now() + float(DB.economy.toby_boost_minutes) * 60.0
+	bump("toby_pets")
+	mark_dirty()
+
+
+# --------------------------------------------------------------- missions
+func _ensure_daily() -> void:
+	var today := Time.get_date_string_from_system(true)
+	var m: Dictionary = state.missions
+	if m.daily_date == today:
+		return
+	m.daily_date = today
+	var pool: Array = DB.progression.daily_pool.duplicate()
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(today + str(state.trend_seed))
+	for i in range(pool.size() - 1, 0, -1):
+		var j := r.randi_range(0, i)
+		var tmp = pool[i]
+		pool[i] = pool[j]
+		pool[j] = tmp
+	m.daily = []
+	m.daily_base = {}
+	for i in mini(3, pool.size()):
+		m.daily.append(pool[i].id)
+		m.daily_base[pool[i].id] = counter(pool[i].counter)
+
+
+func mission_list() -> Array:
+	## Missions actives : tutoriel (une à la fois), carrière (3), quotidiennes (3).
+	var out: Array = []
+	var claimed: Array = state.missions.claimed
+	var tuto_left := false
+	for m in DB.progression.tutorial:
+		if not m.id in claimed:
+			out.append(_mission_view(m, "tutorial"))
+			tuto_left = true
+			break
+	var n := 0
+	for m in DB.progression.career:
+		if not m.id in claimed:
+			out.append(_mission_view(m, "career"))
+			n += 1
+			if n >= (2 if tuto_left else 3):
+				break
+	_ensure_daily()
+	for id in state.missions.daily:
+		var key: String = "daily:" + state.missions.daily_date + ":" + id
+		var d := DB.daily(id)
+		var mv := _mission_view(d, "daily")
+		mv.id = key
+		mv.progress = counter(d.counter) - float(state.missions.daily_base.get(id, 0))
+		mv.done = mv.progress >= float(d.target)
+		mv.claimed = key in claimed
+		var lvl := int(state.res.level)
+		mv.reward = {"coins": round((80 + lvl * 35) * float(d.get("reward_mult", 1.0))), "xp": 10 + lvl * 2}
+		out.append(mv)
+	return out
+
+
+func _mission_view(m: Dictionary, kind: String) -> Dictionary:
+	var fav := ""
+	if not state.profile.creator_types.is_empty():
+		fav = Loc.n(DB.cat(state.profile.creator_types[0]).get("name", {}))
+	var prog := counter(m.counter)
+	return {"id": m.id, "kind": kind, "title": Loc.n(m.title).replace("{fav}", fav), "progress": prog,
+		"target": float(m.target), "done": prog >= float(m.target), "claimed": m.id in state.missions.claimed,
+		"reward": m.get("reward", {})}
+
+
+func claim_mission(id: String) -> bool:
+	if id in state.missions.claimed:
+		return false     # jamais deux fois la même récompense
+	for mv in mission_list():
+		if mv.id == id and mv.done:
+			state.missions.claimed.append(id)
+			give_coins(float(mv.reward.get("coins", 0)))
+			add_xp(float(mv.reward.get("xp", 0)))
+			Sfx.play("chime")
+			save_game()
+			return true
+	return false
+
+
+func _check_missions() -> void:
+	for mv in mission_list():
+		if mv.done and not mv.claimed:
+			mission_ready.emit(mv.id)
+
+
+# ------------------------------------------------------- trophées & suivi
+func _after_progress() -> void:
+	_grow_comments()
+	for tr in DB.progression.trophies:
+		if float(state.res.subs) >= float(tr.subs) and not tr.id in state.trophies:
+			state.trophies.append(tr.id)
+			give_coins(float(tr.reward))
+			trophy_unlocked.emit(tr.id)
+	_record_history()
+	_check_missions()
+
+
+func _record_history() -> void:
+	var h: Array = state.stats.history
+	var t := now()
+	var interval := float(DB.economy.history_interval_s)
+	if h.is_empty() or t - float(h[-1][0]) >= interval:
+		h.append([t, float(state.res.subs), float(state.res.views_total), float(state.res.revenue_total)])
+		var mx := int(DB.economy.history_max)
+		if h.size() > mx:
+			# sous-échantillonne la moitié la plus ancienne
+			var half := h.size() / 2
+			var old: Array = []
+			for i in range(0, half, 2):
+				old.append(h[i])
+			state.stats.history = old + h.slice(half)
+
+
+# ------------------------------------------------------------------ profil
+func set_profile(key: String, value) -> void:
+	state.profile[key] = value
+	if key in ["avatar", "room_style", "color_primary", "color_accent", "toby_adopted"]:
+		profile_changed.emit()
+	mark_dirty()
+
+
+func finish_onboarding() -> void:
+	state.profile.onboarding_done = true
+	state.last_seen = now()
+	_ensure_daily()
+	save_game()
+
+
+func apply_settings() -> void:
+	Sfx.apply_settings(state.settings)
+	Loc.set_lang(state.settings.lang)
+	mark_dirty()
+
+
+func dream_progress() -> Dictionary:
+	var d := DB.dream(state.profile.get("dream", ""))
+	if d.is_empty():
+		return {}
+	var g: Dictionary = d.goal
+	var v := counter(g.stat)
+	return {"name": Loc.n(d.name), "value": v, "target": float(g.target), "ratio": clampf(v / float(g.target), 0.0, 1.0), "icon": d.icon}

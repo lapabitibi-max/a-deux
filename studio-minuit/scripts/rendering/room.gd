@@ -1,0 +1,1112 @@
+class_name Room
+extends Node3D
+## Pièce du joueur en diorama isométrique (vue en coupe, deux murs).
+## Tout est reconstruit depuis l'état de jeu : propriété (taille, sol, fenêtres,
+## extras), style de chambre, couleurs préférées, niveau de chaque matériel,
+## trophées gagnés, types de créateur, Toby adopté.
+## Expose : points d'intérêt (spots), grille de navigation, zones touchables.
+
+const CELL := 0.25
+const DESK_H := 0.74
+const SEAT_H := 0.39
+const DARK := Color("#2B2440")
+const GREY := Color("#9A97A8")
+const OFFWHITE := Color("#F4F1FA")
+const GOLD := Color("#FFD45C")
+
+var W := 6.0
+var D := 6.0
+var H := 2.55
+var bx := -3.0
+var bz := -3.0
+var style: Dictionary = {}
+var primary := Color("#A83CFF")
+var accent := Color("#FF62D0")
+var spots := {}                # nom -> {"pos": Vector3, "yaw": float}
+var gear_nodes := {}           # slot -> Node3D (pour l'animation d'achat)
+var astar := AStarGrid2D.new()
+var toby_points: Array[Vector3] = []
+var lamp_on := true
+var phase := "night"
+
+var _window_mats: Array[StandardMaterial3D] = []
+var _lamp_light: OmniLight3D
+var _lamp_shade: MeshInstance3D
+var _key_light: OmniLight3D
+var _key_energy := 0.0
+var _blinkers: Array[MeshInstance3D] = []
+var _desk_x := 0.0
+var _desk_w := 1.3
+var _t := 0.0
+
+
+func _c(v) -> Color:
+	return Color(str(v))
+
+
+# =================================================================== build
+func build(st: Dictionary) -> void:
+	for ch in get_children():
+		ch.free()
+	spots.clear()
+	gear_nodes.clear()
+	toby_points.clear()
+	_window_mats.clear()
+	_blinkers.clear()
+	_key_light = null
+	var prof: Dictionary = st.get("profile", {})
+	var prop := DB.prop(st.get("properties", {}).get("active", "small_room"))
+	var lay: Dictionary = prop.get("layout", {"w": 6.0, "d": 6.0, "h": 3.0, "windows": 1, "floor": "wood", "extras": []})
+	W = float(lay.w)
+	D = float(lay.d)
+	H = float(lay.h) * 0.85
+	bx = -W / 2.0
+	bz = -D / 2.0
+	style = DB.style(str(prof.get("room_style", "cosy")))
+	if style.is_empty():
+		style = DB.options.room_styles[0]
+	primary = _c(prof.get("color_primary", "#A83CFF"))
+	accent = _c(prof.get("color_accent", "#FF62D0"))
+	var extras: Array = lay.get("extras", [])
+	var decor_i := DB.tier_index("decor", str(st.gear.get("decor", "set_basic")))
+	_init_nav()
+
+	_build_shell(str(lay.get("floor", "wood")), int(lay.get("windows", 1)), extras)
+	_build_bed()
+	_build_nightstand()
+	_build_desk(decor_i, st)
+	_build_film_area(st, extras)
+	_build_trophies(st.get("trophies", []))
+	_build_door()
+	_build_plant(Vector3(W / 2.0 - 0.38, 0, bz + 0.38), 1.0)
+	_build_props(prof.get("creator_types", []))
+	_build_extras(extras)
+	if prof.get("toby_adopted", false):
+		_build_toby_bed()
+	if str(prof.get("channel_name", "")) != "":
+		_build_neon(str(prof.channel_name), decor_i)
+	# points où Toby peut se promener
+	for p in [Vector3(bx + W * 0.55, 0, bz + D * 0.68), Vector3(bx + W * 0.3, 0, bz + D * 0.45),
+			Vector3(W / 2.0 - 0.9, 0, D / 2.0 - 0.9), Vector3(bx + W * 0.7, 0, bz + D * 0.4)]:
+		toby_points.append(nearest_free(p))
+	_spot("center", Vector3(bx + W * 0.5, 0, bz + D * 0.62), 0.6)
+	set_phase(phase)
+
+
+func _spot(id: String, pos: Vector3, yaw: float) -> void:
+	spots[id] = {"pos": pos, "yaw": yaw}
+
+
+func spot(id: String) -> Dictionary:
+	return spots.get(id, spots.get("center", {"pos": Vector3.ZERO, "yaw": 0.0}))
+
+
+# =================================================================== navigation
+func _init_nav() -> void:
+	astar = AStarGrid2D.new()
+	astar.region = Rect2i(0, 0, int(ceil(W / CELL)), int(ceil(D / CELL)))
+	astar.cell_size = Vector2(1, 1)
+	astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	astar.update()
+	# bord de sécurité le long des murs
+	for x in astar.region.size.x:
+		astar.set_point_solid(Vector2i(x, 0), true)
+	for y in astar.region.size.y:
+		astar.set_point_solid(Vector2i(0, y), true)
+
+
+func _cell(p: Vector3) -> Vector2i:
+	return Vector2i(clampi(int((p.x - bx) / CELL), 0, astar.region.size.x - 1), clampi(int((p.z - bz) / CELL), 0, astar.region.size.y - 1))
+
+
+func _cell_pos(c: Vector2i) -> Vector3:
+	return Vector3(bx + (c.x + 0.5) * CELL, 0, bz + (c.y + 0.5) * CELL)
+
+
+## Bloque un rectangle (centre x/z, taille x/z) pour la navigation.
+func _blk(cx: float, cz: float, sx: float, sz: float) -> void:
+	var a := _cell(Vector3(cx - sx / 2.0 + 0.02, 0, cz - sz / 2.0 + 0.02))
+	var b := _cell(Vector3(cx + sx / 2.0 - 0.02, 0, cz + sz / 2.0 - 0.02))
+	for x in range(a.x, b.x + 1):
+		for y in range(a.y, b.y + 1):
+			astar.set_point_solid(Vector2i(x, y), true)
+
+
+func nearest_free(p: Vector3) -> Vector3:
+	var c := _cell(p)
+	if not astar.is_point_solid(c):
+		return Vector3(p.x, 0, p.z)
+	for r in range(1, 12):
+		for dx in range(-r, r + 1):
+			for dy in range(-r, r + 1):
+				var q := c + Vector2i(dx, dy)
+				if astar.is_in_boundsv(q) and not astar.is_point_solid(q):
+					return _cell_pos(q)
+	return p
+
+
+## Chemin entre deux points (liste de positions au sol).
+func path(from: Vector3, to: Vector3) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var a := _cell(nearest_free(from))
+	var b := _cell(nearest_free(to))
+	var ids := astar.get_id_path(a, b)
+	for i in ids.size():
+		if i == 0:
+			continue
+		out.append(_cell_pos(ids[i]))
+	out.append(Vector3(to.x, 0, to.z))
+	return out
+
+
+# =================================================================== coque
+func _build_shell(floor_kind: String, n_windows: int, extras: Array) -> void:
+	var wall := _c(style.wall)
+	var wall2 := _c(style.wall2)
+	# socle du diorama
+	MK.add(self, MK.rounded_box(Vector3(W + 0.6, 0.42, D + 0.6), 0.14), MK.mat(wall2.darkened(0.35), "soft"), Vector3(-0.1, -0.24, -0.1))
+	# sol texturé
+	var fbase := _c(style.floor)
+	match floor_kind:
+		"wood_light": fbase = fbase.lightened(0.22)
+		"wood_dark": fbase = fbase.darkened(0.35)
+		"tile": fbase = Color("#DCD5EA")
+		"concrete": fbase = Color("#9C97AE")
+		"marble": fbase = Color("#F1ECF7")
+		"glow": fbase = Color("#1F1740")
+	var fl := BoxMesh.new()
+	fl.size = Vector3(W, 0.08, D)
+	MK.add(self, fl, Tex.tri_mat(Tex.floor_tex(floor_kind, fbase, primary), 0.55, "gloss" if floor_kind in ["marble", "tile", "glow"] else "matte", 0.6 if floor_kind == "glow" else 0.0), Vector3(0, -0.04, 0))
+	# murs
+	var wkind := {"cosy": "stripes", "minimal": "paint", "gaming": "panels", "vintage": "stripes", "modern": "panels"}.get(str(style.get("id", "cosy")), "paint") as String
+	var wm := Tex.tri_mat(Tex.wall_tex(wkind, wall), 0.7, "toon")
+	var back := BoxMesh.new()
+	back.size = Vector3(W + 0.22, H, 0.22)
+	MK.add(self, back, wm, Vector3(-0.11, H / 2.0, bz - 0.11))
+	var left := BoxMesh.new()
+	left.size = Vector3(0.22, H, D)
+	var lm := wm
+	if "bricks" in extras:
+		lm = Tex.tri_mat(Tex.wall_tex("bricks", Color("#B5654A")), 0.9, "toon")
+	MK.add(self, left, lm, Vector3(bx - 0.11, H / 2.0, 0))
+	# chapeaux de murs (lecture « maquette »)
+	MK.add(self, MK.rounded_box(Vector3(W + 0.3, 0.08, 0.3), 0.03), MK.mat(wall2.lightened(0.25), "soft"), Vector3(-0.15, H + 0.04, bz - 0.11))
+	MK.add(self, MK.rounded_box(Vector3(0.3, 0.08, D + 0.04), 0.03), MK.mat(wall2.lightened(0.25), "soft"), Vector3(bx - 0.11, H + 0.04, 0.02))
+	# plinthes
+	var wood := _c(style.wood)
+	MK.add(self, MK.rounded_box(Vector3(W, 0.1, 0.04), 0.015), MK.mat(wood.lightened(0.15)), Vector3(0, 0.05, bz + 0.02), Vector3.ZERO, Vector3.ONE, false)
+	MK.add(self, MK.rounded_box(Vector3(0.04, 0.1, D), 0.015), MK.mat(wood.lightened(0.15)), Vector3(bx + 0.02, 0.05, 0), Vector3.ZERO, Vector3.ONE, false)
+	# bandeau LED (couleur préférée)
+	MK.add(self, MK.rounded_box(Vector3(W - 0.1, 0.035, 0.035), 0.012), MK.mat(primary, "glow", 2.2), Vector3(0.05, H - 0.1, bz + 0.03), Vector3.ZERO, Vector3.ONE, false)
+	MK.add(self, MK.rounded_box(Vector3(0.035, 0.035, D - 0.1), 0.012), MK.mat(primary, "glow", 2.2), Vector3(bx + 0.03, H - 0.1, 0.05), Vector3.ZERO, Vector3.ONE, false)
+	# fenêtres
+	var panorama := "panorama" in extras or "bay_window" in extras
+	var n_left := 0
+	if n_windows >= 2:
+		n_left = 1
+	if n_windows >= 6 and D >= 10.0:
+		n_left = 2
+	var n_back := maxi(1, n_windows - n_left)
+	# fenêtres du mur du fond : côté bureau (le dessus du lit garde l'enseigne néon)
+	var x0 := bx + 1.85
+	var span := W / 2.0 - 0.15 - x0
+	for i in n_back:
+		var x := x0 + span * (i + 0.5) / n_back
+		var wwid := minf(1.5, span / n_back - 0.45) if not panorama else minf(2.4, span / n_back - 0.3)
+		var wh := 1.05 if not panorama else H - 0.55
+		var cy := 1.55 if not panorama else 0.25 + wh / 2.0
+		_window(Vector3(x, cy, bz + 0.005), Vector2(wwid, wh), 0.0)
+		if i == 0:
+			_spot("window", Vector3(x, 0, bz + 1.1), PI)
+	for i in n_left:
+		var z := bz + 1.05 if i == 0 else bz + D * 0.6
+		_window(Vector3(bx + 0.005, 1.6, z), Vector2(1.3, 1.0), 90.0)
+	MK.hotspot(self, "window", Vector3(1.4, 1.2, 0.3), Vector3(x0 + span * 0.5 / n_back, 1.55, bz + 0.1))
+
+
+func _window(pos: Vector3, size: Vector2, rot_y: float) -> void:
+	var n := MK.node(self, "Window", pos)
+	n.rotation_degrees.y = rot_y
+	var q := QuadMesh.new()
+	q.size = size
+	var m := Tex.panel_mat(Tex.window_view(phase, int(pos.x * 7 + pos.z * 3)))
+	m.set_meta("seed", int(pos.x * 7 + pos.z * 3))
+	_window_mats.append(m)
+	MK.add(n, q, m, Vector3(0, 0, 0.012), Vector3.ZERO, Vector3.ONE, false)
+	var fc := OFFWHITE if str(style.get("id", "")) in ["minimal", "modern"] else _c(style.wood).lightened(0.1)
+	var t := 0.07
+	MK.add(n, MK.rounded_box(Vector3(size.x + t * 2, t, 0.08), 0.02), MK.mat(fc), Vector3(0, size.y / 2.0 + t / 2.0, 0.03))
+	MK.add(n, MK.rounded_box(Vector3(size.x + t * 2 + 0.12, t * 1.3, 0.2), 0.025), MK.mat(fc), Vector3(0, -size.y / 2.0 - t / 2.0, 0.08))
+	MK.add(n, MK.rounded_box(Vector3(t, size.y, 0.08), 0.02), MK.mat(fc), Vector3(-size.x / 2.0 - t / 2.0, 0, 0.03))
+	MK.add(n, MK.rounded_box(Vector3(t, size.y, 0.08), 0.02), MK.mat(fc), Vector3(size.x / 2.0 + t / 2.0, 0, 0.03))
+	MK.add(n, MK.rounded_box(Vector3(0.035, size.y, 0.05), 0.01), MK.mat(fc), Vector3(0, 0, 0.03), Vector3.ZERO, Vector3.ONE, false)
+	# rideaux (couleur du style)
+	var cc := _c(style.rug).lightened(0.15)
+	for sx in [-1, 1]:
+		MK.add(n, MK.rounded_box(Vector3(0.22, size.y + 0.25, 0.06), 0.03), MK.mat(cc, "soft"), Vector3(sx * (size.x / 2.0 + 0.16), 0.0, 0.09))
+	MK.add(n, MK.cyl_mesh(0.018, 0.018, size.x + 0.7, 8), MK.mat(GREY, "metal"), Vector3(0, size.y / 2.0 + 0.16, 0.1), Vector3(0, 0, 90), Vector3.ONE, false)
+
+
+## Ambiance lumineuse : "day", "sunset", "night".
+func set_phase(p: String) -> void:
+	phase = p
+	for m in _window_mats:
+		m.albedo_texture = Tex.window_view(p, int(m.get_meta("seed", 1)))
+	_apply_lamp()
+
+
+func _apply_lamp() -> void:
+	if _lamp_light:
+		var night := phase != "day"
+		_lamp_light.light_energy = (1.4 if phase == "night" else 0.8) if (lamp_on and night) else (0.35 if lamp_on else 0.0)
+	if _lamp_shade:
+		_lamp_shade.material_override = MK.mat(_c(style.lamp), "glow", 1.4) if lamp_on else MK.mat(_c(style.lamp).darkened(0.35), "soft")
+
+
+func toggle_lamp() -> void:
+	lamp_on = not lamp_on
+	_apply_lamp()
+
+
+# =================================================================== mobilier
+func _build_bed() -> void:
+	var wood := _c(style.wood)
+	var bedc := _c(style.bed)
+	var bw := 1.4
+	var bl := 2.05
+	var cx := bx + 0.1 + bw / 2.0
+	var cz := bz + bl / 2.0 + 0.02
+	var n := MK.node(self, "Bed", Vector3(cx, 0, cz))
+	MK.add(n, MK.rounded_box(Vector3(bw, 0.3, bl), 0.06), MK.mat(wood), Vector3(0, 0.2, 0))
+	for p in [Vector3(-bw / 2 + 0.08, 0.03, -bl / 2 + 0.08), Vector3(bw / 2 - 0.08, 0.03, -bl / 2 + 0.08), Vector3(-bw / 2 + 0.08, 0.03, bl / 2 - 0.08), Vector3(bw / 2 - 0.08, 0.03, bl / 2 - 0.08)]:
+		MK.add(n, MK.rounded_box(Vector3(0.1, 0.1, 0.1), 0.03), MK.mat(wood.darkened(0.2)), p)
+	MK.add(n, MK.rounded_box(Vector3(bw - 0.06, 0.18, bl - 0.08), 0.08), MK.mat(OFFWHITE, "soft"), Vector3(0, 0.43, 0.01))
+	# couverture à carreaux
+	var blanket := MK.add(n, MK.rounded_box(Vector3(bw, 0.12, bl * 0.62), 0.06), Tex.tri_mat(Tex.fabric_tex(bedc, accent), 1.6, "toon"), Vector3(0, 0.5, bl * 0.18))
+	blanket.name = "Blanket"
+	MK.add(n, MK.rounded_box(Vector3(bw + 0.02, 0.06, 0.3), 0.03), MK.mat(bedc.lightened(0.2), "soft"), Vector3(0, 0.54, -0.04))
+	# oreillers
+	MK.add(n, MK.rounded_box(Vector3(0.55, 0.14, 0.34), 0.07), MK.mat(OFFWHITE.darkened(0.03), "soft"), Vector3(-0.3, 0.57, -bl / 2 + 0.3), Vector3(-8, 0, 0))
+	MK.add(n, MK.rounded_box(Vector3(0.55, 0.14, 0.34), 0.07), MK.mat(accent.lightened(0.45), "soft"), Vector3(0.3, 0.57, -bl / 2 + 0.3), Vector3(-8, 0, 0))
+	# tête de lit
+	MK.add(n, MK.rounded_box(Vector3(bw + 0.08, 0.9, 0.1), 0.05), MK.mat(wood.darkened(0.08)), Vector3(0, 0.55, -bl / 2 - 0.02))
+	MK.add(n, MK.rounded_box(Vector3(bw - 0.2, 0.55, 0.08), 0.06), MK.mat(bedc.darkened(0.15), "soft"), Vector3(0, 0.62, -bl / 2 + 0.03))
+	_blk(cx, cz, bw + 0.1, bl + 0.1)
+	MK.hotspot(n, "bed", Vector3(bw, 0.8, bl), Vector3(0, 0.4, 0))
+	_spot("bed", Vector3(cx + bw / 2.0 + 0.35, 0, cz + 0.2), -PI / 2.0)
+	_spot("bed_lie", Vector3(cx, 0.6, cz - 0.15), 0.0)
+
+
+func _build_nightstand() -> void:
+	var wood := _c(style.wood)
+	var x := bx + 0.1 + 1.4 + 0.3
+	var z := bz + 0.3
+	var n := MK.node(self, "Nightstand", Vector3(x, 0, z))
+	MK.add(n, MK.rounded_box(Vector3(0.46, 0.5, 0.42), 0.05), MK.mat(wood.lightened(0.05)), Vector3(0, 0.25, 0))
+	MK.add(n, MK.rounded_box(Vector3(0.38, 0.16, 0.02), 0.02), MK.mat(wood.darkened(0.12)), Vector3(0, 0.33, 0.21))
+	MK.add(n, MK.sphere_mesh(0.018), MK.mat(GOLD, "metal"), Vector3(0, 0.33, 0.23))
+	# lampe de chevet
+	MK.add(n, MK.cyl_mesh(0.07, 0.09, 0.05, 16), MK.mat(DARK), Vector3(0, 0.525, 0))
+	MK.add(n, MK.cyl_mesh(0.015, 0.015, 0.22, 8), MK.mat(GOLD, "metal"), Vector3(0, 0.66, 0))
+	_lamp_shade = MK.add(n, MK.cyl_mesh(0.09, 0.15, 0.18, 18), MK.mat(_c(style.lamp), "glow", 1.4), Vector3(0, 0.82, 0))
+	_lamp_light = OmniLight3D.new()
+	_lamp_light.light_color = _c(style.lamp)
+	_lamp_light.omni_range = 3.2
+	_lamp_light.light_energy = 1.2
+	_lamp_light.position = Vector3(0, 0.9, 0.15)
+	n.add_child(_lamp_light)
+	# réveil + petite plante
+	MK.add(n, MK.rounded_box(Vector3(0.1, 0.07, 0.05), 0.015), MK.mat(DARK), Vector3(0.14, 0.535, 0.08))
+	MK.add(n, MK.rounded_box(Vector3(0.07, 0.03, 0.005), 0.005), MK.mat(primary, "glow", 1.5), Vector3(0.14, 0.54, 0.106), Vector3.ZERO, Vector3.ONE, false)
+	_blk(x, z, 0.5, 0.5)
+	MK.hotspot(n, "lamp", Vector3(0.5, 1.0, 0.5), Vector3(0, 0.5, 0))
+
+
+# ------------------------------------------------------------------ bureau
+func _build_desk(decor_i: int, st: Dictionary) -> void:
+	var wood := _c(style.wood)
+	_desk_w = [1.25, 1.3, 1.6, 1.6, 2.0, 2.2, 2.4][clampi(decor_i, 0, 6)]
+	var dd := 0.68 if decor_i >= 2 else 0.6
+	var min_x := bx + 0.1 + 1.4 + 0.55 + _desk_w / 2.0 + 0.05
+	_desk_x = maxf(bx + W * 0.6, min_x)
+	_desk_x = minf(_desk_x, W / 2.0 - 0.8 - _desk_w / 2.0) if W > 6.5 else minf(_desk_x, W / 2.0 - 0.15 - _desk_w / 2.0)
+	_desk_x = maxf(_desk_x, min_x)
+	var dz := bz + dd / 2.0 + 0.04
+	var n := MK.node(self, "Desk", Vector3(_desk_x, 0, dz))
+	gear_nodes["decor"] = n
+	var top_c := wood if decor_i < 5 else (DARK.lightened(0.1) if str(style.get("id", "")) != "cosy" else wood.darkened(0.1))
+	if decor_i == 0:
+		# petite table simple
+		MK.add(n, MK.rounded_box(Vector3(_desk_w, 0.05, dd), 0.02), MK.mat(top_c), Vector3(0, DESK_H - 0.025, 0))
+		for sx in [-1, 1]:
+			for sz in [-1, 1]:
+				MK.add(n, MK.cyl_mesh(0.025, 0.025, DESK_H - 0.05, 8), MK.mat(top_c.darkened(0.2)), Vector3(sx * (_desk_w / 2 - 0.06), (DESK_H - 0.05) / 2.0, sz * (dd / 2 - 0.06)))
+	else:
+		MK.add(n, MK.rounded_box(Vector3(_desk_w, 0.06, dd), 0.025), MK.mat(top_c, "gloss" if decor_i >= 5 else "matte"), Vector3(0, DESK_H - 0.03, 0))
+		# caisson à tiroirs + pied
+		MK.add(n, MK.rounded_box(Vector3(0.42, DESK_H - 0.06, dd - 0.06), 0.03), MK.mat(top_c.darkened(0.08)), Vector3(_desk_w / 2 - 0.24, (DESK_H - 0.06) / 2.0, 0))
+		for i in 3:
+			MK.add(n, MK.rounded_box(Vector3(0.36, 0.16, 0.02), 0.015), MK.mat(top_c.lightened(0.06)), Vector3(_desk_w / 2 - 0.24, 0.13 + i * 0.2, dd / 2 - 0.02))
+			MK.add(n, MK.rounded_box(Vector3(0.1, 0.02, 0.02), 0.008), MK.mat(GREY, "metal"), Vector3(_desk_w / 2 - 0.24, 0.17 + i * 0.2, dd / 2 + 0.005))
+		MK.add(n, MK.rounded_box(Vector3(0.06, DESK_H - 0.06, dd - 0.1), 0.02), MK.mat(top_c.darkened(0.12)), Vector3(-_desk_w / 2 + 0.06, (DESK_H - 0.06) / 2.0, 0))
+	if decor_i >= 4:
+		# LED sous le bureau
+		MK.add(n, MK.rounded_box(Vector3(_desk_w - 0.1, 0.02, 0.02), 0.008), MK.mat(accent, "glow", 2.5), Vector3(0, DESK_H - 0.07, dd / 2 - 0.03), Vector3.ZERO, Vector3.ONE, false)
+	_blk(_desk_x, dz, _desk_w + 0.1, dd + 0.1)
+	# chaise
+	var chair_z := dz + dd / 2.0 + 0.42
+	_build_chair(Vector3(_desk_x - 0.05, 0, chair_z), decor_i)
+	_spot("desk", Vector3(_desk_x - 0.05, 0, chair_z), PI)
+	_spot("desk_front", Vector3(_desk_x - 0.05, 0, chair_z + 0.55), PI)
+	# ordinateur, micro, lumière de bureau
+	var comp_i := DB.tier_index("computer", str(st.gear.get("computer", "pc_old_laptop")))
+	var aud_i := DB.tier_index("audio", str(st.gear.get("audio", "mic_phone")))
+	_build_computer(n, comp_i, dd)
+	_build_audio(n, aud_i, dd)
+	if decor_i >= 3:
+		_build_wall_shelves(decor_i)
+	# décor sur le bureau
+	MK.add(n, MK.cyl_mesh(0.04, 0.035, 0.09, 12), MK.mat(accent.lightened(0.2), "gloss"), Vector3(-_desk_w / 2 + 0.16, DESK_H + 0.045, dd / 2 - 0.15))
+	MK.add(n, MK.torus_mesh(0.02, 0.035, 12, 6), MK.mat(accent.lightened(0.2), "gloss"), Vector3(-_desk_w / 2 + 0.205, DESK_H + 0.05, dd / 2 - 0.15), Vector3(0, 0, 90))
+	MK.hotspot(n, "computer", Vector3(_desk_w, 1.0, dd + 0.2), Vector3(0, DESK_H + 0.3, 0))
+
+
+func _build_chair(pos: Vector3, decor_i: int) -> void:
+	var n := MK.node(self, "Chair", pos)
+	var cc := accent.darkened(0.2) if decor_i >= 1 else _c(style.wood)
+	if decor_i == 0:
+		# tabouret
+		MK.add(n, MK.cyl_mesh(0.2, 0.2, 0.06, 18), MK.mat(cc.lightened(0.1)), Vector3(0, SEAT_H - 0.03, 0))
+		for a in 3:
+			var ang := TAU * a / 3.0
+			MK.add(n, MK.cyl_mesh(0.02, 0.025, SEAT_H - 0.05, 8), MK.mat(cc.darkened(0.15)), Vector3(cos(ang) * 0.13, (SEAT_H - 0.05) / 2.0, sin(ang) * 0.13), Vector3(sin(ang) * 6, 0, -cos(ang) * 6))
+		return
+	var gaming := decor_i >= 5
+	# piètement à roulettes
+	for a in 5:
+		var ang := TAU * a / 5.0
+		MK.add(n, MK.rounded_box(Vector3(0.3, 0.035, 0.05), 0.015), MK.mat(DARK), Vector3(cos(ang) * 0.14, 0.06, sin(ang) * 0.14), Vector3(0, -rad_to_deg(ang), 0))
+		MK.add(n, MK.sphere_mesh(0.03), MK.mat(DARK.darkened(0.3)), Vector3(cos(ang) * 0.27, 0.03, sin(ang) * 0.27))
+	MK.add(n, MK.cyl_mesh(0.03, 0.03, SEAT_H - 0.12, 10), MK.mat(GREY, "metal"), Vector3(0, (SEAT_H - 0.12) / 2.0 + 0.06, 0))
+	MK.add(n, MK.rounded_box(Vector3(0.5, 0.09, 0.48), 0.04), MK.mat(cc, "soft"), Vector3(0, SEAT_H - 0.04, 0))
+	# dossier face au bureau : dans le dos du joueur (côté +z)
+	var bh := 0.75 if gaming else 0.55
+	MK.add(n, MK.rounded_box(Vector3(0.48, bh, 0.09), 0.06), MK.mat(cc, "soft"), Vector3(0, SEAT_H + bh / 2.0 + 0.02, 0.24), Vector3(-8, 0, 0))
+	if gaming:
+		MK.add(n, MK.rounded_box(Vector3(0.12, bh * 0.7, 0.1), 0.04), MK.mat(primary, "soft"), Vector3(0, SEAT_H + bh / 2.0 + 0.05, 0.25), Vector3(-8, 0, 0))
+		for sx in [-1, 1]:
+			MK.add(n, MK.rounded_box(Vector3(0.06, 0.04, 0.32), 0.02), MK.mat(DARK), Vector3(sx * 0.27, SEAT_H + 0.18, 0.02))
+	MK.hotspot(n, "chair", Vector3(0.55, 1.0, 0.55), Vector3(0, 0.5, 0))
+
+
+# ------------------------------------------------------------------ ordinateur
+func _screen(parent: Node3D, size: Vector2, pos: Vector3, kind := "edit", rot := Vector3.ZERO) -> void:
+	var q := QuadMesh.new()
+	q.size = size
+	var mi := MK.add(parent, q, Tex.panel_mat(Tex.screen_tex(primary, kind), 1.15), pos, rot, Vector3.ONE, false)
+	mi.name = "Screen"
+
+
+func _monitor(parent: Node3D, pos: Vector3, w: float, h: float, yaw := 0.0, kind := "edit", curved := false) -> void:
+	var m := MK.node(parent, "Monitor", pos)
+	m.rotation_degrees.y = yaw
+	MK.add(m, MK.rounded_box(Vector3(0.22, 0.02, 0.16), 0.008), MK.mat(DARK), Vector3(0, 0.01, 0))
+	MK.add(m, MK.rounded_box(Vector3(0.05, 0.2, 0.04), 0.012), MK.mat(DARK), Vector3(0, 0.11, -0.02))
+	MK.add(m, MK.rounded_box(Vector3(w, h, 0.04), 0.015), MK.mat(DARK.darkened(0.2), "gloss"), Vector3(0, 0.2 + h / 2.0, 0), Vector3(-4, 0, 0) if not curved else Vector3(-4, 0, 0), Vector3(1, 1, 1))
+	_screen(m, Vector2(w - 0.04, h - 0.04), Vector3(0, 0.2 + h / 2.0, 0.022), kind, Vector3(-4, 0, 0))
+
+
+func _build_computer(desk: Node3D, i: int, dd: float) -> void:
+	var g := MK.node(desk, "Computer", Vector3(0, DESK_H, -0.02))
+	gear_nodes["computer"] = g
+	if i <= 2:
+		# ordinateurs portables
+		var body_c: Color = [Color("#6E6A80"), Color("#3B3550"), Color("#C9CCD8")][i]
+		var thick := [0.04, 0.025, 0.018][i] as float
+		var lap := MK.node(g, "Laptop", Vector3(0, 0, 0.02))
+		if i == 2:
+			# support incliné
+			MK.add(lap, MK.rounded_box(Vector3(0.3, 0.08, 0.22), 0.01), MK.mat(GREY, "metal"), Vector3(0, 0.04, -0.02), Vector3(10, 0, 0))
+			lap.position.y = 0.08
+		MK.add(lap, MK.rounded_box(Vector3(0.42, thick, 0.3), 0.012), MK.mat(body_c, "metal" if i == 2 else "matte"), Vector3(0, thick / 2.0, 0))
+		MK.add(lap, MK.rounded_box(Vector3(0.36, 0.004, 0.14), 0.002), MK.mat(DARK), Vector3(0, thick + 0.002, -0.04))
+		var lid := MK.node(lap, "Lid", Vector3(0, thick, -0.15))
+		lid.rotation_degrees.x = -14
+		MK.add(lid, MK.rounded_box(Vector3(0.42, 0.28, 0.014), 0.012), MK.mat(body_c, "metal" if i == 2 else "matte"), Vector3(0, 0.14, 0))
+		_screen(lid, Vector2(0.38, 0.24), Vector3(0, 0.14, 0.009), "edit")
+		if i == 0:
+			# autocollants sur le vieux portable (face arrière)
+			MK.add(lid, MK.sphere_mesh(0.03), MK.mat(accent, "toon"), Vector3(0.1, 0.18, -0.008), Vector3.ZERO, Vector3(1, 1, 0.15))
+		if i == 2:
+			MK.add(g, MK.rounded_box(Vector3(0.4, 0.02, 0.13), 0.008), MK.mat(OFFWHITE), Vector3(0, 0.01, 0.2))
+		MK.add(g, MK.rounded_box(Vector3(0.06, 0.02, 0.1), 0.01), MK.mat(OFFWHITE if i == 2 else DARK), Vector3(0.3, 0.01, 0.18))
+		return
+	# poste fixe : écran(s), clavier, souris, tour
+	var n_mon := 1 if i <= 4 else (2 if i == 5 else 3)
+	var mw := 0.62 if i != 4 else 0.78
+	var mh := 0.36 if i != 4 else 0.36
+	if n_mon == 1:
+		_monitor(g, Vector3(0, 0, -0.12), mw, mh, 0, "edit", i == 4)
+	elif n_mon == 2:
+		_monitor(g, Vector3(-0.33, 0, -0.1), 0.6, 0.35, 12, "edit")
+		_monitor(g, Vector3(0.33, 0, -0.1), 0.6, 0.35, -12, "stats")
+	else:
+		_monitor(g, Vector3(0, 0.02, -0.14), 0.62, 0.36, 0, "edit")
+		_monitor(g, Vector3(-0.64, 0, -0.04), 0.55, 0.33, 22, "stats")
+		_monitor(g, Vector3(0.64, 0, -0.04), 0.55, 0.33, -22, "chat")
+	MK.add(g, MK.rounded_box(Vector3(0.46, 0.025, 0.15), 0.01), MK.mat(DARK if i != 4 else DARK.darkened(0.2)), Vector3(-0.02, 0.0125, 0.16))
+	if i >= 4:
+		MK.add(g, MK.rounded_box(Vector3(0.44, 0.006, 0.13), 0.004), MK.mat(primary, "glow", 1.8), Vector3(-0.02, 0.027, 0.16), Vector3.ZERO, Vector3.ONE, false)
+	MK.add(g, MK.rounded_box(Vector3(0.3, 0.005, 0.24), 0.004), MK.mat(DARK.lightened(0.15)), Vector3(0.36, 0.003, 0.15))
+	MK.add(g, MK.sphere_mesh(0.035), MK.mat(DARK), Vector3(0.36, 0.015, 0.15), Vector3.ZERO, Vector3(0.8, 0.45, 1.2))
+	# tour à côté du bureau (au sol)
+	var tower := MK.node(desk, "Tower", Vector3(-_desk_w / 2.0 + 0.22, 0, dd / 2.0 - 0.1))
+	var th := 0.48 if i < 6 else 0.6
+	MK.add(tower, MK.rounded_box(Vector3(0.22, th, 0.46), 0.025), MK.mat(DARK if i != 3 else OFFWHITE.darkened(0.08), "gloss"), Vector3(0, th / 2.0 + 0.02, 0))
+	if i >= 4:
+		# panneau vitré + ventilateurs RGB
+		MK.add(tower, MK.rounded_box(Vector3(0.01, th - 0.06, 0.4), 0.005), MK.mat(primary.lightened(0.3), "glass"), Vector3(0.115, th / 2.0 + 0.02, 0), Vector3.ZERO, Vector3.ONE, false)
+		for k in 2:
+			MK.add(tower, MK.torus_mesh(0.05, 0.065, 16, 6), MK.mat(accent if k == 0 else primary, "glow", 2.2), Vector3(0.1, th * 0.35 + k * th * 0.38, 0.05), Vector3(0, 0, 90), Vector3.ONE, false)
+	else:
+		MK.add(tower, MK.sphere_mesh(0.012), MK.mat(Color("#4FE3C1"), "glow", 2.0), Vector3(0, th - 0.05, 0.232), Vector3.ZERO, Vector3.ONE, false)
+	if i >= 7:
+		# baie de serveurs
+		var rack := MK.node(self, "Rack", Vector3(_desk_x + _desk_w / 2.0 + 0.38, 0, bz + 0.32))
+		MK.add(rack, MK.rounded_box(Vector3(0.55, 1.5, 0.55), 0.03), MK.mat(DARK.darkened(0.1), "gloss"), Vector3(0, 0.75, 0))
+		for r in 8:
+			MK.add(rack, MK.rounded_box(Vector3(0.48, 0.12, 0.02), 0.01), MK.mat(DARK.lightened(0.12)), Vector3(0, 0.2 + r * 0.16, 0.28))
+			var led := MK.add(rack, MK.sphere_mesh(0.012), MK.mat(Color("#4FE3C1") if r % 2 == 0 else accent, "glow", 2.4), Vector3(0.18, 0.2 + r * 0.16, 0.295), Vector3.ZERO, Vector3.ONE, false)
+			_blinkers.append(led)
+		_blk(rack.position.x, rack.position.z, 0.6, 0.6)
+
+
+# ------------------------------------------------------------------ audio
+func _build_audio(desk: Node3D, i: int, dd: float) -> void:
+	var g := MK.node(desk, "Audio", Vector3(-_desk_w / 2.0 + 0.3, DESK_H, 0.02))
+	gear_nodes["audio"] = g
+	match i:
+		0:
+			# micro du téléphone : un téléphone posé
+			MK.add(g, MK.rounded_box(Vector3(0.08, 0.012, 0.16), 0.01), MK.mat(DARK), Vector3(0, 0.006, 0.12), Vector3(0, 20, 0))
+			_screen(g, Vector2(0.07, 0.14), Vector3(0, 0.0135, 0.12), "chat", Vector3(-90, 20, 0))
+		1:
+			# micro-cravate + câble enroulé
+			MK.add(g, MK.rounded_box(Vector3(0.06, 0.02, 0.09), 0.01), MK.mat(DARK), Vector3(0, 0.01, 0.12))
+			MK.add(g, MK.torus_mesh(0.05, 0.058, 20, 5), MK.mat(DARK), Vector3(0.1, 0.004, 0.1))
+			MK.add(g, MK.capsule_mesh(0.012, 0.04), MK.mat(DARK.lightened(0.1)), Vector3(0.12, 0.012, 0.18), Vector3(90, 0, 0))
+		2:
+			# micro USB sur petit trépied
+			_mini_tripod(g, Vector3(0, 0, 0.05), 0.16)
+			MK.add(g, MK.capsule_mesh(0.045, 0.2), MK.mat(DARK.lightened(0.08), "gloss"), Vector3(0, 0.26, 0.05))
+			MK.add(g, MK.cyl_mesh(0.046, 0.046, 0.08, 14), MK.mat(GREY, "metal"), Vector3(0, 0.3, 0.05))
+		_:
+			# bras articulé + micro (dynamique ou statique)
+			var arm := MK.node(g, "Arm", Vector3(-0.05, 0, -0.2))
+			MK.add(arm, MK.rounded_box(Vector3(0.06, 0.08, 0.08), 0.01), MK.mat(DARK), Vector3(0, 0.04, 0))
+			MK.add(arm, MK.cyl_mesh(0.012, 0.012, 0.5, 8), MK.mat(DARK), Vector3(0, 0.3, 0.08), Vector3(25, 0, 0))
+			MK.add(arm, MK.cyl_mesh(0.012, 0.012, 0.45, 8), MK.mat(DARK), Vector3(0.0, 0.52, 0.38), Vector3(-70, 0, 0))
+			var mic := MK.node(arm, "Mic", Vector3(0, 0.45, 0.6))
+			if i == 3:
+				MK.add(mic, MK.capsule_mesh(0.04, 0.18), MK.mat(DARK, "gloss"), Vector3.ZERO, Vector3(-20, 0, 0))
+				MK.add(mic, MK.sphere_mesh(0.045), MK.mat(GREY, "metal"), Vector3(0, 0.07, 0.03))
+			else:
+				MK.add(mic, MK.torus_mesh(0.06, 0.07, 18, 6), MK.mat(GREY, "metal"), Vector3.ZERO, Vector3(0, 0, 0))
+				MK.add(mic, MK.capsule_mesh(0.042, 0.2), MK.mat(GOLD if i >= 5 else OFFWHITE.darkened(0.1), "metal"), Vector3.ZERO)
+				# filtre anti-pop
+				MK.add(mic, MK.cyl_mesh(0.08, 0.08, 0.008, 20), MK.mat(DARK, "glass"), Vector3(0, 0.0, 0.14), Vector3(90, 0, 0), Vector3.ONE, false)
+				MK.add(mic, MK.torus_mesh(0.075, 0.085, 20, 5), MK.mat(DARK), Vector3(0, 0.0, 0.14), Vector3(90, 0, 0))
+	if i >= 5:
+		# interface audio (boutons lumineux) + casque sur support
+		MK.add(g, MK.rounded_box(Vector3(0.22, 0.06, 0.14), 0.015), MK.mat(Color("#C83A4E") if i == 5 else DARK), Vector3(0.18, 0.03, 0.12))
+		for k in 2:
+			MK.add(g, MK.torus_mesh(0.016, 0.022, 12, 4), MK.mat(Color("#4FE3C1"), "glow", 2.0), Vector3(0.13 + k * 0.08, 0.06, 0.15), Vector3.ZERO, Vector3.ONE, false)
+		var hs := MK.node(desk, "Headset", Vector3(_desk_w / 2.0 - 0.15, DESK_H, -0.18))
+		MK.add(hs, MK.cyl_mesh(0.05, 0.06, 0.02, 14), MK.mat(DARK), Vector3(0, 0.01, 0))
+		MK.add(hs, MK.cyl_mesh(0.01, 0.01, 0.3, 8), MK.mat(DARK), Vector3(0, 0.16, 0))
+		MK.add(hs, MK.torus_mesh(0.09, 0.11, 20, 6), MK.mat(DARK.lightened(0.1)), Vector3(0, 0.25, 0), Vector3(0, 0, 0), Vector3(1, 1, 0.4))
+		for sx in [-1, 1]:
+			MK.add(hs, MK.cyl_mesh(0.045, 0.045, 0.04, 14), MK.mat(accent), Vector3(sx * 0.1, 0.2, 0), Vector3(0, 0, 90))
+	if i >= 6:
+		# console de mixage + enceintes de monitoring
+		var con := MK.node(self, "Console", Vector3(_desk_x, 0, bz + 0.95 + 0.6))
+		con.position = Vector3(_desk_x + _desk_w / 2.0 + 0.45, 0, bz + 0.9)
+		MK.add(con, MK.rounded_box(Vector3(0.5, 0.7, 0.45), 0.03), MK.mat(DARK.lightened(0.05)), Vector3(0, 0.35, 0))
+		MK.add(con, MK.rounded_box(Vector3(0.48, 0.06, 0.4), 0.02), MK.mat(DARK.darkened(0.2)), Vector3(0, 0.73, 0), Vector3(12, 0, 0))
+		for k in 6:
+			MK.add(con, MK.rounded_box(Vector3(0.02, 0.012, 0.06), 0.004), MK.mat(OFFWHITE), Vector3(-0.2 + k * 0.08, 0.77, 0.02 + (k % 3) * 0.03))
+			var led := MK.add(con, MK.sphere_mesh(0.01), MK.mat(Color("#4FE3C1") if k < 4 else accent, "glow", 2.0), Vector3(-0.2 + k * 0.08, 0.77, -0.12), Vector3.ZERO, Vector3.ONE, false)
+			_blinkers.append(led)
+		_blk(con.position.x, con.position.z, 0.55, 0.5)
+		for sx in [-1, 1]:
+			var sp := MK.node(desk, "Speaker", Vector3(sx * (_desk_w / 2.0 - 0.12), DESK_H, -0.18))
+			MK.add(sp, MK.rounded_box(Vector3(0.16, 0.26, 0.18), 0.02), MK.mat(DARK, "gloss"), Vector3(0, 0.13, 0))
+			MK.add(sp, MK.cyl_mesh(0.05, 0.05, 0.01, 16), MK.mat(GREY, "metal"), Vector3(0, 0.09, 0.09), Vector3(90, 0, 0))
+			MK.add(sp, MK.cyl_mesh(0.02, 0.02, 0.01, 12), MK.mat(GREY, "metal"), Vector3(0, 0.2, 0.09), Vector3(90, 0, 0))
+	if i >= 7:
+		# panneaux acoustiques au mur
+		for r in 2:
+			for k in 3:
+				var px := _desk_x - 0.6 + k * 0.6
+				MK.add(self, MK.rounded_box(Vector3(0.5, 0.42, 0.06), 0.05), MK.mat(primary.darkened(0.35) if (r + k) % 2 == 0 else accent.darkened(0.4), "soft"), Vector3(px, 1.45 + r * 0.48, bz + 0.035))
+	MK.hotspot(g, "mic", Vector3(0.35, 0.6, 0.35), Vector3(0, 0.3, 0))
+
+
+func _mini_tripod(parent: Node3D, pos: Vector3, h: float) -> void:
+	for a in 3:
+		var ang := TAU * a / 3.0 + 0.5
+		MK.add(parent, MK.cyl_mesh(0.007, 0.007, h, 6), MK.mat(DARK), pos + Vector3(cos(ang) * 0.04, h / 2.0, sin(ang) * 0.04), Vector3(sin(ang) * 18, 0, -cos(ang) * 18), Vector3.ONE, false)
+
+
+# ------------------------------------------------------------------ étagères murales
+func _build_wall_shelves(decor_i: int) -> void:
+	var wood := _c(style.wood)
+	var x := _desk_x
+	for r in (2 if decor_i >= 4 else 1):
+		var y := 1.5 + r * 0.42
+		var sw := minf(_desk_w, 1.6)
+		MK.add(self, MK.rounded_box(Vector3(sw, 0.04, 0.24), 0.015), MK.mat(wood.lightened(0.1) if decor_i < 6 else primary.darkened(0.2)), Vector3(x, y, bz + 0.14))
+		if decor_i >= 6:
+			MK.add(self, MK.rounded_box(Vector3(sw - 0.04, 0.01, 0.02), 0.004), MK.mat(accent, "glow", 2.0), Vector3(x, y - 0.025, bz + 0.25), Vector3.ZERO, Vector3.ONE, false)
+		# livres et figurines
+		var bxp := x - sw / 2.0 + 0.1
+		for k in 6:
+			var c: Color = [primary, accent, Color("#4FE3C1"), GOLD, OFFWHITE, primary.lightened(0.3)][(k + r) % 6]
+			if k == 4:
+				MK.add(self, MK.sphere_mesh(0.06), MK.mat(c, "toon"), Vector3(bxp + 0.05, y + 0.08, bz + 0.14))
+				MK.add(self, MK.sphere_mesh(0.035), MK.mat(c.darkened(0.1), "toon"), Vector3(bxp + 0.05, y + 0.17, bz + 0.14))
+				bxp += 0.16
+			else:
+				var bh := 0.16 + (k % 3) * 0.03
+				MK.add(self, MK.rounded_box(Vector3(0.05, bh, 0.17), 0.008), MK.mat(c), Vector3(bxp, y + 0.02 + bh / 2.0, bz + 0.14), Vector3(0, 0, -6 if k == 3 else 0))
+				bxp += 0.065
+	MK.hotspot(self, "decor", Vector3(1.6, 0.8, 0.4), Vector3(x, 1.75, bz + 0.2))
+
+
+# ------------------------------------------------------------------ coin tournage
+func _build_film_area(st: Dictionary, extras: Array) -> void:
+	var fx := bx + W * 0.42
+	var fz := bz + D * 0.52
+	if W > 9.0:
+		fx = bx + W * 0.38
+	_spot("film", Vector3(fx, 0, fz), 0.0)
+	_spot("film_side", Vector3(fx + 0.7, 0, fz + 0.4), -PI / 2.0)
+	# tapis
+	MK.add(self, MK.cyl_mesh(1.05, 1.05, 0.02, 40), Tex.tri_mat(Tex.fabric_tex(_c(style.rug), _c(style.rug).lightened(0.25)), 1.2, "toon"), Vector3(fx + 0.2, 0.012, fz + 0.65), Vector3.ZERO, Vector3(1.25, 1, 1))
+	# fond de tournage
+	if "backdrop" in extras or DB.tier_index("decor", str(st.gear.get("decor", ""))) >= 5:
+		var bd := MK.node(self, "Backdrop", Vector3(fx, 0, fz - 0.75))
+		MK.add(bd, MK.cyl_mesh(0.025, 0.025, 2.0, 8), MK.mat(DARK), Vector3(0, 2.0, 0), Vector3(0, 0, 90))
+		for sx in [-1, 1]:
+			MK.add(bd, MK.cyl_mesh(0.02, 0.02, 2.0, 8), MK.mat(DARK), Vector3(sx * 1.0, 1.0, 0))
+		MK.add(bd, MK.rounded_box(Vector3(1.9, 1.95, 0.02), 0.01), MK.mat(primary.darkened(0.25), "soft"), Vector3(0, 1.0, 0.03))
+		_blk(fx, fz - 0.75, 2.1, 0.2)
+	# caméra sur trépied (face au joueur)
+	var cam_i := DB.tier_index("camera", str(st.gear.get("camera", "cam_phone_old")))
+	var cpos := Vector3(fx, 0, fz + 1.65)
+	_build_camera(cpos, cam_i)
+	# lumière de tournage
+	var li := DB.tier_index("light", str(st.gear.get("light", "light_desk")))
+	_build_light(li, Vector3(fx, 0, fz))
+
+
+func _build_camera(pos: Vector3, i: int) -> void:
+	var n := MK.node(self, "CameraRig", pos)
+	n.rotation_degrees.y = 180.0
+	gear_nodes["camera"] = n
+	var th := 1.3
+	var heavy := i >= 6
+	# trépied
+	for a in 3:
+		var ang := TAU * a / 3.0 + PI / 2.0
+		MK.add(n, MK.cyl_mesh(0.014 if not heavy else 0.022, 0.014 if not heavy else 0.022, th * 1.02, 8), MK.mat(DARK if i < 8 else GOLD, "metal" if i >= 4 else "matte"), Vector3(cos(ang) * 0.17, th / 2.0, sin(ang) * 0.17), Vector3(sin(ang) * 10, 0, -cos(ang) * 10))
+	MK.add(n, MK.cyl_mesh(0.04, 0.05, 0.08, 12), MK.mat(DARK), Vector3(0, th, 0))
+	if i >= 8:
+		# rails de travelling
+		for sx in [-1, 1]:
+			MK.add(n, MK.cyl_mesh(0.02, 0.02, 1.6, 8), MK.mat(GREY, "metal"), Vector3(sx * 0.28, 0.03, 0), Vector3(90, 0, 0))
+		MK.add(n, MK.rounded_box(Vector3(0.7, 0.05, 0.5), 0.02), MK.mat(DARK), Vector3(0, 0.07, 0))
+	var head := MK.node(n, "Head", Vector3(0, th + 0.06, 0))
+	# le « devant » de la caméra regarde -z du nœud (vers le joueur après rotation)
+	match i:
+		0, 1:
+			MK.add(head, MK.rounded_box(Vector3(0.12, 0.03, 0.03), 0.01), MK.mat(DARK), Vector3(0, 0.0, 0))
+			MK.add(head, MK.rounded_box(Vector3(0.09, 0.17, 0.012), 0.012), MK.mat(Color("#4A4560") if i == 0 else accent.darkened(0.3), "gloss"), Vector3(0, 0.08, 0))
+			MK.add(head, MK.cyl_mesh(0.012, 0.012, 0.01, 10), MK.mat(DARK.darkened(0.3), "gloss"), Vector3(0.025, 0.13, -0.008), Vector3(90, 0, 0))
+			if i == 1:
+				MK.add(head, MK.cyl_mesh(0.012, 0.012, 0.01, 10), MK.mat(DARK.darkened(0.3), "gloss"), Vector3(0.025, 0.1, -0.008), Vector3(90, 0, 0))
+		2:
+			MK.add(head, MK.capsule_mesh(0.04, 0.16), MK.mat(DARK.lightened(0.1), "gloss"), Vector3(0, 0.03, 0), Vector3(0, 0, 90))
+			MK.add(head, MK.cyl_mesh(0.025, 0.025, 0.02, 14), MK.mat(Color("#1A1424"), "gloss"), Vector3(0, 0.03, -0.035), Vector3(90, 0, 0))
+		_:
+			var bw := 0.16 + (i - 3) * 0.025
+			var bh := 0.1 + (i - 3) * 0.015
+			var lens := 0.06 + (i - 3) * 0.025
+			MK.add(head, MK.rounded_box(Vector3(bw, bh, 0.09 + (i - 3) * 0.02), 0.02), MK.mat(DARK if i != 6 else OFFWHITE.darkened(0.15), "gloss"), Vector3(0, bh / 2.0, 0))
+			MK.add(head, MK.cyl_mesh(0.045 + (i - 3) * 0.006, 0.04 + (i - 3) * 0.006, lens, 18), MK.mat(DARK.darkened(0.2), "gloss"), Vector3(0, bh / 2.0, -0.05 - lens / 2.0), Vector3(90, 0, 0))
+			MK.add(head, MK.cyl_mesh(0.03 + (i - 3) * 0.005, 0.03, 0.01, 18), MK.mat(primary.lightened(0.2), "glass"), Vector3(0, bh / 2.0, -0.05 - lens), Vector3(90, 0, 0), Vector3.ONE, false)
+			# écran orientable vers le joueur
+			MK.add(head, MK.rounded_box(Vector3(0.09, 0.06, 0.01), 0.006), MK.mat(DARK), Vector3(bw / 2.0 + 0.05, bh / 2.0, 0.02), Vector3(0, -30, 0))
+			_screen(head, Vector2(0.08, 0.05), Vector3(bw / 2.0 + 0.05, bh / 2.0, 0.027), "edit", Vector3(0, -30, 0))
+			# voyant d'enregistrement
+			var rec := MK.add(head, MK.sphere_mesh(0.012), MK.mat(Color("#FF4D5E"), "glow", 2.5), Vector3(-bw / 2.0 + 0.02, bh - 0.01, -0.046), Vector3.ZERO, Vector3.ONE, false)
+			rec.name = "Rec"
+			_blinkers.append(rec)
+			if i >= 5:
+				MK.add(head, MK.capsule_mesh(0.016, 0.12), MK.mat(DARK), Vector3(0, bh + 0.04, -0.02), Vector3(90, 0, 0))
+			if i >= 7:
+				# cage, pare-soleil, moniteur externe
+				MK.add(head, MK.rounded_box(Vector3(bw + 0.08, 0.02, 0.2), 0.008), MK.mat(GREY, "metal"), Vector3(0, bh + 0.08, 0))
+				for sx in [-1, 1]:
+					MK.add(head, MK.rounded_box(Vector3(0.02, bh + 0.08, 0.02), 0.008), MK.mat(GREY, "metal"), Vector3(sx * (bw / 2.0 + 0.04), bh / 2.0 + 0.04, 0.0))
+				MK.add(head, MK.cyl_mesh(0.12, 0.08, 0.12, 4), MK.mat(DARK), Vector3(0, bh / 2.0, -0.12 - lens), Vector3(90, 45, 0))
+				MK.add(head, MK.rounded_box(Vector3(0.2, 0.13, 0.03), 0.01), MK.mat(DARK), Vector3(0, bh + 0.2, 0.03))
+				_screen(head, Vector2(0.18, 0.11), Vector3(0, bh + 0.2, 0.046), "edit")
+			if i >= 8:
+				MK.add(head, MK.rounded_box(Vector3(bw + 0.02, 0.015, 0.1), 0.006), MK.mat(GOLD, "metal"), Vector3(0, 0.0, 0.0))
+	_blk(pos.x, pos.z, 0.5, 0.5)
+	MK.hotspot(n, "camera", Vector3(0.5, 1.6, 0.5), Vector3(0, 0.8, 0))
+	_spot("camera", Vector3(pos.x + 0.55, 0, pos.z + 0.25), -PI / 2.0)
+
+
+func _build_light(i: int, film: Vector3) -> void:
+	var g := MK.node(self, "FilmLight", film + Vector3(0.95, 0, 1.05))
+	gear_nodes["light"] = g
+	g.rotation.y = atan2(film.x - g.position.x, film.z - g.position.z)
+	var energy := 0.0
+	var col := Color("#FFF1DC")
+	match i:
+		0:
+			# lampe de bureau (sur le bureau) ; pas de pied ici
+			g.position = Vector3(_desk_x + _desk_w / 2.0 - 0.2, DESK_H, bz + 0.25)
+			g.rotation.y = 0
+			MK.add(g, MK.cyl_mesh(0.06, 0.07, 0.025, 14), MK.mat(DARK), Vector3(0, 0.012, 0))
+			MK.add(g, MK.cyl_mesh(0.01, 0.01, 0.32, 8), MK.mat(DARK), Vector3(0, 0.16, 0.0), Vector3(-15, 0, 0))
+			MK.add(g, MK.cyl_mesh(0.03, 0.08, 0.1, 14), MK.mat(accent), Vector3(0, 0.31, 0.07), Vector3(-60, 0, 0))
+			MK.add(g, MK.sphere_mesh(0.03), MK.mat(Color("#FFF1DC"), "glow", 2.0), Vector3(0, 0.29, 0.1), Vector3.ZERO, Vector3.ONE, false)
+			MK.hotspot(g, "light", Vector3(0.3, 0.45, 0.3), Vector3(0, 0.2, 0))
+			return
+		1:
+			_stand(g, 1.45)
+			MK.add(g, MK.torus_mesh(0.22, 0.26, 32, 8), MK.mat(Color("#FFF6EA"), "glow", 2.2), Vector3(0, 1.55, 0), Vector3(90, 0, 0), Vector3.ONE, false)
+			MK.add(g, MK.rounded_box(Vector3(0.07, 0.13, 0.01), 0.01), MK.mat(DARK), Vector3(0, 1.5, 0.02))
+			energy = 0.9
+		2:
+			_stand(g, 1.5)
+			MK.add(g, MK.rounded_box(Vector3(0.45, 0.32, 0.05), 0.02), MK.mat(DARK), Vector3(0, 1.6, 0), Vector3(-10, 0, 0))
+			MK.add(g, MK.rounded_box(Vector3(0.41, 0.28, 0.01), 0.01), MK.mat(Color("#FFF6EA"), "glow", 2.0), Vector3(0, 1.6, 0.03), Vector3(-10, 0, 0), Vector3.ONE, false)
+			energy = 1.1
+		3, 5, 6:
+			_stand(g, 1.55)
+			var s := 1.0 if i == 3 else (1.15 if i == 5 else 1.45)
+			MK.add(g, MK.cyl_mesh(0.06 * s, 0.38 * s, 0.4 * s, 4 if i != 6 else 8), MK.mat(DARK), Vector3(0, 1.7, 0.0), Vector3(-90, 45 if i != 6 else 0, 0))
+			MK.add(g, MK.cyl_mesh(0.36 * s, 0.36 * s, 0.01, 4 if i != 6 else 8), MK.mat(Color("#FFF6EA"), "glow", 1.9), Vector3(0, 1.7, 0.21 * s), Vector3(-90, 45 if i != 6 else 0, 0), Vector3.ONE, false)
+			energy = 1.3 if i == 3 else (1.6 if i == 5 else 2.0)
+			if i >= 5:
+				# seconde source + tubes RGB
+				var g2 := MK.node(self, "FillLight", film + Vector3(-1.0, 0, 1.0))
+				g2.rotation.y = atan2(film.x - g2.position.x, film.z - g2.position.z)
+				_stand(g2, 1.4)
+				MK.add(g2, MK.rounded_box(Vector3(0.4, 0.3, 0.05), 0.02), MK.mat(DARK), Vector3(0, 1.55, 0))
+				MK.add(g2, MK.rounded_box(Vector3(0.36, 0.26, 0.01), 0.01), MK.mat(Color("#FFF6EA"), "glow", 1.8), Vector3(0, 1.55, 0.03), Vector3.ZERO, Vector3.ONE, false)
+				_blk(g2.position.x, g2.position.z, 0.45, 0.45)
+			if i == 6:
+				for k in 2:
+					MK.add(self, MK.capsule_mesh(0.035, 1.3), MK.mat(primary if k == 0 else accent, "glow", 2.5), film + Vector3(-1.4 + k * 2.8, 0.7, -0.4))
+		4:
+			for k in 2:
+				var t := MK.node(g, "Tube", Vector3(-0.15 + k * 0.3, 0, 0))
+				MK.add(t, MK.cyl_mesh(0.08, 0.1, 0.04, 14), MK.mat(DARK), Vector3(0, 0.02, 0))
+				MK.add(t, MK.capsule_mesh(0.035, 1.25), MK.mat(primary if k == 0 else accent, "glow", 2.6), Vector3(0, 0.68, 0), Vector3.ZERO, Vector3.ONE, false)
+			col = primary.lerp(accent, 0.5).lightened(0.3)
+			energy = 1.2
+	_blk(g.position.x, g.position.z, 0.5, 0.5)
+	MK.hotspot(g, "light", Vector3(0.5, 1.8, 0.5), Vector3(0, 0.9, 0))
+	if energy > 0.0:
+		_key_light = OmniLight3D.new()
+		_key_light.light_color = col
+		_key_light.omni_range = 3.0
+		_key_light.light_energy = energy
+		_key_energy = energy
+		_key_light.position = Vector3(0, 1.6, 0.25)
+		g.add_child(_key_light)
+
+
+func _stand(g: Node3D, h: float) -> void:
+	for a in 3:
+		var ang := TAU * a / 3.0
+		MK.add(g, MK.cyl_mesh(0.012, 0.012, 0.32, 6), MK.mat(DARK), Vector3(cos(ang) * 0.12, 0.08, sin(ang) * 0.12), Vector3(sin(ang) * 60, 0, -cos(ang) * 60), Vector3.ONE, false)
+	MK.add(g, MK.cyl_mesh(0.016, 0.016, h, 8), MK.mat(DARK), Vector3(0, h / 2.0 + 0.1, 0))
+
+
+## Allume la lumière de tournage plus fort pendant le tournage.
+func set_filming(on: bool) -> void:
+	if _key_light:
+		var tw := create_tween()
+		tw.tween_property(_key_light, "light_energy", _key_energy * (1.8 if on else 1.0), 0.4)
+
+
+# ------------------------------------------------------------------ trophées
+func _build_trophies(won: Array) -> void:
+	var z := bz + 2.2 + 0.75
+	var n := MK.node(self, "Trophies", Vector3(bx + 0.02, 1.25, z))
+	var wood := _c(style.wood)
+	MK.add(n, MK.rounded_box(Vector3(0.28, 0.05, 1.45), 0.02), MK.mat(wood.lightened(0.12)), Vector3(0.14, 0, 0))
+	MK.add(n, MK.rounded_box(Vector3(0.28, 0.05, 1.45), 0.02), MK.mat(wood.lightened(0.12)), Vector3(0.14, 0.45, 0))
+	for sz in [-1, 1]:
+		MK.add(n, MK.rounded_box(Vector3(0.05, 0.14, 0.05), 0.01), MK.mat(DARK), Vector3(0.06, -0.08, sz * 0.6))
+	var list: Array = []
+	for t in DB.progression.trophies:
+		if t.id in won:
+			list.append(t)
+	for k in list.size():
+		var t: Dictionary = list[k]
+		var row := k / 5
+		var col := k % 5
+		var p := Vector3(0.15, 0.03 + row * 0.45, -0.56 + col * 0.28)
+		_trophy(n, p, _c(t.color), str(t.tier), k)
+	if list.is_empty():
+		# emplacement vide qui invite à gagner le premier trophée
+		MK.add(n, MK.rounded_box(Vector3(0.12, 0.02, 0.12), 0.01), MK.mat(DARK.lightened(0.2), "alpha"), Vector3(0.15, 0.04, 0))
+	MK.hotspot(n, "trophies", Vector3(0.35, 0.9, 1.5), Vector3(0.15, 0.3, 0))
+	_spot("trophies", Vector3(bx + 0.75, 0, z), -PI / 2.0)
+
+
+func _trophy(parent: Node3D, p: Vector3, c: Color, tier: String, k: int) -> void:
+	var t := MK.node(parent, "Trophy%d" % k, p)
+	var kind := "metal"
+	if tier in ["neon", "cosmic", "legend"]:
+		kind = "glow"
+	elif tier in ["diamond", "ruby"]:
+		kind = "gloss"
+	elif tier == "wood":
+		kind = "matte"
+	MK.add(t, MK.rounded_box(Vector3(0.12, 0.05, 0.12), 0.015), MK.mat(DARK), Vector3(0, 0.025, 0))
+	MK.add(t, MK.cyl_mesh(0.015, 0.03, 0.08, 10), MK.mat(c, kind, 1.2), Vector3(0, 0.09, 0))
+	if tier in ["silver", "gold", "diamond", "ruby", "neon", "cosmic", "legend"]:
+		# coupe
+		MK.add(t, MK.cyl_mesh(0.07, 0.03, 0.1, 18), MK.mat(c, kind, 1.2), Vector3(0, 0.18, 0))
+		for sx in [-1, 1]:
+			MK.add(t, MK.torus_mesh(0.018, 0.028, 12, 5), MK.mat(c, kind, 1.2), Vector3(0, 0.19, sx * 0.075), Vector3(90, 0, 0))
+		MK.add(t, MK.sphere_mesh(0.025), MK.mat(c.lightened(0.3), kind, 1.4), Vector3(0, 0.26, 0))
+	else:
+		# plaque étoilée
+		MK.add(t, MK.rounded_box(Vector3(0.03, 0.14, 0.12), 0.01), MK.mat(c, kind), Vector3(0, 0.2, 0))
+		MK.add(t, MK.sphere_mesh(0.03), MK.mat(OFFWHITE, "glow", 1.0), Vector3(0.018, 0.2, 0), Vector3.ZERO, Vector3(0.3, 1, 1))
+
+
+# ------------------------------------------------------------------ porte, plantes
+func _build_door() -> void:
+	var z := D / 2.0 - 0.85
+	var n := MK.node(self, "Door", Vector3(bx + 0.005, 0, z))
+	var wood := _c(style.wood)
+	MK.add(n, MK.rounded_box(Vector3(0.06, 2.0, 0.92), 0.02), MK.mat(wood.lightened(0.18)), Vector3(0.03, 1.0, 0))
+	MK.add(n, MK.rounded_box(Vector3(0.05, 1.9, 0.8), 0.02), MK.mat(wood.darkened(0.05)), Vector3(0.05, 0.96, 0))
+	for r in 2:
+		MK.add(n, MK.rounded_box(Vector3(0.02, 0.7, 0.6), 0.03), MK.mat(wood), Vector3(0.08, 0.55 + r * 0.85, 0))
+	MK.add(n, MK.sphere_mesh(0.035), MK.mat(GOLD, "metal"), Vector3(0.11, 0.95, 0.3))
+	# paillasson
+	MK.add(n, MK.rounded_box(Vector3(0.5, 0.02, 0.8), 0.01), MK.mat(_c(style.rug).darkened(0.1), "soft"), Vector3(0.35, 0.01, 0))
+	MK.hotspot(n, "door", Vector3(0.3, 2.0, 1.0), Vector3(0.1, 1.0, 0))
+	_spot("door", Vector3(bx + 0.55, 0, z), -PI / 2.0)
+
+
+func _build_plant(pos: Vector3, s: float) -> void:
+	var n := MK.node(self, "Plant", pos)
+	MK.add(n, MK.cyl_mesh(0.17 * s, 0.13 * s, 0.32 * s, 16), MK.mat(Color("#E8DDF5")), Vector3(0, 0.16 * s, 0))
+	MK.add(n, MK.cyl_mesh(0.16 * s, 0.16 * s, 0.02, 16), MK.mat(Color("#5B3A2A")), Vector3(0, 0.31 * s, 0))
+	var leaf := Color("#3FBF7F")
+	for k in 7:
+		var ang := TAU * k / 7.0
+		var h := (0.55 + (k % 3) * 0.15) * s
+		MK.add(n, MK.sphere_mesh(0.12 * s), MK.mat(leaf.darkened(0.12 * (k % 2)), "toon"), Vector3(cos(ang) * 0.12 * s, 0.32 * s + h * 0.6, sin(ang) * 0.12 * s), Vector3(0, -rad_to_deg(ang), 30), Vector3(1.6, 0.5, 0.8))
+	MK.add(n, MK.sphere_mesh(0.13 * s), MK.mat(leaf.lightened(0.1), "toon"), Vector3(0, 0.95 * s, 0), Vector3.ZERO, Vector3(1, 0.7, 1))
+	_blk(pos.x, pos.z, 0.45 * s, 0.45 * s)
+	MK.hotspot(n, "plant", Vector3(0.45, 1.1, 0.45) * s, Vector3(0, 0.55 * s, 0))
+	if not spots.has("plant"):
+		_spot("plant", nearest_free(pos + Vector3(-0.6, 0, 0.5)), PI * 0.75)
+
+
+func _build_toby_bed() -> void:
+	var p := Vector3(W / 2.0 - 0.6, 0, D / 2.0 - 0.6)
+	var n := MK.node(self, "TobyBed", p)
+	MK.add(n, MK.torus_mesh(0.22, 0.36, 28, 10), MK.mat(accent.lightened(0.25), "soft"), Vector3(0, 0.08, 0), Vector3.ZERO, Vector3(1, 1.5, 1))
+	MK.add(n, MK.cyl_mesh(0.27, 0.27, 0.06, 28), MK.mat(OFFWHITE.darkened(0.05), "soft"), Vector3(0, 0.05, 0))
+	MK.add(n, MK.sphere_mesh(0.05), MK.mat(Color("#FF8FA0"), "toon"), Vector3(0.18, 0.1, 0.12))
+	# gamelle
+	MK.add(n, MK.cyl_mesh(0.09, 0.07, 0.06, 16), MK.mat(primary, "gloss"), Vector3(-0.5, 0.03, 0.15))
+	_blk(p.x, p.z, 0.7, 0.7)
+	MK.hotspot(n, "toby_bed", Vector3(0.7, 0.4, 0.7), Vector3(0, 0.2, 0))
+	_spot("toby_bed", p + Vector3(0, 0.08, 0), PI)
+	_spot("toby_near", nearest_free(p + Vector3(-0.8, 0, -0.3)), PI * 0.6)
+
+
+# ------------------------------------------------------------------ enseigne néon
+func _build_neon(text: String, decor_i: int) -> void:
+	var t := text.substr(0, 16)
+	var l := Label3D.new()
+	l.text = t
+	l.font = load("res://assets/fonts/fredoka-latin-700-normal.woff2")
+	l.font_size = 96
+	l.outline_size = 18
+	var c := accent
+	l.modulate = Color(c.r * 1.7, c.g * 1.7, c.b * 1.7)
+	l.outline_modulate = Color(c.r, c.g, c.b, 0.55)
+	l.pixel_size = clampf(1.3 / maxf(1.0, t.length() * 58.0), 0.0014, 0.0036)
+	var nx := bx + 0.1 + 0.7
+	var ny := minf(1.72, H - 0.55)
+	l.position = Vector3(nx, ny, bz + 0.04)
+	l.shaded = false
+	l.double_sided = false
+	l.no_depth_test = false
+	add_child(l)
+	if decor_i >= 2:
+		# fond de l'enseigne
+		var w := t.length() * 58.0 * l.pixel_size + 0.3
+		MK.add(self, MK.rounded_box(Vector3(w, 0.34, 0.03), 0.06), MK.mat(DARK.darkened(0.3), "gloss"), Vector3(nx, ny, bz + 0.016))
+	MK.hotspot(self, "neon", Vector3(1.4, 0.45, 0.2), Vector3(nx, ny, bz + 0.1))
+
+
+# ------------------------------------------------------------------ objets du type de créateur
+func _build_props(types: Array) -> void:
+	var slots := [Vector3(W / 2.0 - 0.42, 0, bz + D * 0.6), Vector3(W / 2.0 - 0.42, 0, bz + D * 0.6 + 0.75), Vector3(bx + W * 0.62, 0, D / 2.0 - 0.45)]
+	var k := 0
+	for tid in types:
+		if k >= slots.size():
+			break
+		var ct := DB.creator_type(str(tid))
+		var prop := str(ct.get("prop", ""))
+		if prop == "":
+			continue
+		_prop(prop, slots[k])
+		k += 1
+
+
+func _prop(kind: String, p: Vector3) -> void:
+	var n := MK.node(self, "Prop_" + kind, p)
+	match kind:
+		"console":
+			MK.add(n, MK.rounded_box(Vector3(0.6, 0.35, 0.6), 0.15), MK.mat(primary.darkened(0.2), "soft"), Vector3(0, 0.18, 0))
+			MK.add(n, MK.sphere_mesh(0.2), MK.mat(primary.darkened(0.1), "soft"), Vector3(0, 0.38, 0.1), Vector3.ZERO, Vector3(1.3, 0.6, 1))
+			MK.add(n, MK.rounded_box(Vector3(0.18, 0.04, 0.1), 0.02), MK.mat(DARK), Vector3(0.05, 0.47, 0.05), Vector3(0, 20, 0))
+			for sx in [-1, 1]:
+				MK.add(n, MK.sphere_mesh(0.035), MK.mat(DARK), Vector3(0.05 + sx * 0.07, 0.47, 0.06))
+			MK.add(n, MK.sphere_mesh(0.012), MK.mat(accent, "glow", 2.0), Vector3(0.05, 0.495, 0.05), Vector3.ZERO, Vector3.ONE, false)
+		"guitar":
+			MK.add(n, MK.cyl_mesh(0.02, 0.02, 0.15, 6), MK.mat(DARK), Vector3(0, 0.08, 0))
+			var gt := MK.node(n, "Guitar", Vector3(0, 0.05, 0))
+			gt.rotation_degrees = Vector3(-12, 30, 0)
+			MK.add(gt, MK.sphere_mesh(0.17), MK.mat(Color("#D9813B"), "gloss"), Vector3(0, 0.25, 0), Vector3.ZERO, Vector3(1, 1, 0.35))
+			MK.add(gt, MK.sphere_mesh(0.13), MK.mat(Color("#D9813B"), "gloss"), Vector3(0, 0.47, 0), Vector3.ZERO, Vector3(1, 1, 0.35))
+			MK.add(gt, MK.cyl_mesh(0.045, 0.045, 0.01, 16), MK.mat(DARK), Vector3(0, 0.36, 0.06), Vector3(90, 0, 0))
+			MK.add(gt, MK.rounded_box(Vector3(0.05, 0.5, 0.03), 0.01), MK.mat(Color("#5B3A2A")), Vector3(0, 0.8, 0))
+			MK.add(gt, MK.rounded_box(Vector3(0.08, 0.12, 0.03), 0.015), MK.mat(Color("#5B3A2A")), Vector3(0, 1.1, 0))
+		"vlog_cam":
+			MK.add(n, MK.cyl_mesh(0.18, 0.18, 0.5, 18), MK.mat(_c(style.wood)), Vector3(0, 0.25, 0))
+			MK.add(n, MK.rounded_box(Vector3(0.14, 0.09, 0.07), 0.02), MK.mat(DARK, "gloss"), Vector3(0, 0.55, 0))
+			MK.add(n, MK.cyl_mesh(0.03, 0.03, 0.05, 14), MK.mat(DARK.darkened(0.2)), Vector3(0, 0.55, 0.06), Vector3(90, 0, 0))
+			MK.add(n, MK.cyl_mesh(0.015, 0.015, 0.25, 8), MK.mat(DARK), Vector3(0.06, 0.62, -0.05), Vector3(0, 0, -20))
+		"props_box":
+			MK.add(n, MK.rounded_box(Vector3(0.5, 0.35, 0.4), 0.03), MK.mat(Color("#D9A25B")), Vector3(0, 0.175, 0))
+			MK.add(n, MK.sphere_mesh(0.09), MK.mat(Color("#FF4D5E"), "toon"), Vector3(-0.1, 0.4, 0))
+			MK.add(n, MK.cyl_mesh(0.0, 0.08, 0.2, 12), MK.mat(Color("#4FE3C1"), "toon"), Vector3(0.12, 0.45, 0.05), Vector3(0, 0, -15))
+			MK.add(n, MK.sphere_mesh(0.03), MK.mat(GOLD, "toon"), Vector3(0.15, 0.56, 0.05))
+		"plants":
+			_build_plant(p, 0.8)
+			n.queue_free()
+			return
+		"gadgets":
+			MK.add(n, MK.cyl_mesh(0.2, 0.2, 0.55, 18), MK.mat(OFFWHITE), Vector3(0, 0.275, 0))
+			var dr := MK.node(n, "Drone", Vector3(0, 0.6, 0))
+			MK.add(dr, MK.rounded_box(Vector3(0.14, 0.05, 0.14), 0.02), MK.mat(DARK, "gloss"), Vector3.ZERO)
+			for a in 4:
+				var ang := TAU * a / 4.0 + PI / 4.0
+				MK.add(dr, MK.cyl_mesh(0.05, 0.05, 0.01, 12), MK.mat(GREY, "metal"), Vector3(cos(ang) * 0.12, 0.03, sin(ang) * 0.12))
+			MK.add(dr, MK.sphere_mesh(0.012), MK.mat(Color("#4FE3C1"), "glow", 2.0), Vector3(0, 0.0, 0.075), Vector3.ZERO, Vector3.ONE, false)
+		"mixer":
+			MK.add(n, MK.rounded_box(Vector3(0.6, 0.8, 0.45), 0.03), MK.mat(OFFWHITE.darkened(0.05)), Vector3(0, 0.4, 0))
+			MK.add(n, MK.rounded_box(Vector3(0.62, 0.04, 0.47), 0.015), MK.mat(_c(style.wood)), Vector3(0, 0.82, 0))
+			MK.add(n, MK.cyl_mesh(0.07, 0.09, 0.2, 14), MK.mat(Color("#FF62D0"), "gloss"), Vector3(-0.12, 0.94, 0))
+			MK.add(n, MK.cyl_mesh(0.08, 0.06, 0.1, 14), MK.mat(Color("#C9CCD8"), "metal"), Vector3(0.15, 0.89, 0.02))
+		"pet_toys":
+			MK.add(n, MK.cyl_mesh(0.22, 0.18, 0.2, 18), MK.mat(Color("#D9A25B")), Vector3(0, 0.1, 0))
+			MK.add(n, MK.sphere_mesh(0.07), MK.mat(Color("#FFD45C"), "toon"), Vector3(-0.08, 0.24, 0))
+			MK.add(n, MK.capsule_mesh(0.035, 0.22), MK.mat(Color("#4FE3C1"), "toon"), Vector3(0.08, 0.25, 0.04), Vector3(0, 0, 70))
+		"globe":
+			MK.add(n, MK.cyl_mesh(0.18, 0.18, 0.5, 18), MK.mat(_c(style.wood)), Vector3(0, 0.25, 0))
+			MK.add(n, MK.cyl_mesh(0.06, 0.08, 0.04, 14), MK.mat(GOLD, "metal"), Vector3(0, 0.52, 0))
+			var gl := MK.add(n, MK.sphere_mesh(0.15, 2), MK.mat(Color("#4F8BFF"), "gloss"), Vector3(0, 0.7, 0))
+			gl.name = "Globe"
+			MK.add(n, MK.sphere_mesh(0.08), MK.mat(Color("#3FBF7F"), "toon"), Vector3(0.07, 0.75, 0.08), Vector3.ZERO, Vector3(1, 0.7, 0.6))
+			MK.add(n, MK.torus_mesh(0.16, 0.175, 24, 4), MK.mat(GOLD, "metal"), Vector3(0, 0.7, 0), Vector3(0, 0, 70))
+		"rack":
+			for sx in [-1, 1]:
+				MK.add(n, MK.cyl_mesh(0.015, 0.015, 1.3, 8), MK.mat(GREY, "metal"), Vector3(sx * 0.35, 0.65, 0))
+			MK.add(n, MK.cyl_mesh(0.015, 0.015, 0.72, 8), MK.mat(GREY, "metal"), Vector3(0, 1.28, 0), Vector3(0, 0, 90))
+			var cols := [accent, primary, Color("#4FE3C1"), GOLD]
+			for k in 4:
+				MK.add(n, MK.rounded_box(Vector3(0.12, 0.5, 0.32), 0.05), MK.mat(cols[k], "soft"), Vector3(-0.22 + k * 0.15, 0.98, 0))
+		"ball":
+			MK.add(n, MK.sphere_mesh(0.14, 2), MK.mat(OFFWHITE, "gloss"), Vector3(0, 0.14, 0))
+			MK.add(n, MK.torus_mesh(0.135, 0.145, 24, 4), MK.mat(accent), Vector3(0, 0.14, 0), Vector3(90, 0, 0))
+			MK.add(n, MK.rounded_box(Vector3(0.12, 0.08, 0.36), 0.03), MK.mat(DARK), Vector3(0.25, 0.04, 0.05))
+		"books":
+			for k in 5:
+				var c: Color = [primary, accent, GOLD, Color("#4FE3C1"), OFFWHITE][k]
+				MK.add(n, MK.rounded_box(Vector3(0.3, 0.06, 0.22), 0.01), MK.mat(c), Vector3(0, 0.03 + k * 0.062, 0), Vector3(0, k * 9, 0))
+		_:
+			pass
+	_blk(p.x, p.z, 0.6, 0.6)
+	MK.hotspot(n, "prop_" + kind, Vector3(0.6, 1.0, 0.6), Vector3(0, 0.5, 0))
+
+
+# ------------------------------------------------------------------ extras de propriété
+func _build_extras(extras: Array) -> void:
+	var slots := [
+		Vector3(bx + W * 0.22, 0, bz + D * 0.8),
+		Vector3(W / 2.0 - 1.6, 0, bz + D * 0.42),
+		Vector3(bx + W * 0.6, 0, bz + D * 0.86),
+		Vector3(W / 2.0 - 1.4, 0, bz + D * 0.2),
+		Vector3(bx + W * 0.24, 0, bz + D * 0.58),
+	]
+	var k := 0
+	for e in extras:
+		if e in ["bricks", "panorama", "bay_window"]:
+			continue
+		if k >= slots.size():
+			break
+		_extra(str(e), slots[k])
+		k += 1
+
+
+func _extra(kind: String, p: Vector3) -> void:
+	var n := MK.node(self, "Extra_" + kind, p)
+	var fp := Vector2(1.3, 1.0)
+	var wood := _c(style.wood)
+	match kind:
+		"rug_round":
+			MK.add(n, MK.cyl_mesh(0.7, 0.7, 0.02, 36), Tex.tri_mat(Tex.fabric_tex(accent.lightened(0.2), primary.lightened(0.3)), 1.4, "toon"), Vector3(0, 0.012, 0))
+			fp = Vector2.ZERO
+		"armchair", "sofa":
+			var wide := 1.7 if kind == "sofa" else 0.85
+			var c := _c(style.bed).lightened(0.1)
+			MK.add(n, MK.rounded_box(Vector3(wide, 0.36, 0.8), 0.12), MK.mat(c, "soft"), Vector3(0, 0.22, 0))
+			MK.add(n, MK.rounded_box(Vector3(wide, 0.55, 0.22), 0.1), MK.mat(c.darkened(0.08), "soft"), Vector3(0, 0.55, -0.32))
+			for sx in [-1, 1]:
+				MK.add(n, MK.rounded_box(Vector3(0.2, 0.5, 0.8), 0.09), MK.mat(c.darkened(0.05), "soft"), Vector3(sx * (wide / 2.0 - 0.05), 0.3, 0))
+			MK.add(n, MK.rounded_box(Vector3(0.3, 0.26, 0.12), 0.1), MK.mat(accent.lightened(0.3), "soft"), Vector3(-wide / 4.0, 0.52, -0.18), Vector3(-10, 10, 0))
+			fp = Vector2(wide + 0.1, 0.9)
+			if not spots.has("sofa"):
+				_spot("sofa", Vector3(p.x, 0, p.z + 0.05), 0.0)
+		"kitchenette":
+			MK.add(n, MK.rounded_box(Vector3(1.4, 0.8, 0.55), 0.03), MK.mat(OFFWHITE.darkened(0.04)), Vector3(0, 0.4, 0))
+			MK.add(n, MK.rounded_box(Vector3(1.44, 0.05, 0.58), 0.015), MK.mat(wood), Vector3(0, 0.82, 0))
+			MK.add(n, MK.rounded_box(Vector3(0.36, 0.3, 0.3), 0.03), MK.mat(DARK, "gloss"), Vector3(0.4, 1.0, -0.05))
+			MK.add(n, MK.cyl_mesh(0.07, 0.07, 0.2, 14), MK.mat(accent, "gloss"), Vector3(-0.4, 0.95, 0))
+			fp = Vector2(1.5, 0.65)
+		"partition":
+			MK.add(n, MK.rounded_box(Vector3(0.12, 1.6, 1.4), 0.03), MK.mat(wood.lightened(0.1)), Vector3(0, 0.8, 0))
+			for r in 4:
+				MK.add(n, MK.rounded_box(Vector3(0.3, 0.03, 1.3), 0.01), MK.mat(wood), Vector3(0, 0.3 + r * 0.4, 0))
+			fp = Vector2(0.35, 1.45)
+		"music_corner":
+			_prop("guitar", p + Vector3(-0.4, 0, 0))
+			MK.add(n, MK.rounded_box(Vector3(0.9, 0.12, 0.35), 0.02), MK.mat(DARK, "gloss"), Vector3(0.3, 0.7, 0))
+			for k in 2:
+				MK.add(n, MK.cyl_mesh(0.015, 0.015, 0.65, 6), MK.mat(DARK), Vector3(0.0 + k * 0.6, 0.33, 0))
+			for k in 10:
+				MK.add(n, MK.rounded_box(Vector3(0.07, 0.015, 0.14), 0.004), MK.mat(OFFWHITE), Vector3(-0.08 + k * 0.08, 0.77, 0.05))
+		"mezzanine":
+			# estrade basse avec bord lumineux et pouf
+			MK.add(n, MK.rounded_box(Vector3(1.6, 0.22, 1.2), 0.04), MK.mat(wood.darkened(0.1)), Vector3(0, 0.11, 0))
+			MK.add(n, MK.rounded_box(Vector3(1.62, 0.025, 0.025), 0.01), MK.mat(accent, "glow", 2.2), Vector3(0, 0.2, 0.6), Vector3.ZERO, Vector3.ONE, false)
+			MK.add(n, MK.sphere_mesh(0.32), MK.mat(primary.lightened(0.15), "soft"), Vector3(0.3, 0.42, 0), Vector3.ZERO, Vector3(1, 0.65, 1))
+			MK.add(n, MK.rounded_box(Vector3(0.5, 0.12, 0.35), 0.03), MK.mat(DARK), Vector3(-0.4, 0.28, -0.2))
+			fp = Vector2(1.6, 1.2)
+		"gaming_room":
+			var tv := MK.node(n, "TV", Vector3(0, 0, -0.3))
+			MK.add(tv, MK.rounded_box(Vector3(1.3, 0.4, 0.4), 0.03), MK.mat(DARK.lightened(0.05)), Vector3(0, 0.2, 0))
+			MK.add(tv, MK.rounded_box(Vector3(1.2, 0.68, 0.05), 0.02), MK.mat(DARK.darkened(0.3), "gloss"), Vector3(0, 0.8, 0))
+			_screen(tv, Vector2(1.14, 0.62), Vector3(0, 0.8, 0.03), "stats")
+			MK.add(n, MK.rounded_box(Vector3(0.6, 0.3, 0.6), 0.15), MK.mat(primary.darkened(0.2), "soft"), Vector3(0, 0.15, 0.6))
+		"garden":
+			for k in 3:
+				_build_plant(p + Vector3(-0.5 + k * 0.5, 0, 0), 0.9 + (k % 2) * 0.25)
+			n.queue_free()
+			return
+		"podcast_corner":
+			MK.add(n, MK.cyl_mesh(0.45, 0.45, 0.05, 28), MK.mat(wood), Vector3(0, 0.72, 0))
+			MK.add(n, MK.cyl_mesh(0.05, 0.08, 0.7, 10), MK.mat(DARK), Vector3(0, 0.35, 0))
+			for sx in [-1, 1]:
+				MK.add(n, MK.cyl_mesh(0.03, 0.04, 0.05, 10), MK.mat(DARK), Vector3(sx * 0.2, 0.77, 0))
+				MK.add(n, MK.capsule_mesh(0.03, 0.12), MK.mat(DARK, "gloss"), Vector3(sx * 0.2, 0.86, 0))
+				MK.add(n, MK.rounded_box(Vector3(0.45, 0.4, 0.45), 0.12), MK.mat(accent.darkened(0.2), "soft"), Vector3(sx * 0.75, 0.2, 0))
+			MK.add(n, MK.sphere_mesh(0.025), MK.mat(Color("#FF4D5E"), "glow", 2.5), Vector3(0, 0.78, 0.3), Vector3.ZERO, Vector3.ONE, false)
+			fp = Vector2(2.0, 0.9)
+		"terrace":
+			MK.add(n, MK.rounded_box(Vector3(1.6, 0.06, 1.2), 0.02), Tex.tri_mat(Tex.floor_tex("wood", Color("#B98A5F")), 0.8), Vector3(0, 0.03, 0))
+			MK.add(n, MK.cyl_mesh(0.03, 0.03, 1.5, 8), MK.mat(OFFWHITE), Vector3(0, 0.75, 0))
+			MK.add(n, MK.cyl_mesh(0.02, 0.8, 0.3, 16), MK.mat(accent.lightened(0.3), "soft"), Vector3(0, 1.55, 0))
+			MK.add(n, MK.rounded_box(Vector3(0.4, 0.1, 0.8), 0.04), MK.mat(OFFWHITE, "soft"), Vector3(0.5, 0.2, 0))
+		"cinema":
+			MK.add(n, MK.rounded_box(Vector3(1.6, 0.9, 0.05), 0.02), MK.mat(DARK.darkened(0.3)), Vector3(0, 1.1, -0.4))
+			_screen(n, Vector2(1.5, 0.82), Vector3(0, 1.1, -0.37), "edit")
+			for k in 2:
+				MK.add(n, MK.rounded_box(Vector3(0.6, 0.4, 0.6), 0.15), MK.mat(Color("#C83A4E"), "soft"), Vector3(-0.4 + k * 0.8, 0.2, 0.4))
+			fp = Vector2(1.7, 1.2)
+		"pool":
+			MK.add(n, MK.rounded_box(Vector3(2.0, 0.12, 1.3), 0.06), MK.mat(OFFWHITE), Vector3(0, 0.06, 0))
+			var w := MK.add(n, MK.rounded_box(Vector3(1.8, 0.04, 1.1), 0.04), MK.mat(Color("#4FD8F0"), "glow", 0.9), Vector3(0, 0.1, 0), Vector3.ZERO, Vector3.ONE, false)
+			w.name = "Water"
+			MK.add(n, MK.torus_mesh(0.1, 0.17, 20, 8), MK.mat(accent, "gloss"), Vector3(0.4, 0.14, 0.1))
+			fp = Vector2(2.1, 1.4)
+		"library":
+			for k in 2:
+				MK.add(n, MK.rounded_box(Vector3(0.8, 1.8, 0.35), 0.03), MK.mat(wood.darkened(0.15)), Vector3(-0.42 + k * 0.84, 0.9, 0))
+				for r in 4:
+					for b in 6:
+						var c: Color = [primary, accent, GOLD, Color("#4FE3C1"), OFFWHITE, Color("#FF4D5E")][(b + r + k) % 6]
+						MK.add(n, MK.rounded_box(Vector3(0.09, 0.3, 0.25), 0.01), MK.mat(c), Vector3(-0.42 + k * 0.84 - 0.28 + b * 0.11, 0.25 + r * 0.42, 0.04))
+			fp = Vector2(1.7, 0.45)
+		"fireplace":
+			MK.add(n, MK.rounded_box(Vector3(1.2, 0.9, 0.4), 0.04), MK.mat(Color("#C9B8A6")), Vector3(0, 0.45, 0))
+			MK.add(n, MK.rounded_box(Vector3(0.7, 0.5, 0.1), 0.03), MK.mat(DARK.darkened(0.4)), Vector3(0, 0.35, 0.16))
+			var f := MK.add(n, MK.sphere_mesh(0.14), MK.mat(Color("#FF9E3D"), "glow", 2.5), Vector3(0, 0.28, 0.17), Vector3.ZERO, Vector3(1.3, 1, 0.6), false)
+			f.name = "Fire"
+			_blinkers.append(f)
+		"holo":
+			MK.add(n, MK.cyl_mesh(0.35, 0.4, 0.1, 28), MK.mat(DARK, "gloss"), Vector3(0, 0.05, 0))
+			var h := MK.add(n, MK.sphere_mesh(0.3, 2), MK.mat(Color(primary.r, primary.g, primary.b, 0.35), "alpha"), Vector3(0, 0.75, 0), Vector3.ZERO, Vector3.ONE, false)
+			h.name = "Holo"
+			MK.add(n, MK.torus_mesh(0.34, 0.36, 32, 4), MK.mat(accent, "glow", 2.0), Vector3(0, 0.75, 0), Vector3(90, 0, 0), Vector3.ONE, false)
+			fp = Vector2(0.8, 0.8)
+		"backdrop":
+			fp = Vector2.ZERO
+		_:
+			fp = Vector2.ZERO
+	if fp != Vector2.ZERO:
+		_blk(p.x, p.z, fp.x, fp.y)
+
+
+# =================================================================== animation légère
+func _process(delta: float) -> void:
+	_t += delta
+	if _blinkers.is_empty():
+		return
+	var on := fmod(_t, 1.2) < 0.7
+	for i in _blinkers.size():
+		var b := _blinkers[i]
+		if is_instance_valid(b):
+			b.visible = on if i % 2 == 0 else not on
+
+
+## Petit rebond visuel quand un objet vient d'être acheté.
+func pop_gear(slot: String) -> void:
+	var g: Node3D = gear_nodes.get(slot)
+	if g == null or not is_instance_valid(g):
+		return
+	var s := g.scale
+	g.scale = s * 0.2
+	var tw := create_tween()
+	tw.tween_property(g, "scale", s * 1.12, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(g, "scale", s, 0.15)

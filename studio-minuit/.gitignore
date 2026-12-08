@@ -1,0 +1,15 @@
+# Godot
+.godot/
+*.tmp
+# Builds Android et clés (jamais dans le dépôt)
+build/
+android/build/
+*.apk
+*.aab
+*.idsig
+*.keystore
+*.jks
+export_credentials.cfg
+.android-keys/
+# Python
+__pycache__/

@@ -1,0 +1,1526 @@
+{
+ "act_ambiance": {
+  "en": "Mood: {a}",
+  "fr": "Ambiance : {a}"
+ },
+ "act_nap": {
+  "en": "A little nap… Toby watches over you.",
+  "fr": "Petite sieste… Toby veille sur toi."
+ },
+ "act_plant": {
+  "en": "Plant watered. It thanks you!",
+  "fr": "La plante est arrosée. Elle te remercie !"
+ },
+ "act_toby": {
+  "en": "Toby is thrilled! +8% views for {m} min.",
+  "fr": "Toby est ravi ! +8 % de vues pendant {m} min."
+ },
+ "ae_accent_color": {
+  "en": "Accessory colour",
+  "fr": "Couleur d'accessoire"
+ },
+ "ae_body": {
+  "en": "Body shape",
+  "fr": "Silhouette"
+ },
+ "ae_bottom": {
+  "en": "Bottom",
+  "fr": "Bas"
+ },
+ "ae_bottom_color": {
+  "en": "Bottom colour",
+  "fr": "Couleur du bas"
+ },
+ "ae_brows": {
+  "en": "Eyebrows",
+  "fr": "Sourcils"
+ },
+ "ae_extra": {
+  "en": "Details",
+  "fr": "Détails"
+ },
+ "ae_eye_shape": {
+  "en": "Eye style",
+  "fr": "Regard"
+ },
+ "ae_eyes": {
+  "en": "Eye colour",
+  "fr": "Couleur des yeux"
+ },
+ "ae_face": {
+  "en": "Face shape",
+  "fr": "Forme du visage"
+ },
+ "ae_glasses": {
+  "en": "Glasses",
+  "fr": "Lunettes"
+ },
+ "ae_hair": {
+  "en": "Hairstyle",
+  "fr": "Coiffure"
+ },
+ "ae_hair_color": {
+  "en": "Hair colour",
+  "fr": "Couleur des cheveux"
+ },
+ "ae_hat": {
+  "en": "Headwear",
+  "fr": "Couvre-chef"
+ },
+ "ae_mouth": {
+  "en": "Mouth",
+  "fr": "Bouche"
+ },
+ "ae_nose": {
+  "en": "Nose",
+  "fr": "Nez"
+ },
+ "ae_shoes": {
+  "en": "Shoes",
+  "fr": "Chaussures"
+ },
+ "ae_shoes_color": {
+  "en": "Shoe colour",
+  "fr": "Couleur des chaussures"
+ },
+ "ae_skin": {
+  "en": "Skin tone",
+  "fr": "Teint"
+ },
+ "ae_tab_acc": {
+  "en": "Accessories",
+  "fr": "Accessoires"
+ },
+ "ae_tab_body": {
+  "en": "Body",
+  "fr": "Corps"
+ },
+ "ae_tab_face": {
+  "en": "Face",
+  "fr": "Visage"
+ },
+ "ae_tab_hair": {
+  "en": "Hair",
+  "fr": "Cheveux"
+ },
+ "ae_tab_outfit": {
+  "en": "Outfit",
+  "fr": "Tenue"
+ },
+ "ae_top": {
+  "en": "Top",
+  "fr": "Haut"
+ },
+ "ae_top_color": {
+  "en": "Top colour",
+  "fr": "Couleur du haut"
+ },
+ "ago": {
+  "en": "{d} ago",
+  "fr": "il y a {d}"
+ },
+ "ago_now": {
+  "en": "just now",
+  "fr": "à l'instant"
+ },
+ "amb_auto": {
+  "en": "Real time",
+  "fr": "Heure réelle"
+ },
+ "amb_day": {
+  "en": "Day",
+  "fr": "Jour"
+ },
+ "amb_night": {
+  "en": "Night",
+  "fr": "Nuit"
+ },
+ "amb_sunset": {
+  "en": "Sunset",
+  "fr": "Coucher de soleil"
+ },
+ "av_body_regular": {
+  "en": "Regular",
+  "fr": "Normal"
+ },
+ "av_body_round": {
+  "en": "Round",
+  "fr": "Rond"
+ },
+ "av_body_slim": {
+  "en": "Slim",
+  "fr": "Mince"
+ },
+ "av_body_tall": {
+  "en": "Tall",
+  "fr": "Grand"
+ },
+ "av_bottom_joggers": {
+  "en": "Joggers",
+  "fr": "Jogging"
+ },
+ "av_bottom_pants": {
+  "en": "Pants",
+  "fr": "Pantalon"
+ },
+ "av_bottom_shorts": {
+  "en": "Shorts",
+  "fr": "Short"
+ },
+ "av_bottom_skirt": {
+  "en": "Skirt",
+  "fr": "Jupe"
+ },
+ "av_brows_arched": {
+  "en": "Arched",
+  "fr": "Arqués"
+ },
+ "av_brows_bold": {
+  "en": "Bold",
+  "fr": "Épais"
+ },
+ "av_brows_flat": {
+  "en": "Flat",
+  "fr": "Droits"
+ },
+ "av_brows_soft": {
+  "en": "Soft",
+  "fr": "Doux"
+ },
+ "av_extra_blush": {
+  "en": "Blush",
+  "fr": "Joues roses"
+ },
+ "av_extra_earrings": {
+  "en": "Earrings",
+  "fr": "Boucles d'oreilles"
+ },
+ "av_extra_freckles": {
+  "en": "Freckles",
+  "fr": "Taches de rousseur"
+ },
+ "av_extra_mole": {
+  "en": "Beauty mark",
+  "fr": "Grain de beauté"
+ },
+ "av_extra_none": {
+  "en": "None",
+  "fr": "Aucun"
+ },
+ "av_eye_shape_happy": {
+  "en": "Happy",
+  "fr": "Joyeux"
+ },
+ "av_eye_shape_round": {
+  "en": "Round",
+  "fr": "Ronds"
+ },
+ "av_eye_shape_sleepy": {
+  "en": "Sleepy",
+  "fr": "Endormis"
+ },
+ "av_eye_shape_sparkle": {
+  "en": "Sparkly",
+  "fr": "Pétillants"
+ },
+ "av_face_heart": {
+  "en": "Heart",
+  "fr": "Cœur"
+ },
+ "av_face_oval": {
+  "en": "Oval",
+  "fr": "Ovale"
+ },
+ "av_face_round": {
+  "en": "Round",
+  "fr": "Rond"
+ },
+ "av_face_soft_square": {
+  "en": "Soft square",
+  "fr": "Carré doux"
+ },
+ "av_glasses_none": {
+  "en": "None",
+  "fr": "Aucune"
+ },
+ "av_glasses_round": {
+  "en": "Round",
+  "fr": "Rondes"
+ },
+ "av_glasses_square": {
+  "en": "Square",
+  "fr": "Carrées"
+ },
+ "av_glasses_star": {
+  "en": "Stars",
+  "fr": "Étoiles"
+ },
+ "av_glasses_visor": {
+  "en": "Visor",
+  "fr": "Visière"
+ },
+ "av_hair_afro": {
+  "en": "Afro",
+  "fr": "Afro"
+ },
+ "av_hair_bob": {
+  "en": "Bob",
+  "fr": "Carré"
+ },
+ "av_hair_braids": {
+  "en": "Braids",
+  "fr": "Tresses"
+ },
+ "av_hair_bun": {
+  "en": "Bun",
+  "fr": "Chignon"
+ },
+ "av_hair_buzz": {
+  "en": "Buzz cut",
+  "fr": "Très courts"
+ },
+ "av_hair_curly": {
+  "en": "Curly",
+  "fr": "Bouclés"
+ },
+ "av_hair_long": {
+  "en": "Long",
+  "fr": "Longs"
+ },
+ "av_hair_mohawk": {
+  "en": "Mohawk",
+  "fr": "Crête"
+ },
+ "av_hair_ponytail": {
+  "en": "Ponytail",
+  "fr": "Queue-de-cheval"
+ },
+ "av_hair_short": {
+  "en": "Short",
+  "fr": "Courts"
+ },
+ "av_hair_spiky": {
+  "en": "Spiky",
+  "fr": "En pointes"
+ },
+ "av_hair_tousled": {
+  "en": "Tousled",
+  "fr": "Ébouriffés"
+ },
+ "av_hat_beanie": {
+  "en": "Beanie",
+  "fr": "Bonnet"
+ },
+ "av_hat_bucket": {
+  "en": "Bucket hat",
+  "fr": "Bob"
+ },
+ "av_hat_cap": {
+  "en": "Cap",
+  "fr": "Casquette"
+ },
+ "av_hat_crown": {
+  "en": "Crown",
+  "fr": "Couronne"
+ },
+ "av_hat_headphones": {
+  "en": "Headphones",
+  "fr": "Casque audio"
+ },
+ "av_hat_none": {
+  "en": "None",
+  "fr": "Aucun"
+ },
+ "av_mouth_grin": {
+  "en": "Grin",
+  "fr": "Grand sourire"
+ },
+ "av_mouth_open": {
+  "en": "Open",
+  "fr": "Ouverte"
+ },
+ "av_mouth_smile": {
+  "en": "Smile",
+  "fr": "Sourire"
+ },
+ "av_mouth_smirk": {
+  "en": "Smirk",
+  "fr": "En coin"
+ },
+ "av_mouth_tongue": {
+  "en": "Tongue out",
+  "fr": "Langue"
+ },
+ "av_nose_button": {
+  "en": "Button",
+  "fr": "Bouton"
+ },
+ "av_nose_none": {
+  "en": "Hidden",
+  "fr": "Discret"
+ },
+ "av_nose_round": {
+  "en": "Round",
+  "fr": "Rond"
+ },
+ "av_nose_small": {
+  "en": "Small",
+  "fr": "Petit"
+ },
+ "av_shoes_boots": {
+  "en": "Boots",
+  "fr": "Bottes"
+ },
+ "av_shoes_slippers": {
+  "en": "Slippers",
+  "fr": "Chaussons"
+ },
+ "av_shoes_sneakers": {
+  "en": "Sneakers",
+  "fr": "Baskets"
+ },
+ "av_top_dress_top": {
+  "en": "Dress",
+  "fr": "Robe"
+ },
+ "av_top_hoodie": {
+  "en": "Hoodie",
+  "fr": "Sweat à capuche"
+ },
+ "av_top_jacket": {
+  "en": "Jacket",
+  "fr": "Veste"
+ },
+ "av_top_sweater": {
+  "en": "Sweater",
+  "fr": "Pull"
+ },
+ "av_top_tank": {
+  "en": "Tank top",
+  "fr": "Débardeur"
+ },
+ "av_top_tshirt": {
+  "en": "T-shirt",
+  "fr": "T-shirt"
+ },
+ "ch_all_replied": {
+  "en": "You've replied to everyone. Well done!",
+  "fr": "Tu as répondu à tout le monde. Bravo !"
+ },
+ "ch_by_cat": {
+  "en": "Videos by category",
+  "fr": "Vidéos par catégorie"
+ },
+ "ch_chart_revenue": {
+  "en": "Total revenue",
+  "fr": "Revenus cumulés"
+ },
+ "ch_chart_subs": {
+  "en": "Subscribers",
+  "fr": "Abonnés"
+ },
+ "ch_chart_views": {
+  "en": "Total views",
+  "fr": "Vues totales"
+ },
+ "ch_collab_ok": {
+  "en": "Collab ready",
+  "fr": "Collab possible"
+ },
+ "ch_comments": {
+  "en": "Comments ({n})",
+  "fr": "Commentaires ({n})"
+ },
+ "ch_creators_note": {
+  "en": "Other creators in the world. The Collab format (level 8) lets you film with them.",
+  "fr": "Les autres créateurs du monde. Le format Collab (niveau 8) te permet de tourner avec eux."
+ },
+ "ch_dream": {
+  "en": "Dream: {d}",
+  "fr": "Rêve : {d}"
+ },
+ "ch_empty": {
+  "en": "No videos yet. Create your first one from the studio!",
+  "fr": "Aucune vidéo pour l'instant. Crée ta première vidéo depuis le studio !"
+ },
+ "ch_request": {
+  "en": "Fan idea",
+  "fr": "Idée de fan"
+ },
+ "ch_row": {
+  "en": "{v} views · {l} likes · {t}",
+  "fr": "{v} vues · {l} j'aime · {t}"
+ },
+ "ch_safe_note": {
+  "en": "Your community is fictional and kind. Replies are preset: no free messages are exchanged.",
+  "fr": "Ta communauté est fictive et bienveillante. Les réponses sont prédéfinies : aucun message libre n'est échangé."
+ },
+ "ch_subs_n": {
+  "en": "{n} subscribers",
+  "fr": "{n} abonnés"
+ },
+ "ch_tab_community": {
+  "en": "Fans",
+  "fr": "Fans"
+ },
+ "ch_tab_creators": {
+  "en": "Creators",
+  "fr": "Créateurs"
+ },
+ "ch_tab_stats": {
+  "en": "Stats",
+  "fr": "Stats"
+ },
+ "ch_tab_videos": {
+  "en": "Videos",
+  "fr": "Vidéos"
+ },
+ "ch_views_curve": {
+  "en": "Views over time",
+  "fr": "Évolution des vues"
+ },
+ "ch_viral": {
+  "en": "VIRAL",
+  "fr": "VIRALE"
+ },
+ "ch_you_replied": {
+  "en": "You replied: {r}",
+  "fr": "Tu as répondu : {r}"
+ },
+ "chart_empty": {
+  "en": "Not enough data yet",
+  "fr": "Pas encore assez de données"
+ },
+ "cine_1": {
+  "en": "{p} opens the door to their very first bedroom studio…",
+  "fr": "{p} pousse la porte de sa toute première chambre-studio…"
+ },
+ "cine_2": {
+  "en": "An old laptop, a phone… it's humble, but it's a start!",
+  "fr": "Un vieil ordinateur, un téléphone… c'est modeste, mais c'est un début !"
+ },
+ "cine_3": {
+  "en": "This is where you'll film. Your gear will grow with your career.",
+  "fr": "Ici, on tournera les vidéos. Le matériel s'améliorera au fil de ta carrière."
+ },
+ "cine_4": {
+  "en": "Toby is ready to cheer you on for every video!",
+  "fr": "Toby est prêt à t'encourager à chaque vidéo !"
+ },
+ "cine_final": {
+  "en": "Every great career starts with a first video. Yours starts now!",
+  "fr": "Toute grande carrière commence par une première vidéo. La tienne commence maintenant !"
+ },
+ "cine_go": {
+  "en": "Start my adventure",
+  "fr": "Commencer mon aventure"
+ },
+ "cine_skip": {
+  "en": "Skip",
+  "fr": "Passer"
+ },
+ "coach_claim": {
+  "en": "Claim my reward",
+  "fr": "Récupérer ma récompense"
+ },
+ "coach_done": {
+  "en": "Tutorial complete! The studio is yours.",
+  "fr": "Tutoriel terminé ! Le studio est à toi."
+ },
+ "coach_replay": {
+  "en": "The tutorial resumes from the current step.",
+  "fr": "Le tutoriel reprend depuis l'étape en cours."
+ },
+ "coach_reward": {
+  "en": "Reward claimed!",
+  "fr": "Récompense obtenue !"
+ },
+ "coach_tuto_channel": {
+  "en": "Visit your channel to follow your views and reply to fans.",
+  "fr": "Va voir ta chaîne pour suivre tes vues et répondre à tes fans."
+ },
+ "coach_tuto_collect": {
+  "en": "Coins are floating above your desk: tap the golden bubble to collect them!",
+  "fr": "Des pièces flottent au-dessus de ton bureau : touche la bulle dorée pour les récolter !"
+ },
+ "coach_tuto_create": {
+  "en": "Woof! Tap “Create a video” to make your first video.",
+  "fr": "Ouaf ! Touche « Créer une vidéo » pour préparer ta première vidéo."
+ },
+ "coach_tuto_publish": {
+  "en": "It's ready! Tap “Publish!” to show it to the world.",
+  "fr": "Elle est prête ! Touche « Publier ! » pour la montrer au monde."
+ },
+ "coach_tuto_subs10": {
+  "en": "Publish more videos to reach 10 subscribers. Try a trend!",
+  "fr": "Publie d'autres vidéos pour atteindre 10 abonnés. Essaie une tendance !"
+ },
+ "coach_tuto_toby": {
+  "en": "Tap me in the studio to play with me!",
+  "fr": "Touche-moi dans le studio pour jouer avec moi !"
+ },
+ "coach_tuto_upgrade": {
+  "en": "Open the Gear tab and upgrade something: you'll see it appear in the studio.",
+  "fr": "Ouvre l'onglet Matériel et améliore un équipement : tu le verras apparaître dans le studio."
+ },
+ "coach_tuto_wait": {
+  "en": "Your video is in the works! While you wait, try the bonus mini-game to boost quality.",
+  "fr": "Ta vidéo se prépare ! Pendant l'attente, tente le mini-jeu bonus pour améliorer la qualité."
+ },
+ "coach_well_done": {
+  "en": "Well done! “{m}” complete.",
+  "fr": "Bravo ! « {m} » est réussi."
+ },
+ "confirm_no": {
+  "en": "Cancel",
+  "fr": "Annuler"
+ },
+ "confirm_title": {
+  "en": "Are you sure?",
+  "fr": "Es-tu sûr ?"
+ },
+ "confirm_yes": {
+  "en": "Yes",
+  "fr": "Oui"
+ },
+ "credits_1": {
+  "en": "STUDIO MINUIT – Vlog Tycoon: original game, fictional world and characters.",
+  "fr": "STUDIO MINUIT – Vlog Tycoon : jeu original, univers et personnages fictifs."
+ },
+ "credits_2": {
+  "en": "3D models, icons, textures, music and sounds: made for this game (generated by code).",
+  "fr": "Modèles 3D, icônes, textures, musiques et sons : créés pour ce jeu (générés par code)."
+ },
+ "credits_3": {
+  "en": "Fredoka and Nunito fonts: SIL Open Font License 1.1.",
+  "fr": "Polices Fredoka et Nunito : SIL Open Font License 1.1."
+ },
+ "credits_4": {
+  "en": "No real platform brand or logo is used.",
+  "fr": "Aucune marque ni logo de plateforme réelle n'est utilisé."
+ },
+ "credits_5": {
+  "en": "Thanks to Toby, the best studio assistant.",
+  "fr": "Merci à Toby, le meilleur assistant de studio."
+ },
+ "dur_days": {
+  "en": "{d}d {h}h",
+  "fr": "{d} j {h} h"
+ },
+ "dur_hours": {
+  "en": "{h}h {m}",
+  "fr": "{h} h {m}"
+ },
+ "dur_minutes": {
+  "en": "{m} min",
+  "fr": "{m} min"
+ },
+ "dur_seconds": {
+  "en": "{s}s",
+  "fr": "{s} s"
+ },
+ "gear_buy": {
+  "en": "Buy · {c}",
+  "fr": "Acheter · {c}"
+ },
+ "gear_max": {
+  "en": "Top model reached!",
+  "fr": "Meilleur modèle atteint !"
+ },
+ "gear_next": {
+  "en": "Next: {n}",
+  "fr": "Suivant : {n}"
+ },
+ "gear_note": {
+  "en": "Every purchase replaces the object in your 3D studio and raises video quality.",
+  "fr": "Chaque achat remplace l'objet dans ton studio 3D et augmente la qualité de tes vidéos."
+ },
+ "gear_open_shop": {
+  "en": "Open the gear shop",
+  "fr": "Voir le matériel"
+ },
+ "gear_see": {
+  "en": "See in studio",
+  "fr": "Voir dans le studio"
+ },
+ "gear_tier": {
+  "en": "model {n}/{m}",
+  "fr": "modèle {n}/{m}"
+ },
+ "gear_total": {
+  "en": "Gear quality: {p}",
+  "fr": "Qualité du matériel : {p}"
+ },
+ "gear_upgrade": {
+  "en": "Upgrade (lv. {n}) · {c}",
+  "fr": "Améliorer (niv. {n}) · {c}"
+ },
+ "hud_create": {
+  "en": "Create a video",
+  "fr": "Créer une vidéo"
+ },
+ "hud_toby_boost": {
+  "en": "Toby boost: +views · {t}",
+  "fr": "Toby motivé : +vues · {t}"
+ },
+ "lock_level": {
+  "en": "Requires level {n}",
+  "fr": "Niveau {n} requis"
+ },
+ "lv_cat": {
+  "en": "New category: {n}",
+  "fr": "Nouvelle catégorie : {n}"
+ },
+ "lv_chapter": {
+  "en": "New chapter: {n}",
+  "fr": "Nouveau chapitre : {n}"
+ },
+ "lv_city": {
+  "en": "New city: {n}",
+  "fr": "Nouvelle ville : {n}"
+ },
+ "lv_format": {
+  "en": "New format: {n}",
+  "fr": "Nouveau format : {n}"
+ },
+ "lv_gear": {
+  "en": "New gear: {n}",
+  "fr": "Nouveau matériel : {n}"
+ },
+ "lv_home": {
+  "en": "New home: {n}",
+  "fr": "Nouveau logement : {n}"
+ },
+ "lv_keep_going": {
+  "en": "Keep going, your community is growing!",
+  "fr": "Continue comme ça, ta communauté grandit !"
+ },
+ "lv_title": {
+  "en": "Level {n}!",
+  "fr": "Niveau {n} !"
+ },
+ "mg_action": {
+  "en": "Action!",
+  "fr": "Action !"
+ },
+ "mg_continue": {
+  "en": "Continue",
+  "fr": "Continuer"
+ },
+ "mg_cut": {
+  "en": "Cut!",
+  "fr": "Coupé !"
+ },
+ "mg_good": {
+  "en": "Nice!",
+  "fr": "Bien !"
+ },
+ "mg_help_edit": {
+  "en": "Tap the clips as they light up, before they fade.",
+  "fr": "Touche les plans qui s'allument avant qu'ils s'éteignent."
+ },
+ "mg_help_film": {
+  "en": "Tap “Action!” when the white marker is in the green zone (yellow = perfect). 3 takes.",
+  "fr": "Touche « Action ! » quand le curseur blanc est dans la zone verte (jaune = parfait). 3 prises."
+ },
+ "mg_miss": {
+  "en": "Missed…",
+  "fr": "Raté…"
+ },
+ "mg_perfect": {
+  "en": "Perfect!",
+  "fr": "Parfait !"
+ },
+ "mg_result": {
+  "en": "Score: {p}%",
+  "fr": "Score : {p} %"
+ },
+ "mg_title_edit": {
+  "en": "Rhythm edit",
+  "fr": "Montage rythmé"
+ },
+ "mg_title_film": {
+  "en": "Perfect take",
+  "fr": "Prise parfaite"
+ },
+ "mg_wrong": {
+  "en": "Oops!",
+  "fr": "Oups !"
+ },
+ "ms_claim": {
+  "en": "Claim",
+  "fr": "Récupérer"
+ },
+ "ms_claimed": {
+  "en": "Reward claimed",
+  "fr": "Récompense obtenue"
+ },
+ "ms_kind_career": {
+  "en": "Career",
+  "fr": "Carrière"
+ },
+ "ms_kind_daily": {
+  "en": "Daily missions",
+  "fr": "Missions du jour"
+ },
+ "ms_kind_tutorial": {
+  "en": "First steps",
+  "fr": "Premiers pas"
+ },
+ "ms_reward": {
+  "en": "Reward: {c} coins · {x} XP",
+  "fr": "Récompense : {c} pièces · {x} XP"
+ },
+ "ms_title": {
+  "en": "Missions",
+  "fr": "Missions"
+ },
+ "ob_age_bonus": {
+  "en": "Bonus: {bonus}",
+  "fr": "Bonus : {bonus}"
+ },
+ "ob_color_accent": {
+  "en": "Accent colour",
+  "fr": "Couleur d'accent"
+ },
+ "ob_color_primary": {
+  "en": "Main colour",
+  "fr": "Couleur principale"
+ },
+ "ob_colors_note": {
+  "en": "The LED strips and neon sign use these colours.",
+  "fr": "Les LED violettes du haut des murs et l'enseigne néon prennent ces couleurs."
+ },
+ "ob_d_age": {
+  "en": "A fictional age, just for the story. Each range gives a small bonus.",
+  "fr": "Âge fictif, juste pour l'histoire. Chaque tranche offre un petit bonus."
+ },
+ "ob_d_avatar": {
+  "en": "Swipe the stage to spin, tap your character to see a reaction.",
+  "fr": "Glisse sur la scène pour le faire tourner, touche-le pour qu'il réagisse."
+ },
+ "ob_d_channel": {
+  "en": "Your creator name shows on your videos, your page and your neon sign.",
+  "fr": "Ton nom de créateur s'affichera sur tes vidéos, ta page et ton enseigne néon."
+ },
+ "ob_d_colors": {
+  "en": "They light up your neons, LEDs and channel page.",
+  "fr": "Elles éclairent tes néons, tes LED et ta page de chaîne."
+ },
+ "ob_d_creator": {
+  "en": "Your favourite themes: relevance bonus and tailored first missions. You can still try everything.",
+  "fr": "Tes thèmes favoris : bonus de pertinence et premières missions adaptées. Tu pourras tout essayer."
+ },
+ "ob_d_dream": {
+  "en": "It becomes your career goal, tracked on your channel.",
+  "fr": "Il devient ton objectif de carrière, suivi sur ta chaîne."
+ },
+ "ob_d_personality": {
+  "en": "Each trait gives a small lasting perk.",
+  "fr": "Chaque trait donne un petit avantage durable."
+ },
+ "ob_d_pseudo": {
+  "en": "An invented first name or nickname for your character — not your real name!",
+  "fr": "Un prénom ou un pseudo inventé pour ton personnage — pas ton vrai nom !"
+ },
+ "ob_d_room": {
+  "en": "Your 3D room changes live. You can change it later.",
+  "fr": "Ta pièce 3D change en direct. Modifiable plus tard."
+ },
+ "ob_d_toby": {
+  "en": "A little white Maltese who wants to be your studio buddy. He never leaves and never gets upset.",
+  "fr": "Un petit bichon maltais blanc qui veut devenir ton compagnon de studio. Il ne disparaît jamais et ne se fâche jamais."
+ },
+ "ob_err_digits": {
+  "en": "Too many digits: invent a name instead.",
+  "fr": "Trop de chiffres : invente plutôt un nom."
+ },
+ "ob_err_link": {
+  "en": "No links or addresses, just a name.",
+  "fr": "Pas de lien ni d'adresse, juste un nom."
+ },
+ "ob_err_short": {
+  "en": "At least 2 characters.",
+  "fr": "Au moins 2 caractères."
+ },
+ "ob_finish": {
+  "en": "Enter my studio",
+  "fr": "Entrer dans mon studio"
+ },
+ "ob_ideas": {
+  "en": "Ideas",
+  "fr": "Idées"
+ },
+ "ob_later": {
+  "en": "Maybe later",
+  "fr": "Plus tard"
+ },
+ "ob_next": {
+  "en": "Next",
+  "fr": "Suivant"
+ },
+ "ob_ph_channel_name": {
+  "en": "E.g. Planet Nova",
+  "fr": "Ex. Planète Nova"
+ },
+ "ob_ph_pseudo": {
+  "en": "E.g. Nova",
+  "fr": "Ex. Nova"
+ },
+ "ob_pick_up_to": {
+  "en": "Pick up to {n}",
+  "fr": "Choisis jusqu'à {n} réponses"
+ },
+ "ob_privacy": {
+  "en": "Everything is fictional: no real personal data is ever asked.",
+  "fr": "Tout est fictif : aucune donnée personnelle réelle n'est demandée."
+ },
+ "ob_q_age": {
+  "en": "How old is your character?",
+  "fr": "Quel âge a ton personnage ?"
+ },
+ "ob_q_avatar": {
+  "en": "Create your character",
+  "fr": "Crée ton personnage"
+ },
+ "ob_q_channel": {
+  "en": "What's your channel called?",
+  "fr": "Comment s'appelle ta chaîne ?"
+ },
+ "ob_q_colors": {
+  "en": "Your favourite colours",
+  "fr": "Tes couleurs préférées"
+ },
+ "ob_q_creator": {
+  "en": "What kind of creator are you?",
+  "fr": "Quel créateur es-tu ?"
+ },
+ "ob_q_dream": {
+  "en": "What's your big dream?",
+  "fr": "Quel est ton grand rêve ?"
+ },
+ "ob_q_personality": {
+  "en": "What's your personality like?",
+  "fr": "Quelle est ta personnalité ?"
+ },
+ "ob_q_pseudo": {
+  "en": "And what's your character's name?",
+  "fr": "Et ton personnage, comment s'appelle-t-il ?"
+ },
+ "ob_q_room": {
+  "en": "Pick a style for your room",
+  "fr": "Quel style pour ta chambre ?"
+ },
+ "ob_q_toby": {
+  "en": "Meet Toby!",
+  "fr": "Voici Toby !"
+ },
+ "ob_start": {
+  "en": "Start",
+  "fr": "Commencer"
+ },
+ "ob_step": {
+  "en": "Step {n} of {total}",
+  "fr": "Étape {n} sur {total}"
+ },
+ "ob_toby_adopt": {
+  "en": "Adopt Toby",
+  "fr": "Adopter Toby"
+ },
+ "ob_toby_bandana": {
+  "en": "Bandana",
+  "fr": "Bandana"
+ },
+ "ob_toby_collar": {
+  "en": "Collar",
+  "fr": "Collier"
+ },
+ "ob_toby_done": {
+  "en": "Toby already loves you! Pet him in the studio for a small views boost.",
+  "fr": "Toby t'adore déjà ! Caresse-le dans le studio pour un petit bonus de vues."
+ },
+ "ob_welcome_text": {
+  "en": "Become the world's most loved creator, one video at a time.",
+  "fr": "Deviens le créateur le plus aimé du monde, une vidéo à la fois."
+ },
+ "off_capped": {
+  "en": "Offline earnings are capped at {h}h: come back regularly!",
+  "fr": "Les gains hors ligne sont limités à {h} h : reviens régulièrement !"
+ },
+ "off_clock": {
+  "en": "The device clock changed: no earnings were counted for that period.",
+  "fr": "L'horloge de l'appareil a changé : aucun gain n'a été compté pour cette période."
+ },
+ "off_coins": {
+  "en": "Coins to collect",
+  "fr": "Pièces à récolter"
+ },
+ "off_collect": {
+  "en": "Collect",
+  "fr": "Récolter"
+ },
+ "off_text": {
+  "en": "Your videos kept playing for {t}.",
+  "fr": "Tes vidéos ont continué de tourner pendant {t}."
+ },
+ "off_title": {
+  "en": "While you were away…",
+  "fr": "Pendant ton absence…"
+ },
+ "pf_answers": {
+  "en": "My answers",
+  "fr": "Mes réponses"
+ },
+ "pf_answers_note": {
+  "en": "Your answers apply right away to your studio and bonuses.",
+  "fr": "Tes réponses s'appliquent tout de suite au studio et aux bonus."
+ },
+ "pf_credits": {
+  "en": "Credits & licences",
+  "fr": "Crédits et licences"
+ },
+ "pf_edit_avatar": {
+  "en": "My avatar",
+  "fr": "Mon avatar"
+ },
+ "pf_f_age": {
+  "en": "Fictional age",
+  "fr": "Âge fictif"
+ },
+ "pf_f_channel_name": {
+  "en": "Channel name",
+  "fr": "Nom de la chaîne"
+ },
+ "pf_f_creator_types": {
+  "en": "Creator types",
+  "fr": "Types de créateur"
+ },
+ "pf_f_dream": {
+  "en": "Dream",
+  "fr": "Rêve"
+ },
+ "pf_f_personality": {
+  "en": "Personality",
+  "fr": "Personnalité"
+ },
+ "pf_f_pseudo": {
+  "en": "Character name",
+  "fr": "Prénom ou pseudo du personnage"
+ },
+ "pf_f_room_style": {
+  "en": "Room style",
+  "fr": "Style de la chambre"
+ },
+ "pf_level_line": {
+  "en": "Level {n} · {c}",
+  "fr": "Niveau {n} · {c}"
+ },
+ "pf_privacy": {
+  "en": "This game collects no personal data. Your save stays on your device.",
+  "fr": "Ce jeu ne collecte aucune donnée personnelle. Ta sauvegarde reste sur ton appareil."
+ },
+ "pf_reset": {
+  "en": "Start a new game",
+  "fr": "Recommencer une partie"
+ },
+ "pf_save": {
+  "en": "Save data",
+  "fr": "Sauvegarde"
+ },
+ "pf_settings": {
+  "en": "Settings",
+  "fr": "Réglages"
+ },
+ "pf_trophies": {
+  "en": "Trophies",
+  "fr": "Trophées"
+ },
+ "pf_trophy_goal": {
+  "en": "Goal: {n} subscribers · reward {r}",
+  "fr": "Objectif : {n} abonnés · récompense {r}"
+ },
+ "pf_trophy_won": {
+  "en": "Won and displayed in your studio",
+  "fr": "Gagné et exposé dans ton studio"
+ },
+ "pf_tutorial": {
+  "en": "Replay tutorial",
+  "fr": "Revoir le tutoriel"
+ },
+ "pf_xp": {
+  "en": "{a} / {b} XP",
+  "fr": "{a} / {b} XP"
+ },
+ "prod_busy": {
+  "en": "A video is already in production.",
+  "fr": "Une vidéo est déjà en production."
+ },
+ "prod_edit": {
+  "en": "Editing…",
+  "fr": "Montage en cours…"
+ },
+ "prod_film": {
+  "en": "Filming…",
+  "fr": "Tournage en cours…"
+ },
+ "prod_mg_edit": {
+  "en": "Bonus: rhythm edit",
+  "fr": "Bonus : montage rythmé"
+ },
+ "prod_mg_film": {
+  "en": "Bonus: perfect take",
+  "fr": "Bonus : prise parfaite"
+ },
+ "prod_publish": {
+  "en": "Publish!",
+  "fr": "Publier !"
+ },
+ "prod_ready": {
+  "en": "Your video is ready!",
+  "fr": "Ta vidéo est prête !"
+ },
+ "prod_ready_toast": {
+  "en": "Editing done! Publish your video.",
+  "fr": "Montage terminé ! Publie ta vidéo."
+ },
+ "pub_note": {
+  "en": "Views keep coming in, even when the game is closed.",
+  "fr": "Les vues continuent d'arriver, même quand tu fermes le jeu."
+ },
+ "pub_ok": {
+  "en": "Great!",
+  "fr": "Super !"
+ },
+ "pub_see": {
+  "en": "See my channel",
+  "fr": "Voir ma chaîne"
+ },
+ "pub_subs": {
+  "en": "Subscribers gained",
+  "fr": "Abonnés gagnés"
+ },
+ "pub_title": {
+  "en": "Video published!",
+  "fr": "Vidéo publiée !"
+ },
+ "pub_trend": {
+  "en": "Trend bonus",
+  "fr": "Bonus tendance"
+ },
+ "pub_views_now": {
+  "en": "Views at launch",
+  "fr": "Vues dès la sortie"
+ },
+ "pub_viral": {
+  "en": "It's going viral!",
+  "fr": "Elle devient virale !"
+ },
+ "pub_xp": {
+  "en": "Experience",
+  "fr": "Expérience"
+ },
+ "q_high": {
+  "en": "High",
+  "fr": "Haute"
+ },
+ "q_low": {
+  "en": "Battery saver",
+  "fr": "Économie"
+ },
+ "q_medium": {
+  "en": "Balanced",
+  "fr": "Équilibré"
+ },
+ "reset_q1": {
+  "en": "Starting over will erase your current progress.",
+  "fr": "Recommencer effacera ta progression actuelle."
+ },
+ "reset_q2": {
+  "en": "Really? This cannot be undone.",
+  "fr": "Vraiment ? Cette action est définitive."
+ },
+ "save_copied": {
+  "en": "Save copied to clipboard.",
+  "fr": "Sauvegarde copiée dans le presse-papiers."
+ },
+ "save_explain": {
+  "en": "Your game saves automatically on your device (with a backup copy). You can also export it as text to keep or transfer it.",
+  "fr": "Ta partie est sauvegardée automatiquement sur ton appareil (avec une copie de secours). Tu peux aussi l'exporter en texte pour la garder ou la transférer."
+ },
+ "save_export": {
+  "en": "Export (copy)",
+  "fr": "Exporter (copier)"
+ },
+ "save_import": {
+  "en": "Import a save",
+  "fr": "Importer une sauvegarde"
+ },
+ "save_import_bad": {
+  "en": "This text is not a valid save.",
+  "fr": "Ce texte n'est pas une sauvegarde valide."
+ },
+ "save_import_btn": {
+  "en": "Import",
+  "fr": "Importer"
+ },
+ "save_import_confirm": {
+  "en": "Replace your current game with this save?",
+  "fr": "Remplacer ta partie actuelle par cette sauvegarde ?"
+ },
+ "save_paste": {
+  "en": "Paste the exported text here",
+  "fr": "Colle ici le texte exporté"
+ },
+ "set_ambiance": {
+  "en": "Studio mood",
+  "fr": "Ambiance du studio"
+ },
+ "set_ambience": {
+  "en": "Ambience",
+  "fr": "Ambiance"
+ },
+ "set_lang": {
+  "en": "Language",
+  "fr": "Langue"
+ },
+ "set_music": {
+  "en": "Music",
+  "fr": "Musique"
+ },
+ "set_note": {
+  "en": "Language and text size apply when you close this panel.",
+  "fr": "La langue et la taille du texte s'appliquent en fermant ce panneau."
+ },
+ "set_quality": {
+  "en": "Graphics quality",
+  "fr": "Qualité graphique"
+ },
+ "set_reduced_motion": {
+  "en": "Reduced motion",
+  "fr": "Animations réduites"
+ },
+ "set_sfx": {
+  "en": "Sound effects",
+  "fr": "Effets"
+ },
+ "set_text": {
+  "en": "Text size",
+  "fr": "Taille du texte"
+ },
+ "set_vibration": {
+  "en": "Vibration",
+  "fr": "Vibrations"
+ },
+ "st_level": {
+  "en": "Level",
+  "fr": "Niveau"
+ },
+ "st_likes": {
+  "en": "Likes",
+  "fr": "J'aime"
+ },
+ "st_loyalty": {
+  "en": "Loyalty",
+  "fr": "Fidélité"
+ },
+ "st_revenue": {
+  "en": "Revenue",
+  "fr": "Revenus"
+ },
+ "st_subs": {
+  "en": "Subscribers",
+  "fr": "Abonnés"
+ },
+ "st_subs_gained": {
+  "en": "Subs gained",
+  "fr": "Abonnés gagnés"
+ },
+ "st_trophies": {
+  "en": "Trophies",
+  "fr": "Trophées"
+ },
+ "st_videos": {
+  "en": "Videos",
+  "fr": "Vidéos"
+ },
+ "st_views": {
+  "en": "Views",
+  "fr": "Vues"
+ },
+ "tab_channel": {
+  "en": "Channel",
+  "fr": "Chaîne"
+ },
+ "tab_gear": {
+  "en": "Gear",
+  "fr": "Matériel"
+ },
+ "tab_profile": {
+  "en": "Profile",
+  "fr": "Profil"
+ },
+ "tab_studio": {
+  "en": "Studio",
+  "fr": "Studio"
+ },
+ "tab_world": {
+  "en": "World",
+  "fr": "Monde"
+ },
+ "toast_city": {
+  "en": "Welcome to {c}! Check out the local trends.",
+  "fr": "Te voici à {c} ! Découvre les tendances locales."
+ },
+ "toast_installed": {
+  "en": "{item} installed in your studio!",
+  "fr": "{item} installé dans ton studio !"
+ },
+ "toast_moved": {
+  "en": "Welcome to your new home: {n}!",
+  "fr": "Bienvenue dans ton nouveau logement : {n} !"
+ },
+ "toast_property": {
+  "en": "{name} is yours!",
+  "fr": "{name} t'appartient !"
+ },
+ "toast_toby_adopted": {
+  "en": "Toby is now part of your studio!",
+  "fr": "Toby fait désormais partie de ton studio !"
+ },
+ "tr_reward": {
+  "en": "+{c} coins · displayed on your shelf",
+  "fr": "+{c} pièces · exposé sur ton étagère"
+ },
+ "tr_see": {
+  "en": "See it in the studio",
+  "fr": "Voir dans le studio"
+ },
+ "tr_title": {
+  "en": "New trophy!",
+  "fr": "Nouveau trophée !"
+ },
+ "vw_back": {
+  "en": "Back",
+  "fr": "Retour"
+ },
+ "vw_f_fatigue": {
+  "en": "Audience still watching your last video",
+  "fr": "Public encore occupé par ta dernière vidéo"
+ },
+ "vw_f_gear": {
+  "en": "Gear",
+  "fr": "Matériel"
+ },
+ "vw_f_new": {
+  "en": "New channel boost",
+  "fr": "Coup de pouce nouvelle chaîne"
+ },
+ "vw_f_time": {
+  "en": "Production time",
+  "fr": "Durée de production"
+ },
+ "vw_f_trend": {
+  "en": "Trend",
+  "fr": "Tendance"
+ },
+ "vw_f_views": {
+  "en": "Potential views",
+  "fr": "Vues potentielles"
+ },
+ "vw_fav": {
+  "en": "Your theme",
+  "fr": "Ton thème"
+ },
+ "vw_hot": {
+  "en": "HOT",
+  "fr": "TENDANCE"
+ },
+ "vw_minigame_hint": {
+  "en": "During production, two optional mini-games can improve quality.",
+  "fr": "Pendant la production, deux mini-jeux facultatifs peuvent améliorer la qualité."
+ },
+ "vw_q_category": {
+  "en": "Which category?",
+  "fr": "Quelle catégorie ?"
+ },
+ "vw_q_format": {
+  "en": "Which format?",
+  "fr": "Quel format ?"
+ },
+ "vw_q_summary": {
+  "en": "Ready to film?",
+  "fr": "Prêt à tourner ?"
+ },
+ "vw_q_thumb": {
+  "en": "Design your thumbnail",
+  "fr": "Crée ta miniature"
+ },
+ "vw_q_title": {
+  "en": "Give it a title",
+  "fr": "Donne-lui un titre"
+ },
+ "vw_q_topic": {
+  "en": "Which topic?",
+  "fr": "Quel sujet ?"
+ },
+ "vw_quality": {
+  "en": "Estimated quality",
+  "fr": "Qualité estimée"
+ },
+ "vw_recent": {
+  "en": "Done recently: less curiosity",
+  "fr": "Déjà fait récemment : moins de curiosité"
+ },
+ "vw_start": {
+  "en": "Start filming",
+  "fr": "Lancer le tournage"
+ },
+ "vw_style_0": {
+  "en": "Plain",
+  "fr": "Uni"
+ },
+ "vw_style_1": {
+  "en": "Stripes",
+  "fr": "Rayures"
+ },
+ "vw_style_2": {
+  "en": "Bubble",
+  "fr": "Bulle"
+ },
+ "vw_style_3": {
+  "en": "Banner",
+  "fr": "Bandeau"
+ },
+ "vw_sug_1": {
+  "en": "{t} (I can't believe it)",
+  "fr": "{t} (je n'en reviens pas)"
+ },
+ "vw_sug_2": {
+  "en": "{p}: {t}",
+  "fr": "{p} : {t}"
+ },
+ "vw_sug_city": {
+  "en": "{t} in {c}",
+  "fr": "{t} à {c}"
+ },
+ "vw_sug_toby": {
+  "en": "{t} with Toby",
+  "fr": "{t} avec Toby"
+ },
+ "vw_suggestions": {
+  "en": "Suggestions",
+  "fr": "Suggestions"
+ },
+ "vw_thumb_bg": {
+  "en": "Background",
+  "fr": "Fond"
+ },
+ "vw_thumb_icon": {
+  "en": "Visual",
+  "fr": "Visuel"
+ },
+ "vw_thumb_style": {
+  "en": "Style",
+  "fr": "Style"
+ },
+ "vw_thumb_text": {
+  "en": "Text (short)",
+  "fr": "Texte (court)"
+ },
+ "vw_thumb_text_ph": {
+  "en": "E.g. WOW!",
+  "fr": "Ex. WOW !"
+ },
+ "vw_title": {
+  "en": "New video",
+  "fr": "Nouvelle vidéo"
+ },
+ "vw_title_caps": {
+  "en": "Avoid writing everything in capitals.",
+  "fr": "Évite d'écrire tout en majuscules."
+ },
+ "vw_title_good": {
+  "en": "Clear, honest title: perfect!",
+  "fr": "Titre clair et honnête : parfait !"
+ },
+ "vw_title_long": {
+  "en": "Too long: aim for under 48 characters.",
+  "fr": "Trop long : vise moins de 48 caractères."
+ },
+ "vw_title_ph": {
+  "en": "Your video title",
+  "fr": "Titre de ta vidéo"
+ },
+ "vw_title_short": {
+  "en": "A bit short: add a detail that sparks interest.",
+  "fr": "Un peu court : ajoute un détail qui donne envie."
+ },
+ "vw_trend_down": {
+  "en": "Cooling −{p}%",
+  "fr": "En baisse −{p} %"
+ },
+ "vw_trend_ends": {
+  "en": "Trends change in {t}",
+  "fr": "Les tendances changent dans {t}"
+ },
+ "vw_trend_up": {
+  "en": "Trending +{p}%",
+  "fr": "Tendance +{p} %"
+ },
+ "vw_with_toby": {
+  "en": "Toby on the thumbnail",
+  "fr": "Avec Toby sur la miniature"
+ },
+ "wd_bonus": {
+  "en": "Views bonus",
+  "fr": "Bonus de vues"
+ },
+ "wd_buy": {
+  "en": "Buy · {c}",
+  "fr": "Acheter · {c}"
+ },
+ "wd_go": {
+  "en": "Travel · {c}",
+  "fr": "Voyager · {c}"
+ },
+ "wd_go_free": {
+  "en": "Go back there",
+  "fr": "Y retourner"
+ },
+ "wd_here": {
+  "en": "You're in {c}",
+  "fr": "Tu es à {c}"
+ },
+ "wd_home_current": {
+  "en": "Your current home",
+  "fr": "Ton logement actuel"
+ },
+ "wd_homes_note": {
+  "en": "A bigger home enlarges your studio, unlocks decor and boosts offline earnings.",
+  "fr": "Un logement plus grand agrandit ton studio, débloque des décors et augmente tes gains hors ligne."
+ },
+ "wd_move": {
+  "en": "Move in",
+  "fr": "Emménager"
+ },
+ "wd_perks": {
+  "en": "Quality {q} · Views {v} · Offline +{o}h · Revenue {r}",
+  "fr": "Qualité {q} · Vues {v} · Hors ligne +{o} h · Revenus {r}"
+ },
+ "wd_tab_homes": {
+  "en": "Homes",
+  "fr": "Logements"
+ },
+ "wd_tab_map": {
+  "en": "Map",
+  "fr": "Carte"
+ },
+ "wd_trends": {
+  "en": "Local trends",
+  "fr": "Tendances locales"
+ },
+ "wd_you_are_here": {
+  "en": "You are here",
+  "fr": "Tu es ici"
+ }
+}

@@ -1,0 +1,93 @@
+{
+  "_doc": "Choix de l'introduction et leurs effets réels. Les effets sont des bonus doux, jamais des restrictions : toutes les catégories restent accessibles.",
+  "creator_types": [
+    {"id": "gaming", "icon": "cat_gaming", "prop": "console", "name": {"fr": "Gaming", "en": "Gaming"}, "desc": {"fr": "Jeux, défis et setups.", "en": "Games, challenges, setups."}},
+    {"id": "music", "icon": "cat_music", "prop": "guitar", "name": {"fr": "Musique", "en": "Music"}, "desc": {"fr": "Compositions et reprises.", "en": "Songs and covers."}},
+    {"id": "vlog", "icon": "cat_vlog", "prop": "vlog_cam", "name": {"fr": "Vlog", "en": "Vlog"}, "desc": {"fr": "Ta vie, ton style.", "en": "Your life, your style."}},
+    {"id": "humor", "icon": "cat_humor", "prop": "props_box", "name": {"fr": "Humour", "en": "Comedy"}, "desc": {"fr": "Sketchs et impro.", "en": "Sketches and improv."}},
+    {"id": "lifestyle", "icon": "cat_lifestyle", "prop": "plants", "name": {"fr": "Lifestyle", "en": "Lifestyle"}, "desc": {"fr": "Routines et bien-être.", "en": "Routines and wellness."}},
+    {"id": "tech", "icon": "cat_tech", "prop": "gadgets", "name": {"fr": "Technologie", "en": "Tech"}, "desc": {"fr": "Tests et gadgets.", "en": "Reviews and gadgets."}},
+    {"id": "cooking", "icon": "cat_cooking", "prop": "mixer", "name": {"fr": "Cuisine", "en": "Cooking"}, "desc": {"fr": "Recettes créatives.", "en": "Creative recipes."}},
+    {"id": "animals", "icon": "cat_animals", "prop": "pet_toys", "name": {"fr": "Animaux", "en": "Pets"}, "desc": {"fr": "Aventures à quatre pattes.", "en": "Four-legged adventures."}},
+    {"id": "travel", "icon": "cat_travel", "prop": "globe", "name": {"fr": "Voyage", "en": "Travel"}, "desc": {"fr": "Découvrir le monde.", "en": "Discover the world."}},
+    {"id": "fashion", "icon": "cat_fashion", "prop": "rack", "name": {"fr": "Mode", "en": "Fashion"}, "desc": {"fr": "Looks et créations.", "en": "Looks and creations."}},
+    {"id": "sport", "icon": "cat_sport", "prop": "ball", "name": {"fr": "Sport", "en": "Sport"}, "desc": {"fr": "Bouger et progresser.", "en": "Move and improve."}},
+    {"id": "tutorial", "icon": "cat_tutorial", "prop": "books", "name": {"fr": "Éducation", "en": "Education"}, "desc": {"fr": "Apprendre et partager.", "en": "Learn and share."}}
+  ],
+  "personalities": [
+    {"id": "creative", "icon": "pers_creative", "name": {"fr": "Créatif", "en": "Creative"}, "desc": {"fr": "+8 % qualité des miniatures", "en": "+8% thumbnail quality"}, "effect": {"thumb_bonus": 0.08}},
+    {"id": "funny", "icon": "pers_funny", "name": {"fr": "Drôle", "en": "Funny"}, "desc": {"fr": "+10 % d'engagement", "en": "+10% engagement"}, "effect": {"engagement": 0.10}},
+    {"id": "ambitious", "icon": "pers_ambitious", "name": {"fr": "Ambitieux", "en": "Ambitious"}, "desc": {"fr": "+12 % d'expérience", "en": "+12% experience"}, "effect": {"xp_mult": 0.12}},
+    {"id": "social", "icon": "pers_social", "name": {"fr": "Sociable", "en": "Social"}, "desc": {"fr": "Fans plus fidèles", "en": "More loyal fans"}, "effect": {"loyalty_gain": 0.25}},
+    {"id": "mysterious", "icon": "pers_mysterious", "name": {"fr": "Mystérieux", "en": "Mysterious"}, "desc": {"fr": "+6 % de vues (curiosité)", "en": "+6% views (curiosity)"}, "effect": {"views": 0.06}},
+    {"id": "calm", "icon": "pers_calm", "name": {"fr": "Calme", "en": "Calm"}, "desc": {"fr": "+1 h de gains hors ligne", "en": "+1 h offline earnings"}, "effect": {"offline_h": 1}},
+    {"id": "energetic", "icon": "pers_energetic", "name": {"fr": "Énergique", "en": "Energetic"}, "desc": {"fr": "Production 15 % plus rapide", "en": "15% faster production"}, "effect": {"prod_speed": 0.15}},
+    {"id": "curious", "icon": "pers_curious", "name": {"fr": "Curieux", "en": "Curious"}, "desc": {"fr": "+15 % sur les tendances", "en": "+15% on trends"}, "effect": {"trend_bonus": 0.15}}
+  ],
+  "dreams": [
+    {"id": "famous", "icon": "dream_famous", "name": {"fr": "Devenir célèbre", "en": "Become famous"}, "desc": {"fr": "Objectif : 1 million d'abonnés.", "en": "Goal: 1 million subscribers."}, "goal": {"stat": "subs", "target": 1000000}},
+    {"id": "rich", "icon": "dream_rich", "name": {"fr": "Devenir riche (virtuellement)", "en": "Get (virtually) rich"}, "desc": {"fr": "Objectif : 10 millions de pièces gagnées.", "en": "Goal: earn 10 million coins."}, "goal": {"stat": "revenue_total", "target": 10000000}},
+    {"id": "travel", "icon": "dream_travel", "name": {"fr": "Voyager", "en": "Travel"}, "desc": {"fr": "Objectif : visiter 12 villes.", "en": "Goal: visit 12 cities."}, "goal": {"stat": "cities_visited", "target": 12}},
+    {"id": "community", "icon": "dream_community", "name": {"fr": "Créer une communauté", "en": "Build a community"}, "desc": {"fr": "Objectif : 500 réponses aux fans.", "en": "Goal: 500 replies to fans."}, "goal": {"stat": "replies", "target": 500}},
+    {"id": "empire", "icon": "dream_empire", "name": {"fr": "Construire un empire média", "en": "Build a media empire"}, "desc": {"fr": "Objectif : niveau 100.", "en": "Goal: reach level 100."}, "goal": {"stat": "level", "target": 100}},
+    {"id": "studio", "icon": "dream_studio", "name": {"fr": "Le plus beau studio", "en": "The most beautiful studio"}, "desc": {"fr": "Objectif : posséder 6 propriétés.", "en": "Goal: own 6 properties."}, "goal": {"stat": "properties", "target": 6}}
+  ],
+  "room_styles": [
+    {"id": "cosy", "icon": "style_cosy", "name": {"fr": "Cosy", "en": "Cozy"}, "desc": {"fr": "Bois chaud et lumière douce. +1 h hors ligne.", "en": "Warm wood, soft light. +1 h offline."},
+     "wall": "#5B4A8E", "wall2": "#4A3B78", "floor": "#C98A5B", "rug": "#8E6CCF", "bed": "#7B5FC0", "wood": "#B7794A", "lamp": "#FFC27A", "effect": {"offline_h": 1}},
+    {"id": "minimal", "icon": "style_minimal", "name": {"fr": "Minimaliste", "en": "Minimalist"}, "desc": {"fr": "Clair et épuré. Production +10 %.", "en": "Bright and clean. Production +10%."},
+     "wall": "#E9E4F2", "wall2": "#D8D1E6", "floor": "#E2CDB0", "rug": "#C9C1DA", "bed": "#B9AFCF", "wood": "#D9B98F", "lamp": "#FFF1D6", "effect": {"prod_speed": 0.10}},
+    {"id": "gaming", "icon": "style_gaming", "name": {"fr": "Gaming", "en": "Gaming"}, "desc": {"fr": "Néons RGB. +6 % qualité Gaming.", "en": "RGB neons. +6% Gaming quality."},
+     "wall": "#2D2257", "wall2": "#231A47", "floor": "#4A3F6E", "rug": "#5B3FC4", "bed": "#3A2C7A", "wood": "#3B3355", "lamp": "#A83CFF", "effect": {"cat_quality": {"gaming": 0.06}}},
+    {"id": "vintage", "icon": "style_vintage", "name": {"fr": "Vintage", "en": "Vintage"}, "desc": {"fr": "Vinyles et couleurs rétro. +6 % qualité Musique.", "en": "Vinyls and retro colors. +6% Music quality."},
+     "wall": "#7A4E5E", "wall2": "#663F4F", "floor": "#9C6A44", "rug": "#C26A4A", "bed": "#A0565E", "wood": "#8A5A36", "lamp": "#FFB067", "effect": {"cat_quality": {"music": 0.06, "vlog": 0.03}}},
+    {"id": "modern", "icon": "style_modern", "name": {"fr": "Moderne", "en": "Modern"}, "desc": {"fr": "Lignes nettes et béton. +6 % qualité Tech.", "en": "Clean lines and concrete. +6% Tech quality."},
+     "wall": "#3E4A66", "wall2": "#323C55", "floor": "#8E8A99", "rug": "#4E6FAE", "bed": "#5C6E96", "wood": "#5E5A66", "lamp": "#CFF4FF", "effect": {"cat_quality": {"tech": 0.06, "tutorial": 0.03}}}
+  ],
+  "palettes": [
+    {"id": "violet", "color": "#A83CFF", "name": {"fr": "Violet électrique", "en": "Electric violet"}},
+    {"id": "pink", "color": "#FF62D0", "name": {"fr": "Rose néon", "en": "Neon pink"}},
+    {"id": "teal", "color": "#65DDE7", "name": {"fr": "Turquoise", "en": "Turquoise"}},
+    {"id": "gold", "color": "#FFD45C", "name": {"fr": "Doré", "en": "Gold"}},
+    {"id": "green", "color": "#60D85B", "name": {"fr": "Vert menthe", "en": "Mint green"}},
+    {"id": "red", "color": "#FF5A6E", "name": {"fr": "Corail", "en": "Coral"}},
+    {"id": "blue", "color": "#4D8BFF", "name": {"fr": "Bleu nuit", "en": "Night blue"}},
+    {"id": "orange", "color": "#FF9F43", "name": {"fr": "Orange coucher", "en": "Sunset orange"}},
+    {"id": "lavender", "color": "#D7C4FF", "name": {"fr": "Lavande", "en": "Lavender"}},
+    {"id": "white", "color": "#FFF5E5", "name": {"fr": "Crème", "en": "Cream"}}
+  ],
+  "age": {"min": 13, "max": 60, "default": 18,
+    "brackets": [
+      {"max": 17, "label": {"fr": "Ado créatif", "en": "Creative teen"}, "desc": {"fr": "+10 % de vues sur les Shorts", "en": "+10% views on Shorts"}, "effect": {"format_views": {"short": 0.10}}},
+      {"max": 25, "label": {"fr": "Jeune créateur", "en": "Young creator"}, "desc": {"fr": "+8 % de vues en Vlog et Défis", "en": "+8% views in Vlog and Challenges"}, "effect": {"cat_views": {"vlog": 0.08, "challenge": 0.08}}},
+      {"max": 39, "label": {"fr": "Créateur confirmé", "en": "Seasoned creator"}, "desc": {"fr": "+8 % de vues en Tech et Tutoriels", "en": "+8% views in Tech and Tutorials"}, "effect": {"cat_views": {"tech": 0.08, "tutorial": 0.08}}},
+      {"max": 200, "label": {"fr": "Créateur expérimenté", "en": "Experienced creator"}, "desc": {"fr": "+10 % de fidélité des fans", "en": "+10% fan loyalty"}, "effect": {"loyalty_gain": 0.10}}
+    ]},
+  "name_ideas": {
+    "channel_a": ["Studio", "Planète", "Mission", "Club", "Labo", "Monde", "Galaxie", "Atelier", "Café", "Station"],
+    "channel_b": ["Minuit", "Pixel", "Néon", "Étoile", "Comète", "Lune", "Nova", "Aurore", "Cosmo", "Lumière"],
+    "channel_en_a": ["Studio", "Planet", "Mission", "Club", "Lab", "World", "Galaxy", "Workshop", "Café", "Station"],
+    "channel_en_b": ["Midnight", "Pixel", "Neon", "Star", "Comet", "Moon", "Nova", "Aurora", "Cosmo", "Light"],
+    "pseudo": ["Nova", "Kai", "Lumi", "Sasha", "Remi", "Izzy", "Milo", "Zoé", "Ari", "Noa", "Sky", "Jules", "Eden", "Rio", "Charlie", "Alex", "Mika", "Sam", "Lou", "Robin"],
+    "pseudo_suffix": ["Dream", "Play", "Star", "Vibes", "Wave", "Pixel", "Crafts", "Live", "Studio", "Zen"]
+  },
+  "avatar": {
+    "body": ["slim", "regular", "round", "tall"],
+    "skin": ["#FBE1CB", "#F6C9A4", "#E8B18A", "#D39A6F", "#B97A50", "#9A5F3B", "#7A4529", "#57301D"],
+    "face": ["round", "oval", "soft_square", "heart"],
+    "eyes": ["#3B2A1E", "#5A3A22", "#2E6BBF", "#3E8E5A", "#7A6A5A", "#6B3FA0", "#1E1E2A"],
+    "eye_shape": ["round", "happy", "sparkle", "sleepy"],
+    "brows": ["soft", "bold", "arched", "flat"],
+    "nose": ["button", "small", "round", "none"],
+    "mouth": ["smile", "grin", "open", "smirk", "tongue"],
+    "hair": ["tousled", "short", "long", "bun", "curly", "buzz", "ponytail", "spiky", "bob", "afro", "braids", "mohawk"],
+    "hair_color": ["#3B2416", "#6B4226", "#A86B3C", "#E3B66B", "#F3E3B0", "#1C1C24", "#B33A3A", "#E070C0", "#7A6BFF", "#5AD1C9", "#C9C9D9"],
+    "top": ["hoodie", "tshirt", "sweater", "jacket", "dress_top", "tank"],
+    "bottom": ["pants", "shorts", "skirt", "joggers"],
+    "shoes": ["sneakers", "boots", "slippers"],
+    "clothes_colors": ["#2A2238", "#FAF8FF", "#7045D6", "#A83CFF", "#FF62D0", "#FF5A6E", "#FF9F43", "#FFD45C", "#60D85B", "#65DDE7", "#4D8BFF", "#B07A4F", "#8E8A99", "#3E4A66"],
+    "glasses": ["none", "round", "square", "star", "visor"],
+    "hat": ["none", "cap", "beanie", "headphones", "bucket", "crown"],
+    "extra": ["none", "earrings", "freckles", "blush", "mole"]
+  }
+}

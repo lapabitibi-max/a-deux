@@ -1,0 +1,33 @@
+extends Node3D
+## Capture du studio 3D avec un état configurable par variables d'environnement :
+## PROP=id, STYLE=id, GEAR="camera=cam_4k,light=light_ring", TROPHIES="tr_10,tr_100",
+## TYPES="gaming,music", PHASE=day|sunset|night, ZOOM=facteur, SHOT=chemin.png
+func _ready():
+	Game.save_dir = "user://test_tmp"
+	var st := Game.default_state()
+	st.profile.onboarding_done = true
+	st.profile.channel_name = OS.get_environment("CHANNEL") if OS.get_environment("CHANNEL") != "" else "Nova Studio"
+	st.profile.toby_adopted = true
+	st.profile.room_style = OS.get_environment("STYLE") if OS.get_environment("STYLE") != "" else "cosy"
+	if OS.get_environment("PROP") != "":
+		st.properties.active = OS.get_environment("PROP")
+	for kv in OS.get_environment("GEAR").split(",", false):
+		var p := kv.split("=")
+		st.gear[p[0]] = p[1]
+	st.trophies = Array(OS.get_environment("TROPHIES").split(",", false))
+	st.profile.creator_types = Array(OS.get_environment("TYPES").split(",", false))
+	st.settings.ambiance = OS.get_environment("PHASE") if OS.get_environment("PHASE") != "" else "night"
+	st.settings.quality = "high"
+	Game.state = st
+	var w := StudioWorld.new()
+	add_child(w)
+	w.setup(st)
+	w.preview = true
+	if OS.get_environment("ZOOM") != "":
+		w.rig.zoom_by(float(OS.get_environment("ZOOM")))
+	if OS.get_environment("FOCUS") != "":
+		w.rig.focus(w.room.spot(OS.get_environment("FOCUS")).pos, 3.5, 0.01)
+	w.player.play(OS.get_environment("ANIM") if OS.get_environment("ANIM") != "" else "idle")
+	await get_tree().create_timer(float(OS.get_environment("WAIT")) if OS.get_environment("WAIT") != "" else 1.0).timeout
+	get_viewport().get_texture().get_image().save_png(OS.get_environment("SHOT"))
+	get_tree().quit()

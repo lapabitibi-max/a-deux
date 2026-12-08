@@ -1,0 +1,58 @@
+{
+  "_doc": "Bibliothèque de la communauté simulée. Textes bienveillants, adaptés à tous les âges. {pseudo} = nom du personnage, {toby} = Toby.",
+  "user_a": ["Pixel", "Luna", "Cosmo", "Mochi", "Nuage", "Biscuit", "Comète", "Lilo", "Kiwi", "Plume", "Sushi", "Zigzag", "Panda", "Ciel", "Bulle", "Gecko", "Tofu", "Noisette", "Écho", "Prune"],
+  "user_b": ["Fan", "Gamer", "Art", "Star", "Dream", "Music", "Chef", "Wave", "Joy", "Zen", "Club", "Bop", "Sky", "Pop"],
+  "replies": [
+    {"id": "thanks", "loyalty": 1.0, "text": {"fr": "Merci beaucoup !", "en": "Thank you so much!"}},
+    {"id": "heart", "loyalty": 0.8, "text": {"fr": "Un cœur pour toi !", "en": "Sending you a heart!"}},
+    {"id": "idea", "loyalty": 1.4, "text": {"fr": "Super idée, je la note !", "en": "Great idea, noted!"}},
+    {"id": "funny", "loyalty": 1.2, "text": {"fr": "Haha, tu m'as fait rire !", "en": "Haha, you made me laugh!"}}
+  ],
+  "generic_good": {
+    "fr": ["J'adore cette vidéo !", "Toujours aussi top, {pseudo} !", "Le montage est trop propre !", "Je regarde ça en boucle.", "Tu mérites tellement plus d'abonnés !", "Vidéo parfaite pour ma soirée.", "La qualité monte à chaque vidéo !", "Merci, ça m'a fait sourire.", "Abonné(e) dès la première seconde !", "Le son est super clair maintenant."],
+    "en": ["I love this video!", "Always awesome, {pseudo}!", "The editing is so clean!", "Watching this on repeat.", "You deserve way more subscribers!", "Perfect video for my evening.", "Quality keeps going up!", "Thanks, this made me smile.", "Subscribed in the first second!", "The sound is so clear now."]
+  },
+  "generic_ok": {
+    "fr": ["Sympa ! Hâte de voir la suite.", "Bonne vidéo, continue comme ça.", "On sent que tu progresses !", "Petit conseil : plus de lumière ?", "J'aime bien le concept.", "Une partie 2 ?"],
+    "en": ["Nice! Can't wait for more.", "Good video, keep it up.", "You're clearly improving!", "Small tip: more light maybe?", "I like the concept.", "Part 2?"]
+  },
+  "generic_low": {
+    "fr": ["Tout le monde commence quelque part, courage !", "Le son est un peu faible, mais l'idée est géniale.", "Continue, tu vas y arriver !", "Avec une meilleure caméra ce sera incroyable.", "Premier commentaire ! Bon début !"],
+    "en": ["Everyone starts somewhere, keep going!", "Sound is a bit low, but great idea.", "Keep at it, you'll make it!", "With a better camera this will be amazing.", "First comment! Good start!"]
+  },
+  "requests": {
+    "fr": ["On veut plus de vidéos avec Toby !", "Est-ce que tu pourrais tester une nouvelle caméra ?", "Fais une collaboration avec Luna !", "Une visite de ton studio ?", "Un Short sur ta routine ?", "Tu devrais essayer la cuisine !", "Un direct bientôt ?"],
+    "en": ["We want more videos with Toby!", "Could you test a new camera?", "Do a collab with Luna!", "A studio tour?", "A Short about your routine?", "You should try cooking!", "A livestream soon?"]
+  },
+  "toby": {
+    "fr": ["TOBY EST TROP MIGNON !", "Toby mérite sa propre chaîne.", "Un câlin pour Toby !", "Toby est la vraie star ici.", "Ce petit bichon fait ma journée."],
+    "en": ["TOBY IS SO CUTE!", "Toby deserves his own channel.", "Hugs for Toby!", "Toby is the real star here.", "This little pup made my day."]
+  },
+  "category": {
+    "gaming": {"fr": ["Quel jeu incroyable !", "Ta réaction à la fin, haha !", "Tu joues trop bien."], "en": ["What an amazing game!", "Your reaction at the end, haha!", "You play so well."]},
+    "music": {"fr": ["Ta dernière chanson est géniale !", "Je l'ai en tête toute la journée.", "Tu peux publier la version longue ?"], "en": ["Your latest song is great!", "It's stuck in my head all day.", "Can you post the long version?"]},
+    "vlog": {"fr": ["J'adore ton nouveau studio !", "Ta journée a l'air trop cool.", "Ton ambiance est si cosy."], "en": ["I love your new studio!", "Your day looks so cool.", "Your vibe is so cozy."]},
+    "humor": {"fr": ["J'ai ri du début à la fin !", "Le passage du milieu, j'en peux plus.", "Ton timing comique est parfait."], "en": ["Laughed from start to finish!", "The middle part, I can't!", "Your comedic timing is perfect."]},
+    "tech": {"fr": ["Test très clair, merci !", "Tu recommandes lequel au final ?", "Super explications."], "en": ["Very clear review, thanks!", "Which one do you recommend?", "Great explanations."]},
+    "cooking": {"fr": ["Ça a l'air délicieux !", "J'essaie la recette ce soir.", "Le gâteau est magnifique."], "en": ["That looks delicious!", "Trying the recipe tonight.", "The cake is beautiful."]},
+    "travel": {"fr": ["J'ai trop envie d'y aller !", "Les images sont magnifiques.", "Quelle est ta prochaine ville ?"], "en": ["I really want to go there!", "Gorgeous shots.", "What's your next city?"]},
+    "animals": {"fr": ["Les animaux, c'est la vie.", "Trop chou !", "Il est tellement intelligent !"], "en": ["Pets are life.", "So cute!", "He's so smart!"]},
+    "fashion": {"fr": ["Ta tenue est trop stylée !", "Où as-tu trouvé cette veste ?", "Tes couleurs vont trop bien ensemble."], "en": ["Your outfit is so stylish!", "Where did you get that jacket?", "Your colors go so well together."]},
+    "sport": {"fr": ["Quelle motivation !", "Tu m'inspires à bouger.", "Belle progression !"], "en": ["Such motivation!", "You inspire me to move.", "Great progress!"]},
+    "lifestyle": {"fr": ["Ta routine m'inspire.", "Tellement apaisant.", "Je note tes conseils."], "en": ["Your routine inspires me.", "So relaxing.", "Taking notes on your tips."]},
+    "decor": {"fr": ["La transformation est folle !", "Ces néons, wow.", "Je veux la même chambre."], "en": ["The transformation is wild!", "Those neons, wow.", "I want the same room."]},
+    "challenge": {"fr": ["Défi relevé avec brio !", "Je n'aurais jamais réussi.", "Prochain défi : 48 h ?"], "en": ["Challenge nailed!", "I could never do that.", "Next challenge: 48 h?"]},
+    "tutorial": {"fr": ["Enfin un tutoriel clair !", "J'ai réussi grâce à toi.", "Merci pour les étapes."], "en": ["Finally a clear tutorial!", "I did it thanks to you.", "Thanks for the steps."]},
+    "podcast": {"fr": ["Je t'écoute en marchant.", "Conversation passionnante.", "Plus d'épisodes svp !"], "en": ["Listening while walking.", "Fascinating conversation.", "More episodes please!"]}
+  },
+  "creators": [
+    {"id": "luna", "name": "Luna", "spec": "lifestyle", "subs": 42000, "color": "#FF62D0", "personality": {"fr": "Douce et inspirante", "en": "Gentle and inspiring"}},
+    {"id": "pixel", "name": "Pixel", "spec": "gaming", "subs": 88000, "color": "#7045D6", "personality": {"fr": "Compétitif et blagueur", "en": "Competitive and jokey"}},
+    {"id": "nova", "name": "Nova", "spec": "music", "subs": 61000, "color": "#A83CFF", "personality": {"fr": "Rêveuse et créative", "en": "Dreamy and creative"}},
+    {"id": "milo", "name": "Milo", "spec": "tech", "subs": 35000, "color": "#65DDE7", "personality": {"fr": "Curieux et précis", "en": "Curious and precise"}},
+    {"id": "skye", "name": "Skye", "spec": "travel", "subs": 120000, "color": "#4D8BFF", "personality": {"fr": "Aventurière", "en": "Adventurous"}},
+    {"id": "kai", "name": "Kai", "spec": "sport", "subs": 54000, "color": "#60D85B", "personality": {"fr": "Énergique", "en": "Energetic"}},
+    {"id": "mia", "name": "Mia", "spec": "decor", "subs": 47000, "color": "#B07A4F", "personality": {"fr": "Perfectionniste", "en": "Perfectionist"}},
+    {"id": "alex", "name": "Alex", "spec": "humor", "subs": 99000, "color": "#FFD45C", "personality": {"fr": "Drôle et spontané", "en": "Funny and spontaneous"}}
+  ]
+}

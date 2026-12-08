@@ -1,0 +1,63 @@
+{
+  "_doc": "Matériel. Chaque emplacement possède des paliers (modèles 3D distincts) achetés dans l'ordre. quality = contribution 0..1 à la qualité ; speed = vitesse de production (ordinateur). Chaque palier s'améliore jusqu'au niveau max_level : +upgrade_bonus de qualité par niveau.",
+  "max_level": 5,
+  "upgrade_bonus": 0.035,
+  "upgrade_cost_factor": 0.35,
+  "upgrade_cost_growth": 1.65,
+  "slots": [
+    {"id": "camera", "icon": "eq_camera", "weight": 0.30, "name": {"fr": "Caméras", "en": "Cameras"},
+     "tiers": [
+       {"id": "cam_phone_old", "price": 0, "level": 1, "quality": 0.10, "name": {"fr": "Vieux téléphone", "en": "Old phone"}, "desc": {"fr": "Il filme… à peu près.", "en": "It films… sort of."}},
+       {"id": "cam_phone_new", "price": 250, "level": 1, "quality": 0.22, "name": {"fr": "Téléphone moderne", "en": "Modern phone"}, "desc": {"fr": "Image nette et couleurs vives.", "en": "Sharp image, vivid colors."}},
+       {"id": "cam_webcam", "price": 700, "level": 2, "quality": 0.32, "name": {"fr": "Webcam HD", "en": "HD webcam"}, "desc": {"fr": "Parfaite pour le bureau.", "en": "Perfect for the desk."}},
+       {"id": "cam_compact", "price": 2200, "level": 4, "quality": 0.44, "name": {"fr": "Caméra compacte", "en": "Compact camera"}, "desc": {"fr": "Légère, idéale pour les vlogs.", "en": "Light, great for vlogs."}},
+       {"id": "cam_4k", "price": 7500, "level": 7, "quality": 0.56, "name": {"fr": "Caméra 4K", "en": "4K camera"}, "desc": {"fr": "Chaque détail compte.", "en": "Every detail counts."}},
+       {"id": "cam_hybrid", "price": 26000, "level": 11, "quality": 0.67, "name": {"fr": "Appareil hybride", "en": "Mirrorless camera"}, "desc": {"fr": "Le choix des pros du web.", "en": "The web pros' choice."}},
+       {"id": "cam_pro", "price": 95000, "level": 16, "quality": 0.78, "name": {"fr": "Caméra professionnelle", "en": "Pro camera"}, "desc": {"fr": "Qualité télévision.", "en": "TV quality."}},
+       {"id": "cam_cinema", "price": 380000, "level": 22, "quality": 0.88, "name": {"fr": "Caméra cinéma", "en": "Cinema camera"}, "desc": {"fr": "Comme au cinéma.", "en": "Just like the movies."}},
+       {"id": "cam_legend", "price": 1600000, "level": 30, "quality": 1.0, "name": {"fr": "Caméra légendaire", "en": "Legendary camera"}, "desc": {"fr": "Une légende parmi les caméras.", "en": "A legend among cameras."}}
+     ]},
+    {"id": "audio", "icon": "eq_audio", "weight": 0.20, "name": {"fr": "Audio", "en": "Audio"},
+     "tiers": [
+       {"id": "mic_phone", "price": 0, "level": 1, "quality": 0.08, "name": {"fr": "Micro du téléphone", "en": "Phone mic"}, "desc": {"fr": "On entend un peu le frigo.", "en": "You can hear the fridge."}},
+       {"id": "mic_lav", "price": 320, "level": 1, "quality": 0.20, "name": {"fr": "Micro-cravate", "en": "Lavalier mic"}, "desc": {"fr": "Une voix claire partout.", "en": "Clear voice anywhere."}},
+       {"id": "mic_usb", "price": 950, "level": 3, "quality": 0.33, "name": {"fr": "Micro USB", "en": "USB mic"}, "desc": {"fr": "Le classique des créateurs.", "en": "The creator classic."}},
+       {"id": "mic_dynamic", "price": 3200, "level": 5, "quality": 0.46, "name": {"fr": "Micro de studio", "en": "Studio mic"}, "desc": {"fr": "Chaleureux et précis.", "en": "Warm and precise."}},
+       {"id": "mic_condenser", "price": 11000, "level": 9, "quality": 0.60, "name": {"fr": "Micro professionnel", "en": "Pro mic"}, "desc": {"fr": "Chaque souffle est parfait.", "en": "Every breath is perfect."}},
+       {"id": "audio_interface", "price": 42000, "level": 14, "quality": 0.74, "name": {"fr": "Interface audio", "en": "Audio interface"}, "desc": {"fr": "Le son des studios.", "en": "Studio-grade sound."}},
+       {"id": "audio_console", "price": 160000, "level": 20, "quality": 0.87, "name": {"fr": "Console de mixage", "en": "Mixing console"}, "desc": {"fr": "Tu contrôles chaque fréquence.", "en": "Control every frequency."}},
+       {"id": "audio_full", "price": 650000, "level": 27, "quality": 1.0, "name": {"fr": "Studio audio complet", "en": "Full audio studio"}, "desc": {"fr": "Digne d'un album.", "en": "Album-worthy."}}
+     ]},
+    {"id": "computer", "icon": "eq_computer", "weight": 0.20, "name": {"fr": "Informatique", "en": "Computers"},
+     "tiers": [
+       {"id": "pc_old_laptop", "price": 0, "level": 1, "quality": 0.10, "speed": 1.0, "name": {"fr": "Vieil ordinateur portable", "en": "Old laptop"}, "desc": {"fr": "Il chauffe un peu.", "en": "It runs a bit hot."}},
+       {"id": "pc_laptop", "price": 420, "level": 1, "quality": 0.22, "speed": 1.25, "name": {"fr": "Ordinateur portable", "en": "Laptop"}, "desc": {"fr": "Montage plus rapide.", "en": "Faster editing."}},
+       {"id": "pc_laptop_pro", "price": 1600, "level": 3, "quality": 0.34, "speed": 1.5, "name": {"fr": "Portable performant", "en": "Performance laptop"}, "desc": {"fr": "Prêt pour la 4K.", "en": "Ready for 4K."}},
+       {"id": "pc_desktop", "price": 5200, "level": 6, "quality": 0.46, "speed": 1.8, "name": {"fr": "Ordinateur de bureau", "en": "Desktop PC"}, "desc": {"fr": "Deux écrans, zéro attente.", "en": "Two screens, zero waiting."}},
+       {"id": "pc_gaming", "price": 19000, "level": 10, "quality": 0.60, "speed": 2.2, "name": {"fr": "PC gaming", "en": "Gaming PC"}, "desc": {"fr": "Lumières RGB incluses.", "en": "RGB lights included."}},
+       {"id": "pc_edit", "price": 72000, "level": 15, "quality": 0.74, "speed": 2.7, "name": {"fr": "Station de montage", "en": "Editing station"}, "desc": {"fr": "Rendu ultra-rapide.", "en": "Ultra-fast renders."}},
+       {"id": "pc_workstation", "price": 260000, "level": 21, "quality": 0.87, "speed": 3.3, "name": {"fr": "Station professionnelle", "en": "Pro workstation"}, "desc": {"fr": "La puissance d'un studio.", "en": "Studio power."}},
+       {"id": "pc_server", "price": 1100000, "level": 28, "quality": 1.0, "speed": 4.0, "name": {"fr": "Serveur de production", "en": "Production server"}, "desc": {"fr": "Pour un empire média.", "en": "For a media empire."}}
+     ]},
+    {"id": "light", "icon": "eq_light", "weight": 0.15, "name": {"fr": "Éclairage", "en": "Lighting"},
+     "tiers": [
+       {"id": "light_desk", "price": 0, "level": 1, "quality": 0.10, "name": {"fr": "Lampe de bureau", "en": "Desk lamp"}, "desc": {"fr": "Un peu jaune, très cosy.", "en": "A bit yellow, very cozy."}},
+       {"id": "light_ring", "price": 360, "level": 1, "quality": 0.25, "name": {"fr": "Ring light", "en": "Ring light"}, "desc": {"fr": "Des yeux qui brillent.", "en": "Sparkling eyes."}},
+       {"id": "light_panel", "price": 1300, "level": 3, "quality": 0.38, "name": {"fr": "Panneau LED", "en": "LED panel"}, "desc": {"fr": "Lumière douce et réglable.", "en": "Soft adjustable light."}},
+       {"id": "light_softbox", "price": 4300, "level": 6, "quality": 0.52, "name": {"fr": "Softbox", "en": "Softbox"}, "desc": {"fr": "Ombres parfaites.", "en": "Perfect shadows."}},
+       {"id": "light_rgb", "price": 13000, "level": 9, "quality": 0.66, "name": {"fr": "Kit RGB", "en": "RGB kit"}, "desc": {"fr": "Toutes les ambiances.", "en": "Every mood."}},
+       {"id": "light_pro", "price": 48000, "level": 14, "quality": 0.82, "name": {"fr": "Éclairage professionnel", "en": "Pro lighting"}, "desc": {"fr": "Comme sur un plateau.", "en": "Just like a set."}},
+       {"id": "light_cinema", "price": 190000, "level": 20, "quality": 1.0, "name": {"fr": "Système cinéma", "en": "Cinema system"}, "desc": {"fr": "Lumière de film.", "en": "Movie lighting."}}
+     ]},
+    {"id": "decor", "icon": "eq_furniture", "weight": 0.15, "name": {"fr": "Mobilier", "en": "Furniture"},
+     "tiers": [
+       {"id": "set_basic", "price": 0, "level": 1, "quality": 0.10, "name": {"fr": "Vieux bureau", "en": "Old desk"}, "desc": {"fr": "Il a du vécu.", "en": "It has stories."}},
+       {"id": "set_chair", "price": 480, "level": 1, "quality": 0.24, "name": {"fr": "Chaise gaming", "en": "Gaming chair"}, "desc": {"fr": "Confortable pour monter.", "en": "Comfy for editing."}},
+       {"id": "set_desk", "price": 1500, "level": 3, "quality": 0.36, "name": {"fr": "Bureau en bois", "en": "Wooden desk"}, "desc": {"fr": "De la place pour tout.", "en": "Room for everything."}},
+       {"id": "set_shelves", "price": 4800, "level": 5, "quality": 0.50, "name": {"fr": "Étagères & néon", "en": "Shelves & neon"}, "desc": {"fr": "Un fond qui claque.", "en": "A striking background."}},
+       {"id": "set_dual", "price": 15000, "level": 8, "quality": 0.64, "name": {"fr": "Setup double écran", "en": "Dual-screen setup"}, "desc": {"fr": "Productivité maximale.", "en": "Max productivity."}},
+       {"id": "set_pro", "price": 55000, "level": 13, "quality": 0.80, "name": {"fr": "Plateau créateur", "en": "Creator set"}, "desc": {"fr": "Un décor de rêve.", "en": "A dream set."}},
+       {"id": "set_dream", "price": 210000, "level": 19, "quality": 1.0, "name": {"fr": "Studio de rêve", "en": "Dream studio"}, "desc": {"fr": "Le studio ultime.", "en": "The ultimate studio."}}
+     ]}
+  ]
+}
