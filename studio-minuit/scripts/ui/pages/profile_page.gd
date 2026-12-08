@@ -123,6 +123,7 @@ func _edit_answers() -> void:
 	for key in ["channel_name", "pseudo"]:
 		sh.body.add_child(UI.label(Loc.t("pf_f_" + key), UI.S, UI.LAVENDER, "title"))
 		var le := LineEdit.new()
+		le.text_submitted.connect(func(_t: String): le.release_focus())
 		le.text = str(p[key])
 		le.max_length = 24 if key == "channel_name" else 16
 		var err := UI.label("", UI.XS, UI.RED)

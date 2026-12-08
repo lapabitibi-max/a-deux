@@ -16,7 +16,7 @@ const TABS := [
 
 var avatar: Dictionary = {}
 var _tab := 0
-var _tabs_box: HBoxContainer
+var _tabs_box: Container
 var _content: VBoxContainer
 
 
@@ -27,17 +27,15 @@ func _init(start: Dictionary = {}) -> void:
 
 func _ready() -> void:
 	var top := UI.hbox(10)
-	_tabs_box = UI.hbox(8)
+	# onglets sur plusieurs lignes si besoin : aucun onglet tronqué
+	_tabs_box = HFlowContainer.new()
+	_tabs_box.add_theme_constant_override("h_separation", 8)
+	_tabs_box.add_theme_constant_override("v_separation", 8)
 	_tabs_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var sc := ScrollContainer.new()
-	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
-	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sc.custom_minimum_size.y = 70
-	sc.add_child(_tabs_box)
-	top.add_child(sc)
+	top.add_child(_tabs_box)
 	var dice := UI.icon_button("dice", "gold", 70)
 	dice.pressed.connect(randomize_all)
+	dice.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	top.add_child(dice)
 	add_child(top)
 	_content = UI.vbox(12)

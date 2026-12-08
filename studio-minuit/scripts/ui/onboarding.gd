@@ -322,6 +322,7 @@ func _build_welcome() -> void:
 # ------------------------------------------------------------ étapes
 func _step_name(key: String, max_len: int) -> void:
 	_name_edit = LineEdit.new()
+	_name_edit.text_submitted.connect(func(_t: String): _name_edit.release_focus())
 	_name_edit.max_length = max_len
 	_name_edit.placeholder_text = Loc.t("ob_ph_" + key)
 	_name_edit.text = str(prof.get(key, ""))

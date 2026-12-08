@@ -63,9 +63,9 @@ func _ready() -> void:
 	_toasts = UI.vbox(10)
 	_toasts.anchor_left = 0.0
 	_toasts.anchor_right = 1.0
-	_toasts.offset_top = 140
-	_toasts.offset_left = 40
-	_toasts.offset_right = -40
+	_toasts.offset_top = 150
+	_toasts.offset_left = 140
+	_toasts.offset_right = -104
 	_toasts.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_toasts)
 	_shown_coins = Game.coins()
@@ -529,7 +529,7 @@ func _process(delta: float) -> void:
 # ------------------------------------------------------------ toasts
 func toast(text: String, icon_name := "sparkle") -> void:
 	var c := UI.card(Color(0.14, 0.07, 0.32, 0.93), 22, 10, Color("#FFC93C"), 2)
-	c.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	c.size_flags_horizontal = Control.SIZE_FILL
 	var h := UI.hbox(8)
 	h.add_child(UI.icon(icon_name if icon_name != "" else "sparkle", 34))
 	var l := UI.para(text, 20, UI.WHITE)
@@ -610,6 +610,12 @@ func _update_coach() -> void:
 		_coach.visible = false
 		_coach_arrow.visible = false
 		toast(Loc.t("coach_done"), "trophy")
+		return
+	# le coach n'apparaît que sur l'onglet concerné (jamais par-dessus une autre page)
+	var tabs_ok := {"tuto_upgrade": ["studio", "gear"], "tuto_channel": ["studio", "channel"]}.get(str(cur.id), ["studio"]) as Array
+	if not tab in tabs_ok:
+		_coach.visible = false
+		_coach_arrow.visible = false
 		return
 	_coach.visible = true
 	if cur.done:

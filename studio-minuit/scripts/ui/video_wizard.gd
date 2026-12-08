@@ -207,6 +207,7 @@ func _topic_step() -> void:
 
 func _title_step() -> void:
 	_title_edit = LineEdit.new()
+	_title_edit.text_submitted.connect(func(_t: String): _title_edit.release_focus())
 	_title_edit.max_length = 60
 	_title_edit.text = str(draft.title)
 	_title_edit.custom_minimum_size.y = 96
@@ -269,6 +270,7 @@ func _thumb_step() -> void:
 	refresh.call()
 	# texte
 	var te := LineEdit.new()
+	te.text_submitted.connect(func(_t: String): te.release_focus())
 	te.max_length = 14
 	te.placeholder_text = Loc.t("vw_thumb_text_ph")
 	te.text = str(th.text)

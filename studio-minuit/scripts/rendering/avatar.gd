@@ -241,6 +241,13 @@ func _lock(head: Node3D, m: Material, from: Vector3, to: Vector3, r0: float, fal
 
 func _build_hair(head: Node3D, hc: Color, R: float, hs: Vector3) -> void:
 	var style := str(data.get("hair", "tousled"))
+	# sous un couvre-chef, la chevelure est tassée pour ne jamais traverser l'accessoire
+	var hat := str(data.get("hat", "none"))
+	if hat in ["cap", "beanie", "bucket", "headphones"]:
+		var hn := MK.node(head, "Hair")
+		hn.position = Vector3(0, -0.02, 0)
+		hn.scale = Vector3(0.95, 0.74, 0.95) if hat != "headphones" else Vector3(0.97, 0.86, 0.97)
+		head = hn
 	var m := MK.mat(hc, "hair")
 	var hl := MK.mat(hc.lightened(0.14), "hair")
 	var crown := Vector3(0, 1, -0.35)
@@ -361,24 +368,29 @@ func _build_head_acc(head: Node3D, acc: Color, R: float) -> void:
 	var hat := str(data.get("hat", "none"))
 	match hat:
 		"cap":
-			MK.add(head, MK.sphere_mesh(R * 1.1, 2), MK.mat(acc, "toon"), Vector3(0, 0.1, -0.02), Vector3.ZERO, Vector3(1.0, 0.7, 1.0))
-			MK.add(head, MK.rounded_box(Vector3(0.36, 0.03, 0.22), 0.015), MK.mat(acc.darkened(0.2), "toon"), Vector3(0, 0.2, 0.3), Vector3(-10, 0, 0))
+			MK.add(head, MK.sphere_mesh(R * 1.17, 2), MK.mat(acc, "toon"), Vector3(0, 0.1, -0.03), Vector3.ZERO, Vector3(1.0, 0.72, 1.0))
+			MK.add(head, MK.sphere_mesh(0.035), MK.mat(acc.darkened(0.2), "toon"), Vector3(0, 0.1 + R * 1.17 * 0.72, -0.03))
+			MK.add(head, MK.rounded_box(Vector3(0.38, 0.03, 0.24), 0.015), MK.mat(acc.darkened(0.2), "toon"), Vector3(0, 0.1, R * 1.12), Vector3(-8, 0, 0))
 		"beanie":
-			MK.add(head, MK.sphere_mesh(R * 1.12, 2), MK.mat(acc, "toon"), Vector3(0, 0.13, -0.03), Vector3.ZERO, Vector3(1, 0.75, 1))
+			MK.add(head, MK.sphere_mesh(R * 1.18, 2), MK.mat(acc, "toon"), Vector3(0, 0.12, -0.03), Vector3.ZERO, Vector3(1, 0.78, 1))
 			MK.add(head, MK.torus_mesh(0.3, 0.4), MK.mat(acc.darkened(0.15), "toon"), Vector3(0, 0.12, -0.02), Vector3(-8, 0, 0), Vector3(1, 1.5, 1))
 			MK.add(head, MK.sphere_mesh(0.08), MK.mat(Color.WHITE, "fur"), Vector3(0, 0.44, -0.05))
 		"headphones":
-			MK.add(head, MK.torus_mesh(0.34, 0.39, 32, 8), MK.mat(Color("#2A1A4A"), "gloss"), Vector3(0, 0.05, 0), Vector3(0, 0, 90), Vector3(1, 1, 1))
+			# arceau d'une oreille à l'autre par-dessus la tête (ne passe plus devant le visage)
+			MK.add(head, MK.arc_mesh(0.42, 0.028, -8, 188, 28), MK.mat(Color("#2A1A4A"), "gloss"), Vector3(0, 0.03, -0.02))
 			for sx in [-1, 1]:
-				MK.add(head, MK.cyl_mesh(0.1, 0.1, 0.08), MK.mat(acc, "gloss"), Vector3(sx * 0.36, -0.02, 0), Vector3(0, 0, 90))
+				MK.add(head, MK.cyl_mesh(0.11, 0.11, 0.09, 24), MK.mat(acc, "gloss"), Vector3(sx * 0.39, -0.03, -0.02), Vector3(0, 0, 90))
+				MK.add(head, MK.cyl_mesh(0.085, 0.085, 0.03, 24), MK.mat(Color("#2A1A4A"), "soft"), Vector3(sx * 0.345, -0.03, -0.02), Vector3(0, 0, 90))
 		"bucket":
-			MK.add(head, MK.cyl_mesh(0.28, 0.33, 0.2), MK.mat(acc, "toon"), Vector3(0, 0.3, -0.02))
-			MK.add(head, MK.cyl_mesh(0.46, 0.46, 0.025), MK.mat(acc.darkened(0.1), "toon"), Vector3(0, 0.2, -0.02), Vector3(-6, 0, 0))
+			# bob : calotte arrondie qui englobe la chevelure + large bord tombant
+			MK.add(head, MK.sphere_mesh(R * 1.2, 2), MK.mat(acc, "toon"), Vector3(0, 0.1, -0.03), Vector3.ZERO, Vector3(1.0, 0.8, 1.0))
+			MK.add(head, MK.cyl_mesh(R * 1.2, R * 1.62, 0.09, 32), MK.mat(acc.darkened(0.1), "toon"), Vector3(0, 0.09, -0.03), Vector3(-6, 0, 0))
+			MK.add(head, MK.torus_mesh(R * 1.12, R * 1.22, 32, 8), MK.mat(acc.darkened(0.25), "toon"), Vector3(0, 0.16, -0.03), Vector3(-6, 0, 0))
 		"crown":
-			MK.add(head, MK.cyl_mesh(0.17, 0.17, 0.1, 10), MK.mat(Color("#FFD45C"), "metal"), Vector3(0, 0.42, -0.04))
+			MK.add(head, MK.cyl_mesh(0.17, 0.17, 0.1, 10), MK.mat(Color("#FFD45C"), "metal"), Vector3(0, 0.47, -0.04))
 			for i in 5:
 				var a := TAU * i / 5.0
-				MK.add(head, MK.cyl_mesh(0.0, 0.05, 0.1, 6), MK.mat(Color("#FFD45C"), "metal"), Vector3(cos(a) * 0.15, 0.51, sin(a) * 0.15 - 0.04))
+				MK.add(head, MK.cyl_mesh(0.0, 0.05, 0.1, 6), MK.mat(Color("#FFD45C"), "metal"), Vector3(cos(a) * 0.15, 0.56, sin(a) * 0.15 - 0.04))
 
 
 # ------------------------------------------------------------- animations

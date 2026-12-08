@@ -65,6 +65,9 @@ func _do(cmd: String, arg: String) -> void:
 				ob.step = int(arg)
 				ob._show_step(false)
 			await get_tree().create_timer(0.8).timeout
+		"toast":
+			main.hud.toast(arg)
+			await get_tree().create_timer(0.5).timeout
 		"tab":
 			main.hud.set_tab(arg)
 			await get_tree().create_timer(0.8).timeout

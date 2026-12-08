@@ -17,6 +17,22 @@ class Sheet:
 	var _full := false
 	var dim: ColorRect
 
+	var _kb := 0.0
+
+	## Clavier Android ouvert : la fiche se raccourcit pour garder les boutons du bas visibles.
+	func _process(_d: float) -> void:
+		if card == null:
+			return
+		var kh := float(DisplayServer.virtual_keyboard_get_height())
+		if kh > 0.0:
+			kh *= get_viewport().get_visible_rect().size.y / maxf(1.0, float(DisplayServer.window_get_size().y))
+		if absf(kh - _kb) > 1.0:
+			_kb = kh
+			card.offset_bottom = -kh
+			if kh > 0.0:
+				if scroll:
+					scroll.follow_focus = true
+
 	func _init(title_text: String, full := false, closable := true) -> void:
 		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		mouse_filter = Control.MOUSE_FILTER_STOP
@@ -183,6 +199,7 @@ class Thumb:
 		data["cat"] = cat_id
 		custom_minimum_size = Vector2(w, w * 9.0 / 16.0)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		clip_contents = true
 		# photo 3D (avatar + Toby) rendue par le studio photo du jeu
 		Thumbs.request({"title": title, "category": cat_id, "published_at": 0}, self)
 
@@ -211,10 +228,12 @@ class Thumb:
 		var txt := str(data.get("text", ""))
 		if txt != "":
 			var f := UI.font("title_bold")
-			var fs := int(size.y * 0.2)
-			var tw := size.x * 0.52
-			draw_string_outline(f, Vector2(size.x * 0.44, size.y * 0.42), txt, HORIZONTAL_ALIGNMENT_LEFT, tw, fs, 8, Color("#2A1A4A"))
-			draw_string(f, Vector2(size.x * 0.44, size.y * 0.42), txt, HORIZONTAL_ALIGNMENT_LEFT, tw, fs, Color(str(data.get("fg", "#FFFFFF"))))
+			# texte en bas de l'image : il ne cache jamais le visage
+			var fs := int(size.y * (0.17 if texture else 0.2))
+			var tw := size.x * 0.9
+			var tp := Vector2(size.x * 0.05, size.y * 0.92) if texture else Vector2(size.x * 0.05, size.y * 0.6)
+			draw_string_outline(f, tp, txt, HORIZONTAL_ALIGNMENT_CENTER, tw, fs, 9, Color("#2A1A4A"))
+			draw_string(f, tp, txt, HORIZONTAL_ALIGNMENT_CENTER, tw, fs, Color(str(data.get("fg", "#FFFFFF"))))
 		if data.get("toby", false) and texture == null:
 			var tt := UI.icon_tex("toby")
 			if tt:

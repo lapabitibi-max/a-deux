@@ -23,10 +23,10 @@ func _ready() -> void:
 	for i in n:
 		var a := Avatar.new()
 		add_child(a)
-		a.build({"hair": styles[i], "hair_color": i % 6, "skin": i % 5, "top": ["hoodie", "tshirt", "sweater", "jacket"][i % 4], "eye_shape": ["round", "sparkle", "happy", "round"][i % 4]})
+		a.build({"hair": styles[i], "hair_color": i % 6, "skin": i % 5, "top": ["hoodie", "tshirt", "sweater", "jacket"][i % 4], "eye_shape": ["round", "sparkle", "happy", "round"][i % 4], "hat": OS.get_environment("HAT")})
 		a.position = Vector3((i % 7) * 1.0 - 3.0, 0, -(i / 7) * 1.7)
 	var accs := ["vest", "harness", "bandana"]
-	for k in 3:
+	for k in (0 if OS.get_environment("HAT") != "" else 3):
 		var t := Toby.new()
 		add_child(t)
 		t.build(accs[k], Color("#FF62D0"))
