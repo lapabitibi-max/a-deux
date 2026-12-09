@@ -396,29 +396,45 @@ func test_story_chapters_and_path() -> void:
 
 
 func test_room_plans_and_layout() -> void:
-	# chaque grand logement a un vrai plan : pièces distinctes, sans chevauchement, dans les murs
-	for home in RoomPlan.PLANS:
-		var hp := DB.prop(home)
+	# V5 : chaque logement a un plan dessiné : pièces distinctes, sans chevauchement, dans les murs,
+	# et toutes les pièces restent atteignables à pied (portes libres)
+	var room := Room.new()
+	add_child(room)
+	var keep := str(Game.state.properties.active)
+	var keep_prof: Dictionary = Game.state.profile.duplicate(true)
+	# conditions les plus chargées : trois objets de créateur, panier de Toby, enseigne
+	Game.state.profile.creator_types = ["gaming", "music", "vlog"]
+	Game.state.profile.toby_adopted = true
+	Game.state.profile.channel_name = "Studio Minuit"
+	for hp in DB.properties:
+		var home := str(hp.id)
+		if RoomPlan._def(home).is_empty():
+			continue
 		var lay: Dictionary = hp.get("layout", {})
 		var W := float(lay.get("w", 10.0))
 		var D := float(lay.get("d", 10.0))
 		var pl := RoomPlan.plan(home, W, D)
 		var zs: Array = pl.zones
-		ok(zs.size() == (RoomPlan.PLANS[home] as Array).size() + 1, "plan complet : " + home)
-		var area := 0.0
+		ok(zs.size() >= 3, "plan avec plusieurs pièces : " + home)
 		for i in zs.size():
 			var r: Rect2 = zs[i].rect
-			area += r.get_area()
 			ok(r.position.x >= -W / 2.0 - 0.01 and r.end.x <= W / 2.0 + 0.01 and r.position.y >= -D / 2.0 - 0.01 and r.end.y <= D / 2.0 + 0.01, "pièce dans les murs : " + home)
 			for j in range(i + 1, zs.size()):
 				ok(not r.grow(-0.01).intersects((zs[j].rect as Rect2).grow(-0.01)), "pièces sans chevauchement : " + home)
-		ok(absf(area - W * D) < 0.05, "le plan couvre tout le logement : " + home)
+		Game.state.properties.active = home
+		room.build(Game.state)
+		var from := room._cell(room.nearest_free(room.spot("center").pos))
+		for z in room.zones:
+			var to := room._cell(room.nearest_free(z.center))
+			ok(room.astar.get_id_path(from, to).size() > 0, "pièce atteignable : %s / %s" % [home, z.id])
+		for sid in ["desk", "film", "door", "bed", "trophies", "plant", "toby_bed", "camera"]:
+			var to2 := room._cell(room.nearest_free(room.spot(sid).pos))
+			ok(room.astar.get_id_path(from, to2).size() > 0, "point atteignable : %s / %s" % [home, sid])
 	# réaménagement : la disposition sauvegardée est réappliquée à la reconstruction
-	var room := Room.new()
-	add_child(room)
 	Game.state.properties.active = "modern_apartment"
 	room.build(Game.state)
-	ok(room.zones.size() == 4, "4 pièces à Montréal")
+	ok(room.zones.size() == 5, "5 pièces à Montréal")
+	ok(room.inner_walls.size() >= 3, "cloisons de la salle de bain")
 	ok(room.movables.size() >= 5, "meubles déplaçables recensés")
 	var bed: Node3D = null
 	for n in room.movables:
@@ -427,7 +443,7 @@ func test_room_plans_and_layout() -> void:
 	ok(bed != null, "lit déplaçable")
 	var d := room.layout_dict()
 	d["Bed#0"] = [0.5, 0.5, 90]
-	Game.state["layouts"] = {"modern_apartment": d}
+	Game.state["layouts"] = {room.layout_key(): d}
 	room.build(Game.state)
 	for n in room.movables:
 		if Room.key_of(n) == "Bed#0":
@@ -443,6 +459,9 @@ func test_room_plans_and_layout() -> void:
 	ok(not room.can_place(bed, obs), "le lit ne peut pas traverser le bureau")
 	bed.position = Vector3(10.0, 0, 0.0)
 	ok(not room.can_place(bed, obs), "le lit ne peut pas sortir du logement")
+	Game.state["layouts"] = {}
+	Game.state.properties.active = keep
+	Game.state.profile = keep_prof
 	room.queue_free()
 
 

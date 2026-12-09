@@ -13,9 +13,7 @@ static func dress(r: Room, n_windows: int, extras: Array) -> void:
 	var H := r.H
 	var bx := r.bx
 	var bz := r.bz
-	var wall := Color(str(r.style.wall))
 	var wood := Color(str(r.style.wood))
-	var panorama := "panorama" in extras or "bay_window" in extras
 	var n_left := r.win_left.size()
 	_contact_shadows(r)
 	# ombre douce sous le diorama : la pièce « pose » au lieu de flotter
@@ -30,39 +28,32 @@ static func dress(r: Room, n_windows: int, extras: Array) -> void:
 	_ao_quad(r, Vector2(H, 0.5), Vector3(bx + 0.007, H / 2.0, bz + 0.25), Vector3(0, 90, -90), 0.4)
 	_ao_quad(r, Vector2(W, 0.35), Vector3(0, H - 0.175, bz + 0.006), Vector3(0, 0, 0), 0.25)
 	_ao_quad(r, Vector2(D, 0.35), Vector3(bx + 0.006, H - 0.175, 0), Vector3(0, 90, 0), 0.25)
-	# --- lambris bicolore (bas des murs) + cimaise
-	var low := wall.darkened(0.16).lerp(r.primary, 0.12)
-	var rail := wood.lightened(0.2)
-	if not panorama:
-		MK.add(r, MK.rounded_box(Vector3(W, 0.82, 0.016), 0.006), Tex.tri_mat(Tex.wall_tex("panels", low), 0.9, "soft"), Vector3(0, 0.41, bz + 0.009), Vector3.ZERO, Vector3.ONE, false)
-		MK.add(r, MK.rounded_box(Vector3(W, 0.045, 0.045), 0.015), MK.mat(rail, "gloss"), Vector3(0, 0.84, bz + 0.02), Vector3.ZERO, Vector3.ONE, false)
-	if not "bricks" in extras:
-		MK.add(r, MK.rounded_box(Vector3(0.016, 0.82, D), 0.006), Tex.tri_mat(Tex.wall_tex("panels", low), 0.9, "soft"), Vector3(bx + 0.009, 0.41, 0), Vector3.ZERO, Vector3.ONE, false)
-		MK.add(r, MK.rounded_box(Vector3(0.045, 0.045, D), 0.015), MK.mat(rail, "gloss"), Vector3(bx + 0.02, 0.84, 0), Vector3.ZERO, Vector3.ONE, false)
-	# --- galerie de cadres sur le mur de gauche (entre le lit et la porte)
-	# (l'étagère à trophées occupe le mur de gauche : cadres entre elle et la porte)
-	var zt := bz + 2.95 + 0.85
-	if n_left < 2 and zt + 0.25 < D / 2.0 - 1.35 and (n_left < 2 or absf(r.win_left[n_left - 1] - zt) > 1.0):
+	# (lambris, cimaise et guirlandes : posés par HomeLook avec la coque, une seule fois)
+	# --- galerie de cadres sur le mur de gauche (entre la vitrine à trophées et la porte)
+	var zt := r.trophy_z + 0.85
+	var free_l := bool(r.core.get("frames", true)) and zt + 0.3 < r.ez and zt + 0.3 < r.entry_z - 0.7
+	for wz in r.win_left:
+		if absf(wz - (zt + 0.1)) < 1.0:
+			free_l = false
+	if free_l:
 		_frame(r, Vector2(0.32, 0.4), Vector3(bx + 0.02, 1.85, zt + 0.1), 1, r.accent, Color("#4FE3C1"), Room.DARK)
 		_frame(r, Vector2(0.32, 0.28), Vector3(bx + 0.02, 1.38, zt + 0.1), 2, Color("#FFB347"), r.primary, Room.OFFWHITE)
-	if n_left == 0:
+	var bed_default := not r.core.has("bed")
+	if n_left == 0 and bed_default:
 		_frame(r, Vector2(0.44, 0.56), Vector3(bx + 0.02, 2.1, bz + 0.55), 0, r.primary, r.accent, wood)
 	# --- étagère murale garnie au-dessus du lit (si pas de fenêtre à gauche)
-	if n_left == 0:
+	if n_left == 0 and bed_default:
 		_book_shelf(r, Vector3(bx + 0.13, 1.5, bz + 1.15), 1.1, wood)
-	# --- horloge au-dessus de la porte
-	var ck := MK.node(r, "Clock", Vector3(bx + 0.03, minf(2.38, H - 0.35), D / 2.0 - 0.85))
+	# --- horloge au-dessus de la porte d'entrée
+	var ck := MK.node(r, "Clock", Vector3(bx + 0.03, minf(2.38, H - 0.35), r.entry_z))
 	MK.add(ck, MK.cyl_mesh(0.16, 0.16, 0.04, 28), MK.mat(r.primary.darkened(0.2), "gloss"), Vector3.ZERO, Vector3(0, 0, 90), Vector3.ONE, false)
 	MK.add(ck, MK.cyl_mesh(0.135, 0.135, 0.045, 28), MK.mat(Room.OFFWHITE, "soft"), Vector3(0.004, 0, 0), Vector3(0, 0, 90), Vector3.ONE, false)
 	MK.add(ck, MK.rounded_box(Vector3(0.012, 0.09, 0.016), 0.005), MK.mat(Room.DARK), Vector3(0.03, 0.04, 0), Vector3.ZERO, Vector3.ONE, false)
 	MK.add(ck, MK.rounded_box(Vector3(0.012, 0.016, 0.07), 0.005), MK.mat(Room.DARK), Vector3(0.03, 0.0, 0.03), Vector3.ZERO, Vector3.ONE, false)
-	# --- guirlande lumineuse le long du haut des murs
-	_fairy(r, Vector3(bx + 0.25, H - 0.22, bz + 0.06), Vector3(W / 2.0 - 0.2, H - 0.22, bz + 0.06))
-	_fairy(r, Vector3(bx + 0.06, H - 0.22, bz + 0.25), Vector3(bx + 0.06, H - 0.22, D / 2.0 - 0.3))
-	# --- lumières d'ambiance localisées (chaleur + néon)
-	_omni(r, Color("#FFC27A"), Vector3(bx + W * 0.3, H - 0.45, bz + 0.5), 0.55, 3.2)
+	# --- lumières d'ambiance localisées du coin studio (chaleur + néon)
+	_omni(r, Color("#FFC27A"), Vector3(bx + r.CW * 0.3, H - 0.45, bz + 0.5), 0.55, 3.2)
 	_omni(r, r.accent, Vector3(bx + 0.85, 1.6, bz + 0.45), 0.7, 2.0)
-	_omni(r, Color("#8FB8FF"), Vector3(bx + W * 0.62, 1.5, bz + 0.6), 0.35, 2.6)
+	_omni(r, Color("#8FB8FF"), Vector3(bx + r.CW * 0.62, 1.5, bz + 0.6), 0.35, 2.6)
 
 
 static func _omni(r: Node3D, c: Color, p: Vector3, e: float, rng: float) -> void:
@@ -106,6 +97,12 @@ static func _contact_shadows(r: Node3D) -> void:
 			continue
 		var wb := _aabb(ch as Node3D, Transform3D.IDENTITY)
 		if wb.size == Vector3.ZERO or wb.position.y > 0.2 or wb.size.y < 0.12:
+			continue
+		var has_shade := false
+		for c2 in ch.get_children():
+			if c2.has_meta("shadow"):
+				has_shade = true
+		if has_shade:
 			continue
 		if wb.size.x * wb.size.z > 7.0 or wb.size.x * wb.size.z < 0.01:
 			continue

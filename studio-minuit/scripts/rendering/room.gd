@@ -28,6 +28,16 @@ var ex := 3.0      # bord droit du studio
 var ez := 3.0      # bord avant du studio
 var zones: Array = []          # [{id, kind, rect: Rect2, center: Vector3}]
 var home_id := ""
+## V5 : plan dessiné du logement (RoomPlan) et réglages du coin studio.
+var plan_d: Dictionary = {}
+var core: Dictionary = {}
+var entry_z := 0.0             # porte d'entrée (mur de gauche)
+var trophy_z := 0.0            # vitrine à trophées (mur de gauche)
+## Cloisons intérieures qui s'abaissent : [{node, n: Vector2 (côté pièce), a, b: Vector2}]
+var inner_walls: Array = []
+## Position du personnage : une cloison qui le masque à la caméra s'abaisse.
+var cut_focus := Vector3(INF, 0, INF)
+var _bed_node: Node3D
 ## Réaménagement : meubles déplaçables et points d'intérêt qui les suivent.
 const MOVABLE := ["Bed", "Nightstand", "Plant", "TobyBed", "Prop_", "Extra_", "CoffeeTable", "TvUnit",
 	"Dining", "Lounger", "Bench", "Arcade", "Tree", "GuestBed", "TerraceTable", "Fridge"]
@@ -73,6 +83,7 @@ func build(st: Dictionary) -> void:
 	toby_points.clear()
 	_window_mats.clear()
 	_blinkers.clear()
+	inner_walls.clear()
 	_key_light = null
 	var prof: Dictionary = st.get("profile", {})
 	var prop := DB.prop(st.get("properties", {}).get("active", "small_room"))
@@ -84,6 +95,10 @@ func build(st: Dictionary) -> void:
 	bz = -D / 2.0
 	home_id = str(prop.get("id", "small_room"))
 	var plan := RoomPlan.plan(home_id, W, D)
+	plan_d = plan
+	core = plan.get("core", {})
+	entry_z = bz + float(core.get("entry", D - 0.85))
+	trophy_z = bz + float(core.get("trophy", 2.95))
 	CW = float(plan.get("cw", W))
 	CD = float(plan.get("cd", D))
 	ex = bx + CW
@@ -114,10 +129,11 @@ func build(st: Dictionary) -> void:
 	_build_film_area(st, extras)
 	_build_trophies(st.get("trophies", []))
 	_build_door()
-	_build_plant(Vector3(ex - 0.38, 0, bz + 0.38), 1.0)
+	var pp: Array = core.get("plant", [CW - 0.38, 0.38])
+	_build_plant(Vector3(bx + float(pp[0]), 0, bz + float(pp[1])), 1.0)
 	_build_props(prof.get("creator_types", []))
 	if zones.size() > 1:
-		RoomPlan.build(self, zones)
+		RoomPlan.build(self, plan_d)
 	else:
 		_build_extras(extras)
 	if prof.get("toby_adopted", false):
@@ -136,10 +152,17 @@ func build(st: Dictionary) -> void:
 	_spot("center", Vector3(bx + CW * 0.5, 0, bz + CD * 0.62), 0.6)
 	_register_movables()
 	_collect_walls()
-	var over: Dictionary = st.get("layouts", {}).get(home_id, {})
+	var over: Dictionary = st.get("layouts", {}).get(layout_key(), {})
 	if not over.is_empty():
 		apply_layout(over)
+	else:
+		sync_after_move()      # navigation calculée depuis la géométrie réelle (cloisons, portes)
 	set_phase(phase)
+
+
+## Clé de sauvegarde du réaménagement : les plans V5 invalident les dispositions V4.
+func layout_key() -> String:
+	return home_id + "@5"
 
 
 # =================================================================== réaménagement
@@ -209,16 +232,36 @@ func sync_after_move() -> void:
 	for i in toby_points.size():
 		toby_points[i] = nearest_free(toby_points[i])
 	for sid in spots:
-		if sid != "bed_lie" and sid != "toby_bed":
+		if not sid in ["bed_lie", "toby_bed", "desk", "sofa"]:
 			var sp: Vector3 = spots[sid].pos
 			if astar.is_point_solid(_cell(sp)):
 				spots[sid].pos = nearest_free(sp)
 
 
-## Emprise au sol d'un objet (rectangle x/z).
+## Emprise au sol d'un objet (rectangle x/z) : seules les parties basses comptent
+## (un parasol, un palmier ou une suspension n'occupent que leur pied).
 func footprint(n: Node3D) -> Rect2:
-	var bb := _local_aabb(n, n.transform)
+	var bb := _foot_aabb(n, n.transform)
 	return Rect2(bb.position.x, bb.position.z, bb.size.x, bb.size.z)
+
+
+static func _foot_aabb(n: Node3D, xf: Transform3D, ymax := 1.0) -> AABB:
+	var out := AABB()
+	var has := false
+	if n.has_meta("shadow"):
+		return out
+	if n is GeometryInstance3D and not (n is CPUParticles3D or n is GPUParticles3D) and n.visible:
+		var a: AABB = xf * (n as VisualInstance3D).get_aabb()
+		if a.position.y < ymax:
+			out = a
+			has = true
+	for c in n.get_children():
+		if c is Node3D:
+			var b := _foot_aabb(c as Node3D, xf * (c as Node3D).transform, ymax)
+			if b.size != Vector3.ZERO:
+				out = b if not has else out.merge(b)
+				has = true
+	return out
 
 
 ## Obstacles au sol (tous les objets posés sauf `except`), calculés depuis la géométrie.
@@ -227,7 +270,7 @@ func obstacles(except: Node3D = null) -> Array[Rect2]:
 	for ch in get_children():
 		if not ch is Node3D or ch == except or ch is Light3D or ch == _cut_back or ch == _cut_left:
 			continue
-		var bb := _local_aabb(ch as Node3D, (ch as Node3D).transform)
+		var bb := _foot_aabb(ch as Node3D, (ch as Node3D).transform)
 		if bb.size == Vector3.ZERO or bb.end.y < 0.08 or bb.size.y < 0.08 or bb.position.y > 0.5:
 			continue
 		if bb.size.x > W * 0.9 and bb.size.z > D * 0.9:
@@ -240,7 +283,7 @@ func can_place(n: Node3D, obs: Array[Rect2]) -> bool:
 	var f := footprint(n)
 	if f.position.x < bx + 0.12 or f.position.y < bz + 0.12 or f.end.x > W / 2.0 - 0.05 or f.end.y > D / 2.0 - 0.05:
 		return false
-	var bb := _local_aabb(n, n.transform)
+	var bb := _foot_aabb(n, n.transform)
 	if bb.size.y < 0.08:
 		return true       # tapis : peut passer sous les meubles
 	var g := f.grow(-0.03)
@@ -296,7 +339,7 @@ func _collect_walls() -> void:
 		if not (ch is Node3D) or ch is Light3D:
 			continue
 		# le matériel posé (lampe de bureau, etc.) et les meubles ne sont pas accrochés au mur
-		if ch in gear_nodes.values() or ch in movables:
+		if ch in gear_nodes.values() or ch in movables or ch.has_meta("iw"):
 			continue
 		var bb := _local_aabb(ch as Node3D, (ch as Node3D).transform)
 		if bb.size == Vector3.ZERO:
@@ -344,6 +387,39 @@ func update_cut(dir: Vector2) -> void:
 	var fl := smoothstep(0.2, -0.35, dir.x)
 	_cut_back.scale.y = lerpf(1.0, 0.12, fb)
 	_cut_left.scale.y = lerpf(1.0, 0.12, fl)
+	# cloisons intérieures : abaissées quand la pièce qu'elles ferment tourne le dos à la caméra,
+	# ou quand elles cachent le personnage
+	var f := Vector2(cut_focus.x, cut_focus.z)
+	var has_f := is_finite(cut_focus.x)
+	var dn := dir.normalized()
+	for w in inner_walls:
+		var node: Node3D = w.node
+		if not is_instance_valid(node):
+			continue
+		var s := smoothstep(0.15, -0.25, dn.dot(w.n as Vector2))
+		if s < 0.99 and has_f and _hides(f, dn, w.a, w.b):
+			s = 1.0
+		var tgt := lerpf(1.0, 0.1, s)
+		if absf(node.scale.y - tgt) > 0.002:
+			node.scale.y = lerpf(node.scale.y, tgt, 0.22)
+			var show := node.scale.y > 0.55
+			for ch in node.get_children():
+				if ch.has_meta("mounted"):
+					(ch as Node3D).visible = show
+
+
+## La cloison [a, b] coupe-t-elle la ligne de vue du personnage (au point f) vers la caméra ?
+static func _hides(f: Vector2, dn: Vector2, a: Vector2, b: Vector2) -> bool:
+	var reach := 2.4            # au-delà, la ligne de vue passe au-dessus d'une cloison de 2,2 m
+	var p2 := f + dn * reach
+	var r := p2 - f
+	var sg := b - a
+	var den := r.x * sg.y - r.y * sg.x
+	if absf(den) < 1e-5:
+		return false
+	var t := ((a.x - f.x) * sg.y - (a.y - f.y) * sg.x) / den
+	var u := ((a.x - f.x) * r.y - (a.y - f.y) * r.x) / den
+	return t > 0.0 and t < 1.0 and u > -0.15 and u < 1.15
 
 
 func _spot(id: String, pos: Vector3, yaw: float) -> void:
@@ -389,12 +465,23 @@ func nearest_free(p: Vector3) -> Vector3:
 	var c := _cell(p)
 	if not astar.is_point_solid(c):
 		return Vector3(p.x, 0, p.z)
-	for r in range(1, 12):
+	# anneaux successifs : la cellule libre la plus proche (pas la première rencontrée)
+	for r in range(1, 14):
+		var best := Vector3.INF
+		var bd := INF
 		for dx in range(-r, r + 1):
 			for dy in range(-r, r + 1):
+				if absi(dx) != r and absi(dy) != r:
+					continue
 				var q := c + Vector2i(dx, dy)
 				if astar.is_in_boundsv(q) and not astar.is_point_solid(q):
-					return _cell_pos(q)
+					var cp := _cell_pos(q)
+					var dd := Vector2(cp.x - p.x, cp.z - p.z).length_squared()
+					if dd < bd:
+						bd = dd
+						best = cp
+		if bd < INF:
+			return best
 	return p
 
 
@@ -454,13 +541,10 @@ func _build_shell(floor_kind: String, n_windows: int, extras: Array) -> void:
 	if brick in ["back", "both"] or pano:
 		lk_back["wains"] = ""
 		lk_back["mould"] = false
-	HomeLook.dress_wall(self, lk_back, bx, W, bz, true, H)
 	var lk_left := look.duplicate()
 	if brick in ["left", "both"] or "bricks" in extras:
 		lk_left["wains"] = ""
 		lk_left["mould"] = false
-	var door_z := D / 2.0 - 0.85
-	HomeLook.dress_wall(self, lk_left, bz, D, bx, false, H, [[door_z - 0.6, door_z + 0.6], [bz + 2.2, bz + 3.8]])
 	# éclairage d'ambiance : guirlande chaude, ou corniche lumineuse (luxe)
 	var top := H - 0.2
 	if str(look.get("lights", "fairy")) == "fairy":
@@ -485,18 +569,18 @@ func _build_shell(floor_kind: String, n_windows: int, extras: Array) -> void:
 	# segments libres du mur du fond (entre le lit et le bureau, puis après le bureau)
 	var min_len := 1.7 if panorama else 1.15
 	var segs: Array = []
-	var raw_segs: Array = [[bx + 1.85, _desk_l], [_desk_r, W / 2.0 - 0.15]]
-	if CW < W - 0.1:
-		raw_segs = [[bx + 1.85, _desk_l], [_desk_r, ex - 0.25]]
-		for z in zones:
-			var zr: Rect2 = z.rect
-			if str(z.id) != "studio" and absf(zr.position.y - bz) < 0.01 and not str(z.kind) in ["pool", "terrace", "garden"]:
-				raw_segs.append([zr.position.x + 0.3, zr.end.x - 0.25])
+	# V5 : fenêtres du fond seulement dans le studio (entre lit et bureau, après le bureau)
+	# et là où le plan le prévoit (jamais derrière une cuisine, une salle de bain ou une tête de lit)
+	var wf := bx + float(core.get("win_from", 1.85))
+	var raw_segs: Array = [[wf, _desk_l], [_desk_r, (ex - 0.25) if CW < W - 0.1 else (W / 2.0 - 0.15)]]
+	for sg in plan_d.get("win_back", []):
+		raw_segs.append([bx + float(sg[0]), bx + float(sg[1])])
 	for sg in raw_segs:
 		if sg[1] - sg[0] >= min_len:
 			segs.append(sg)
 	var placed := 0
 	var first_x := NAN
+	var back_spans: Array = []
 	var cap_total := 0
 	for sg in segs:
 		cap_total += maxi(1, int((sg[1] - sg[0]) / (2.6 if panorama else 1.9)))
@@ -513,19 +597,41 @@ func _build_shell(floor_kind: String, n_windows: int, extras: Array) -> void:
 			var wh := 1.05 if not panorama else H - 0.55
 			var cy := 1.55 if not panorama else 0.25 + wh / 2.0
 			_window(Vector3(x, cy, bz + 0.005), Vector2(wwid, wh), 0.0)
+			back_spans.append([x - wwid / 2.0 - 0.25, x + wwid / 2.0 + 0.25])
 			if is_nan(first_x):
 				first_x = x
 			placed += 1
 	# fenêtres restantes : mur de gauche (loin de la porte)
 	n_left = clampi(n_left + (n_back - placed), 0, 2)
 	win_left.clear()
-	for i in n_left:
-		# 1re : au-dessus du lit ; 2e : après la vitrine à trophées, jamais sur la porte
-		var z := bz + 1.05 if i == 0 else maxf(bz + D * 0.6, bz + 4.45)
-		if i > 0 and z + 0.7 > D / 2.0 - 1.45:
-			break
-		_window(Vector3(bx + 0.005, 1.6, z), Vector2(1.3, 1.0), 90.0)
-		win_left.append(z)
+	if core.has("win_left"):
+		for v in core.win_left:
+			_window(Vector3(bx + 0.005, 1.6, bz + float(v)), Vector2(1.3, 1.0), 90.0)
+			win_left.append(bz + float(v))
+	else:
+		for i in n_left:
+			# 1re : au-dessus du lit ; 2e : après la vitrine à trophées, jamais sur la porte
+			var z := bz + 1.05 if i == 0 else maxf(bz + D * 0.6, bz + 4.45)
+			if i > 0 and (z + 0.7 > entry_z - 0.6 or z + 0.7 > ez):
+				break
+			_window(Vector3(bx + 0.005, 1.6, z), Vector2(1.3, 1.0), 90.0)
+			win_left.append(z)
+	# lambris, cimaise et moulures : interrompus derrière les cuisines, salles de bain, portes, vitrines
+	var sk_back: Array = []
+	for sg in plan_d.get("skip_back", []):
+		sk_back.append([bx + float(sg[0]), bx + float(sg[1])])
+	var mould_back: Array = sk_back.duplicate()
+	mould_back.append_array(back_spans)
+	mould_back.append([_desk_l, _desk_r])
+	mould_back.append([bx + 0.1, bx + 1.6])
+	HomeLook.dress_wall(self, lk_back, bx, W, bz, true, H, sk_back, mould_back)
+	var sk_left: Array = [[entry_z - 0.6, entry_z + 0.6], [trophy_z - 0.75, trophy_z + 0.85]]
+	for sg in plan_d.get("skip_left", []):
+		sk_left.append([bz + float(sg[0]), bz + float(sg[1])])
+	var mould_left: Array = sk_left.duplicate()
+	for z in win_left:
+		mould_left.append([z - 0.65, z + 0.65])
+	HomeLook.dress_wall(self, lk_left, bz, D, bx, false, H, sk_left, mould_left)
 	if is_nan(first_x):
 		_spot("window", Vector3(bx + 1.1, 0, bz + 1.05), -PI / 2.0)
 		MK.hotspot(self, "window", Vector3(0.3, 1.2, 1.4), Vector3(bx + 0.1, 1.6, bz + 1.05))
@@ -589,63 +695,39 @@ func toggle_lamp() -> void:
 
 # =================================================================== mobilier
 func _build_bed() -> void:
-	var wood := _c(style.wood)
-	var bedc := _c(style.bed)
-	var bw := 1.4
-	var bl := 2.05
-	var cx := bx + 0.1 + bw / 2.0
-	var cz := bz + bl / 2.0 + 0.02
-	var n := MK.node(self, "Bed", Vector3(cx, 0, cz))
-	MK.add(n, MK.rounded_box(Vector3(bw, 0.3, bl), 0.06), MK.mat(wood), Vector3(0, 0.2, 0))
-	for p in [Vector3(-bw / 2 + 0.08, 0.03, -bl / 2 + 0.08), Vector3(bw / 2 - 0.08, 0.03, -bl / 2 + 0.08), Vector3(-bw / 2 + 0.08, 0.03, bl / 2 - 0.08), Vector3(bw / 2 - 0.08, 0.03, bl / 2 - 0.08)]:
-		MK.add(n, MK.rounded_box(Vector3(0.1, 0.1, 0.1), 0.03), MK.mat(wood.darkened(0.2)), p)
-	MK.add(n, MK.rounded_box(Vector3(bw - 0.06, 0.18, bl - 0.08), 0.08), MK.mat(OFFWHITE, "soft"), Vector3(0, 0.43, 0.01))
-	# couverture à carreaux
-	var blanket := MK.add(n, MK.rounded_box(Vector3(bw, 0.12, bl * 0.62), 0.06), Tex.tri_mat(Tex.fabric_tex(bedc, accent), 1.6, "toon"), Vector3(0, 0.5, bl * 0.18))
-	blanket.name = "Blanket"
-	MK.add(n, MK.rounded_box(Vector3(bw + 0.02, 0.06, 0.3), 0.03), MK.mat(bedc.lightened(0.2), "soft"), Vector3(0, 0.54, -0.04))
-	# oreillers
-	MK.add(n, MK.fluff(0.2, 0.05, 8, 4.0, 21), MK.mat(OFFWHITE.darkened(0.03), "soft"), Vector3(-0.3, 0.6, -bl / 2 + 0.3), Vector3(-14, 6, 0), Vector3(1.38, 0.42, 0.86))
-	MK.add(n, MK.fluff(0.2, 0.05, 8, 4.0, 22), MK.mat(accent.lightened(0.45), "soft"), Vector3(0.3, 0.6, -bl / 2 + 0.3), Vector3(-14, -6, 0), Vector3(1.38, 0.42, 0.86))
-	MK.add(n, MK.fluff(0.12, 0.04, 6, 4.0, 23), Tex.tri_mat(Tex.fabric_tex(primary.lightened(0.2), primary), 2.0, "soft"), Vector3(0.05, 0.62, -bl / 2 + 0.55), Vector3(-30, 20, 10), Vector3(1.1, 1.0, 0.45))
-	# plaid replié au pied du lit + peluche
-	MK.add(n, MK.rounded_box(Vector3(bw + 0.05, 0.05, 0.36), 0.025), Tex.tri_mat(Tex.fabric_tex(accent.lightened(0.2), Room.OFFWHITE), 2.5, "soft"), Vector3(0, 0.585, bl / 2 - 0.3))
-	MK.add(n, MK.rounded_box(Vector3(bw + 0.07, 0.3, 0.05), 0.025), Tex.tri_mat(Tex.fabric_tex(accent.lightened(0.2), Room.OFFWHITE), 2.5, "soft"), Vector3(0, 0.45, bl / 2 - 0.1))
-	MK.add(n, MK.fluff(0.09, 0.08, 10, 6.0, 24), MK.mat(Color("#C99A6B"), "fur"), Vector3(0.42, 0.66, -bl / 2 + 0.62))
-	MK.add(n, MK.fluff(0.065, 0.08, 8, 6.0, 25), MK.mat(Color("#C99A6B"), "fur"), Vector3(0.42, 0.79, -bl / 2 + 0.6))
-	for ex in [-1, 1]:
-		MK.add(n, MK.sphere_mesh(0.028), MK.mat(Color("#B5835A"), "fur"), Vector3(0.42 + ex * 0.05, 0.85, -bl / 2 + 0.6))
-	# tête de lit
-	MK.add(n, MK.rounded_box(Vector3(bw + 0.08, 0.9, 0.1), 0.05), MK.mat(wood.darkened(0.08)), Vector3(0, 0.55, -bl / 2 - 0.02))
-	MK.add(n, MK.rounded_box(Vector3(bw - 0.2, 0.55, 0.08), 0.06), MK.mat(bedc.darkened(0.15), "soft"), Vector3(0, 0.62, -bl / 2 + 0.03))
-	_blk(cx, cz, bw + 0.1, bl + 0.1)
+	var o: Dictionary = (core.get("bed_o", {}) as Dictionary).duplicate()
+	if not o.has("duvet"):
+		o["duvet"] = str(style.bed)
+	if not o.has("wood"):
+		o["wood"] = str(style.wood)
+	if not o.has("throw"):
+		o["throw"] = accent.to_html(false)
+	var bw := float(o.get("w", 1.4))
+	var bl := float(o.get("l", 2.05))
+	var b: Array = core.get("bed", [0.1 + bw / 2.0, bl / 2.0 + 0.02, 0.0])
+	var n := Furn.bed(self, "Bed", Vector3(bx + float(b[0]), 0, bz + float(b[1])), float(b[2]), o)
+	_bed_node = n
 	MK.hotspot(n, "bed", Vector3(bw, 0.8, bl), Vector3(0, 0.4, 0))
-	_spot("bed", Vector3(cx + bw / 2.0 + 0.35, 0, cz + 0.2), -PI / 2.0)
-	_spot("bed_lie", Vector3(cx, 0.6, cz - 0.15), 0.0)
+	_spot("bed", n.transform * Vector3(bw / 2.0 + 0.35, 0, 0.2), n.rotation.y - PI / 2.0)
+	_spot("bed_lie", n.transform * Vector3(0, 0.6, -0.15), n.rotation.y)
 
 
 func _build_nightstand() -> void:
-	var wood := _c(style.wood)
-	var x := bx + 0.1 + 1.4 + 0.3
-	var z := bz + 0.3
-	var n := MK.node(self, "Nightstand", Vector3(x, 0, z))
-	MK.add(n, MK.rounded_box(Vector3(0.46, 0.5, 0.42), 0.05), MK.mat(wood.lightened(0.05)), Vector3(0, 0.25, 0))
-	MK.add(n, MK.rounded_box(Vector3(0.38, 0.16, 0.02), 0.02), MK.mat(wood.darkened(0.12)), Vector3(0, 0.33, 0.21))
-	MK.add(n, MK.sphere_mesh(0.018), MK.mat(GOLD, "metal"), Vector3(0, 0.33, 0.23))
-	# lampe de chevet
-	MK.add(n, MK.cyl_mesh(0.07, 0.09, 0.05, 16), MK.mat(DARK), Vector3(0, 0.525, 0))
-	MK.add(n, MK.cyl_mesh(0.015, 0.015, 0.22, 8), MK.mat(GOLD, "metal"), Vector3(0, 0.66, 0))
-	_lamp_shade = MK.add(n, MK.cyl_mesh(0.09, 0.15, 0.18, 18), MK.mat(_c(style.lamp), "glow", 1.4), Vector3(0, 0.82, 0))
+	var o: Dictionary = core.get("bed_o", {})
+	var bw := float(o.get("w", 1.4))
+	var bl := float(o.get("l", 2.05))
+	var side := float(core.get("ns_side", 1))
+	var p := _bed_node.transform * Vector3(side * (bw / 2.0 + 0.3), 0, -bl / 2.0 + 0.25)
+	var n := Furn.nightstand(self, "Nightstand", p, _bed_node.rotation_degrees.y, _c(style.wood), _c(style.lamp))
+	for ch in n.get_children():
+		if ch is MeshInstance3D and absf((ch as Node3D).position.y - 0.82) < 0.01:
+			_lamp_shade = ch
 	_lamp_light = OmniLight3D.new()
 	_lamp_light.light_color = _c(style.lamp)
 	_lamp_light.omni_range = 3.2
 	_lamp_light.light_energy = 1.2
-	_lamp_light.position = Vector3(0, 0.9, 0.15)
+	_lamp_light.position = Vector3(-0.06, 0.95, 0.12)
 	n.add_child(_lamp_light)
-	# réveil + petite plante
-	MK.add(n, MK.rounded_box(Vector3(0.1, 0.07, 0.05), 0.015), MK.mat(DARK), Vector3(0.14, 0.535, 0.08))
-	MK.add(n, MK.rounded_box(Vector3(0.07, 0.03, 0.005), 0.005), MK.mat(primary, "glow", 1.5), Vector3(0.14, 0.54, 0.106), Vector3.ZERO, Vector3.ONE, false)
-	_blk(x, z, 0.5, 0.5)
 	MK.hotspot(n, "lamp", Vector3(0.5, 1.0, 0.5), Vector3(0, 0.5, 0))
 
 
@@ -659,7 +741,8 @@ var _desk_r := 0.0
 
 func _plan_desk(decor_i: int, comp_i: int) -> void:
 	_desk_w = [1.25, 1.3, 1.6, 1.6, 2.0, 2.2, 2.4][clampi(decor_i, 0, 6)]
-	var min_x := bx + 0.1 + 1.4 + 0.55 + _desk_w / 2.0 + 0.05
+	var bw := float((core.get("bed_o", {}) as Dictionary).get("w", 1.4))
+	var min_x := bx + float(core.get("desk_min", 0.1 + bw + 0.55)) + _desk_w / 2.0 + 0.05
 	_desk_x = maxf(bx + CW * 0.6, min_x)
 	_desk_x = minf(_desk_x, ex - 0.8 - _desk_w / 2.0) if CW > 6.5 else minf(_desk_x, ex - 0.15 - _desk_w / 2.0)
 	_desk_x = maxf(_desk_x, min_x)
@@ -934,6 +1017,9 @@ func _build_film_area(st: Dictionary, extras: Array) -> void:
 	var fz := bz + CD * 0.52
 	if CW > 9.0:
 		fx = bx + CW * 0.38
+	if core.has("film"):
+		fx = bx + float(core.film[0])
+		fz = bz + float(core.film[1])
 	_spot("film", Vector3(fx, 0, fz), 0.0)
 	_spot("film_side", Vector3(fx + 0.7, 0, fz + 0.4), -PI / 2.0)
 	# tapis
@@ -1111,7 +1197,7 @@ func set_filming(on: bool) -> void:
 
 # ------------------------------------------------------------------ trophées
 func _build_trophies(won: Array) -> void:
-	var z := bz + 2.2 + 0.75
+	var z := trophy_z
 	var n := MK.node(self, "Trophies", Vector3(bx + 0.02, 1.25, z))
 	var wood := _c(style.wood)
 	MK.add(n, MK.rounded_box(Vector3(0.28, 0.05, 1.45), 0.02), MK.mat(wood.lightened(0.12)), Vector3(0.14, 0, 0))
@@ -1152,7 +1238,7 @@ func _trophy(parent: Node3D, p: Vector3, c: Color, tier: String, k: int) -> void
 
 # ------------------------------------------------------------------ porte, plantes
 func _build_door() -> void:
-	var z := D / 2.0 - 0.85
+	var z := entry_z
 	var n := MK.node(self, "Door", Vector3(bx + 0.005, 0, z))
 	var wood := _c(style.wood)
 	MK.add(n, MK.rounded_box(Vector3(0.06, 2.0, 0.92), 0.02), MK.mat(wood.lightened(0.18)), Vector3(0.03, 1.0, 0))
@@ -1167,46 +1253,19 @@ func _build_door() -> void:
 
 
 func _build_plant(pos: Vector3, s: float) -> void:
-	var n := MK.node(self, "Plant", pos)
-	MK.add(n, MK.cyl_mesh(0.17 * s, 0.13 * s, 0.32 * s, 16), MK.mat(Color("#E8DDF5")), Vector3(0, 0.16 * s, 0))
-	MK.add(n, MK.cyl_mesh(0.16 * s, 0.16 * s, 0.02, 16), MK.mat(Color("#5B3A2A")), Vector3(0, 0.31 * s, 0))
-	var leaf := Color("#3FB07A")
-	MK.add(n, MK.torus_mesh(0.15 * s, 0.185 * s, 20, 6), MK.mat(Color("#D9CBEA"), "gloss"), Vector3(0, 0.31 * s, 0))
-	for k in 16:
-		var ang := TAU * k / 16.0 + (k % 3) * 0.3
-		var h := (0.45 + float((k * 7) % 5) * 0.11) * s
-		var out := (0.18 + float(k % 4) * 0.06) * s
-		var d := Vector3(cos(ang), 0, sin(ang))
-		var b := Vector3(0, 0.3 * s, 0) + d * 0.03 * s
-		MK.add(n, MK.strand([b, b + d * out * 0.3 + Vector3(0, h * 0.7, 0), b + d * out * 0.85 + Vector3(0, h, 0), b + d * out * 1.25 + Vector3(0, h * 0.82, 0)], 0.055 * s, 0.006, 0.28, 10, 6), MK.mat(leaf.darkened(0.08 * (k % 3)).lerp(Color("#8FD86A"), 0.12 * (k % 2)), "toon"))
-	_blk(pos.x, pos.z, 0.45 * s, 0.45 * s)
+	var n := Furn.plant(self, "Plant", pos, str(core.get("plant_kind", "monstera")), s)
 	MK.hotspot(n, "plant", Vector3(0.45, 1.1, 0.45) * s, Vector3(0, 0.55 * s, 0))
 	if not spots.has("plant"):
 		_spot("plant", nearest_free(pos + Vector3(-0.6, 0, 0.5)), PI * 0.75)
 
 
 func _build_toby_bed() -> void:
-	var p := Vector3(ex - 0.6, 0, ez - 0.6)
-	var n := MK.node(self, "TobyBed", p)
-	MK.add(n, MK.torus_mesh(0.22, 0.36, 28, 10), MK.mat(accent.lightened(0.25), "soft"), Vector3(0, 0.08, 0), Vector3.ZERO, Vector3(1, 1.5, 1))
-	MK.add(n, MK.cyl_mesh(0.27, 0.27, 0.06, 28), MK.mat(OFFWHITE.darkened(0.05), "soft"), Vector3(0, 0.05, 0))
-	MK.add(n, MK.sphere_mesh(0.05), MK.mat(Color("#FF8FA0"), "toon"), Vector3(0.18, 0.1, 0.12))
-	# gamelles (eau + croquettes) et jouets
-	MK.add(n, MK.cyl_mesh(0.09, 0.07, 0.06, 16), MK.mat(primary, "gloss"), Vector3(-0.5, 0.03, 0.15))
-	MK.add(n, MK.cyl_mesh(0.075, 0.075, 0.012, 16), MK.mat(Color("#8B5A3C")), Vector3(-0.5, 0.055, 0.15))
-	MK.add(n, MK.cyl_mesh(0.09, 0.07, 0.06, 16), MK.mat(OFFWHITE, "gloss"), Vector3(-0.5, 0.03, -0.08))
-	MK.add(n, MK.cyl_mesh(0.075, 0.075, 0.01, 16), MK.mat(Color("#7FD3F7"), "gloss"), Vector3(-0.5, 0.055, -0.08))
-	MK.add(n, MK.sphere_mesh(0.055), MK.mat(Color("#FFD45C"), "gloss"), Vector3(-0.15, 0.055, 0.42))
-	var bone := MK.node(n, "Bone", Vector3(0.3, 0.03, 0.4))
-	bone.rotation_degrees.y = 35
-	MK.add(bone, MK.capsule_mesh(0.022, 0.18), MK.mat(OFFWHITE), Vector3.ZERO, Vector3(0, 0, 90))
-	for sx in [-1, 1]:
-		for sz in [-1, 1]:
-			MK.add(bone, MK.sphere_mesh(0.026), MK.mat(OFFWHITE), Vector3(sx * 0.085, 0, sz * 0.02))
-	_blk(p.x, p.z, 0.7, 0.7)
+	var tp: Array = core.get("toby", [CW - 0.6, CD - 0.6])
+	var p := Vector3(bx + float(tp[0]), 0, bz + float(tp[1]))
+	var n := Furn.toby_corner(self, "TobyBed", p, 0.0, accent.lightened(0.15))
 	MK.hotspot(n, "toby_bed", Vector3(0.7, 0.4, 0.7), Vector3(0, 0.2, 0))
 	_spot("toby_bed", p + Vector3(0, 0.08, 0), PI)
-	_spot("toby_near", nearest_free(p + Vector3(-0.8, 0, -0.3)), PI * 0.6)
+	_spot("toby_near", nearest_free(p + Vector3(0.1, 0, 0.75)), PI * 0.6)
 
 
 # ------------------------------------------------------------------ enseigne néon
@@ -1223,6 +1282,9 @@ func _build_neon(text: String, decor_i: int) -> void:
 	l.pixel_size = clampf(1.3 / maxf(1.0, t.length() * 58.0), 0.0014, 0.0036)
 	var nx := bx + 0.1 + 0.7
 	var ny := minf(1.72, H - 0.55)
+	if core.has("neon"):
+		nx = bx + float(core.neon[0])
+		ny = minf(float(core.neon[1]), H - 0.45)
 	l.position = Vector3(nx, ny, bz + 0.04)
 	l.shaded = false
 	l.double_sided = false
@@ -1241,6 +1303,10 @@ func _build_props(types: Array) -> void:
 	if CW < W - 0.1:
 		# grand logement : le passage vers les autres pièces reste libre
 		slots = [Vector3(ex - 0.42, 0, bz + CD * 0.6 + 0.35), Vector3(ex - 0.42, 0, bz + CD * 0.6 + 1.1), Vector3(bx + CW * 0.62, 0, ez - 0.45)]
+	if core.has("props"):
+		slots.clear()
+		for q in core.props:
+			slots.append(Vector3(bx + float(q[0]), 0, bz + float(q[1])))
 	var k := 0
 	for tid in types:
 		if k >= slots.size():

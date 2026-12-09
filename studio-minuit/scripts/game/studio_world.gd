@@ -333,6 +333,7 @@ func _process(delta: float) -> void:
 		_idle_behaviour(delta)
 	if room and rig:
 		var yw := deg_to_rad(rig.yaw_deg)
+		room.cut_focus = player.position
 		room.update_cut(Vector2(sin(yw), cos(yw)))
 	if toby and not preview:
 		_toby_ai(delta)
@@ -595,7 +596,7 @@ func end_arrange(save: bool) -> void:
 		return
 	if save and _valid:
 		var lays: Dictionary = Game.state.get("layouts", {})
-		lays[room.home_id] = room.layout_dict()
+		lays[room.layout_key()] = room.layout_dict()
 		Game.state["layouts"] = lays
 		room.sync_after_move()
 		if _moved_any:
@@ -620,7 +621,7 @@ func end_arrange(save: bool) -> void:
 ## Remet le logement dans sa disposition d'origine.
 func reset_arrange() -> void:
 	var lays: Dictionary = Game.state.get("layouts", {})
-	lays.erase(room.home_id)
+	lays.erase(room.layout_key())
 	Game.mark_dirty()
 	arranging = false
 	rig.drag_hook = Callable()

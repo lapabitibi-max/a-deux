@@ -31,6 +31,17 @@ func _ready():
 		w.rig.zoom_by(float(OS.get_environment("ZOOM")))
 	if OS.get_environment("FOCUS") != "":
 		w.rig.focus(w.room.spot(OS.get_environment("FOCUS")).pos, 3.5, 0.01)
+	if OS.get_environment("YAW") != "":
+		w.rig.yaw_deg = float(OS.get_environment("YAW"))
+	if OS.get_environment("TOP") != "":
+		# vue de dessus orthographique (contrôle du plan)
+		var cam := Camera3D.new()
+		cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+		cam.size = maxf(w.room.W, w.room.D) + 0.8
+		add_child(cam)
+		cam.global_position = w.room.global_position + Vector3(0, 30, 0)
+		cam.rotation_degrees = Vector3(-90, 0, 0)
+		cam.make_current()
 	w.player.play(OS.get_environment("ANIM") if OS.get_environment("ANIM") != "" else "idle")
 	await get_tree().create_timer(float(OS.get_environment("WAIT")) if OS.get_environment("WAIT") != "" else 1.0).timeout
 	get_viewport().get_texture().get_image().save_png(OS.get_environment("SHOT"))

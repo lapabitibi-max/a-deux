@@ -352,6 +352,28 @@ static func tub(parent: Node3D, name: String, pos: Vector3, yaw: float, kind: St
 			MK.add(n, MK.rounded_box(Vector3(0.1, 0.05, 0.78), 0.02), white, Vector3(sx * 0.76, 0.585, 0))
 		MK.add(n, MK.rounded_box(Vector3(1.44, 0.03, 0.6), 0.2), MK.mat(Color("#BFE3EE"), "gloss"), Vector3(0, 0.565, 0), Vector3.ZERO, Vector3.ONE, false)
 		MK.add(n, MK.strand([Vector3(0.6, 0.6, -0.36), Vector3(0.62, 0.8, -0.36), Vector3(0.55, 0.82, -0.3)], 0.014, 0.012, 1.0, 8, 6), MK.mat(metal, "metal"))
+	elif kind == "wood":
+		# ofuro japonais : cuve carrée en lattes de hinoki cerclées
+		var wm := Furn.wood(Color("#D9B98A"))
+		MK.add(n, MK.rounded_box(Vector3(1.2, 0.04, 0.84), 0.02), Furn.wood(Color("#B8935F")), Vector3(0, 0.02, 0))
+		for k in 13:
+			var x := -0.57 + k * 0.095
+			for sz in [-1, 1]:
+				MK.add(n, MK.rounded_box(Vector3(0.088, 0.62, 0.06), 0.012), wm, Vector3(x, 0.33, sz * 0.39))
+		for k in 9:
+			var z := -0.36 + k * 0.09
+			for sx in [-1, 1]:
+				MK.add(n, MK.rounded_box(Vector3(0.06, 0.62, 0.085), 0.012), wm, Vector3(sx * 0.57, 0.33, z))
+		for y in [0.15, 0.52]:
+			for sz in [-1, 1]:
+				MK.add(n, MK.rounded_box(Vector3(1.22, 0.035, 0.012), 0.004), MK.mat(Color("#3A3532"), "metal"), Vector3(0, y, sz * 0.425), Vector3.ZERO, Vector3.ONE, false)
+			for sx in [-1, 1]:
+				MK.add(n, MK.rounded_box(Vector3(0.012, 0.035, 0.86), 0.004), MK.mat(Color("#3A3532"), "metal"), Vector3(sx * 0.605, y, 0), Vector3.ZERO, Vector3.ONE, false)
+		MK.add(n, MK.rounded_box(Vector3(1.06, 0.03, 0.7), 0.05), MK.mat(Color("#BFE3EE"), "gloss"), Vector3(0, 0.56, 0), Vector3.ZERO, Vector3.ONE, false)
+		MK.add(n, MK.rounded_box(Vector3(0.5, 0.025, 0.3), 0.01), wm, Vector3(0.3, 0.655, -0.2), Vector3(0, 10, 0))
+		MK.add(n, MK.cyl_mesh(0.07, 0.07, 0.12, 14), wm, Vector3(-0.85, 0.06, 0.2))
+		Furn.shade(n, 1.3, 0.95)
+		return n
 	else:
 		MK.add(n, MK.rounded_box(Vector3(1.58, 0.5, 0.76), 0.3, 5), white, Vector3(0, 0.36, 0))
 		MK.add(n, MK.rounded_box(Vector3(1.36, 0.04, 0.56), 0.24, 4), MK.mat(Color("#BFE3EE"), "gloss"), Vector3(0, 0.585, 0), Vector3.ZERO, Vector3.ONE, false)
@@ -474,17 +496,18 @@ static func cinema_seats(parent: Node3D, name: String, pos: Vector3, yaw: float,
 		var y0 := r * 0.22
 		if r > 0:
 			MK.add(n, MK.rounded_box(Vector3(per * 0.78 + 0.3, 0.22, 1.0), 0.02), Furn.velvet(Color("#3A2E2C")), Vector3(0, 0.11 + (r - 1) * 0.22, z))
-			MK.add(n, MK.rounded_box(Vector3(per * 0.78 + 0.2, 0.012, 0.02), 0.004, 1), Furn.glow(Color("#FFC870"), 2.4), Vector3(0, y0 - 0.02, z - 0.5), Vector3.ZERO, Vector3.ONE, false)
+			MK.add(n, MK.rounded_box(Vector3(per * 0.78 + 0.2, 0.012, 0.02), 0.004, 1), Furn.glow(Color("#FFC870"), 2.4), Vector3(0, y0 - 0.02, z - 0.505), Vector3.ZERO, Vector3.ONE, false)
 		for k in per:
 			var x := -(per - 1) * 0.39 + k * 0.78
+			# fauteuil tourné vers l'écran (-Z) ; les rangées s'éloignent vers +Z
 			var s := MK.node(n, "Seat", Vector3(x, y0, z))
 			MK.add(s, MK.rounded_box(Vector3(0.62, 0.32, 0.78), 0.08), vm2, Vector3(0, 0.2, 0))
-			MK.add(s, MK.rounded_box(Vector3(0.5, 0.14, 0.6), 0.06, 4), vm, Vector3(0, 0.42, 0.06))
-			MK.add(s, MK.rounded_box(Vector3(0.58, 0.68, 0.22), 0.1, 4), vm, Vector3(0, 0.68, -0.3), Vector3(-12, 0, 0))
-			MK.add(s, MK.rounded_box(Vector3(0.44, 0.16, 0.12), 0.06), vm2, Vector3(0, 0.98, -0.34), Vector3(-12, 0, 0))
+			MK.add(s, MK.rounded_box(Vector3(0.5, 0.14, 0.6), 0.06, 4), vm, Vector3(0, 0.42, -0.06))
+			MK.add(s, MK.rounded_box(Vector3(0.58, 0.68, 0.22), 0.1, 4), vm, Vector3(0, 0.68, 0.3), Vector3(12, 0, 0))
+			MK.add(s, MK.rounded_box(Vector3(0.44, 0.16, 0.12), 0.06), vm2, Vector3(0, 0.98, 0.34), Vector3(12, 0, 0))
 			for sx in [-1, 1]:
 				MK.add(s, MK.rounded_box(Vector3(0.1, 0.24, 0.72), 0.05), vm2, Vector3(sx * 0.31, 0.5, 0))
-			MK.add(s, MK.cyl_mesh(0.04, 0.04, 0.03, 10), MK.mat(INK, "metal"), Vector3(0.31, 0.63, 0.22))
+			MK.add(s, MK.cyl_mesh(0.04, 0.04, 0.03, 10), MK.mat(INK, "metal"), Vector3(0.31, 0.63, -0.22))
 	Furn.shade(n, per * 0.78 + 0.3, rows * 1.05 + 0.2, 0.4)
 	return n
 
@@ -755,3 +778,192 @@ static func zen(parent: Node3D, c: Vector3, size: Vector2) -> void:
 	MK.add(b, MK.strand([Vector3(0, 0.1, 0), Vector3(0.05, 0.25, 0), Vector3(-0.04, 0.38, 0)], 0.025, 0.012, 1.0, 8, 5), Furn.wood(Color("#6E4A32")))
 	for k in 4:
 		MK.add(b, MK.sphere_mesh(0.08), MK.mat(Color("#4E7A4E").lightened(0.06 * k), "toon"), Vector3(-0.08 + k * 0.06, 0.4 + (k % 2) * 0.05, 0.0), Vector3.ZERO, Vector3(1.3, 0.6, 1))
+
+
+# =================================================================== éléments muraux et éclairage
+## Miroir rond à poser sur un mur (face +Z).
+static func round_mirror(parent: Node3D, pos: Vector3, yaw: float, metal: Color, r := 0.28, sconces := true) -> Node3D:
+	var n := MK.node(parent, "Mirror", pos)
+	n.rotation_degrees.y = yaw
+	MK.add(n, MK.torus_mesh(r - 0.01, r + 0.02, 32, 6), MK.mat(metal, "metal"), Vector3(0, 0, 0.03), Vector3(90, 0, 0))
+	MK.add(n, MK.cyl_mesh(r, r, 0.01, 32), MK.mat(Color("#C9DCE4"), "gloss"), Vector3(0, 0, 0.022), Vector3(90, 0, 0), Vector3.ONE, false)
+	MK.add(n, MK.cyl_mesh(r * 0.6, r * 0.2, 0.004, 24), MK.mat(Color(1, 1, 1, 0.25), "alpha"), Vector3(-r * 0.25, r * 0.25, 0.03), Vector3(90, 0, 30), Vector3.ONE, false)
+	if sconces:
+		for sx in [-1, 1]:
+			MK.add(n, MK.cyl_mesh(0.035, 0.045, 0.14, 12), Furn.glow(Color("#FFE2B0"), 1.6), Vector3(sx * (r + 0.14), 0.04, 0.07))
+			MK.add(n, MK.rounded_box(Vector3(0.03, 0.06, 0.06), 0.01), MK.mat(metal, "metal"), Vector3(sx * (r + 0.14), -0.05, 0.03))
+	return n
+
+
+## Suspension (laiton, verre ou rotin) accrochée au plafond à la hauteur h.
+static func pendant(parent: Node3D, pos: Vector3, h: float, kind: String, metal := BRASS) -> void:
+	var n := MK.node(parent, "Pendant", pos)
+	var drop := clampf(h - 1.0, 1.75, 2.2)       # hauteur de l'abat-jour : au-dessus des têtes
+	MK.add(n, MK.cyl_mesh(0.006, 0.006, h - drop, 5), MK.mat(INK), Vector3(0, drop + (h - drop) / 2.0, 0), Vector3.ZERO, Vector3.ONE, false)
+	match kind:
+		"glass":
+			MK.add(n, MK.sphere_mesh(0.13), MK.mat(Color(1.0, 0.93, 0.8, 0.55), "alpha"), Vector3(0, drop - 0.05, 0), Vector3.ZERO, Vector3.ONE, false)
+			MK.add(n, MK.sphere_mesh(0.05), Furn.glow(Color("#FFD9A0"), 2.6), Vector3(0, drop - 0.05, 0), Vector3.ZERO, Vector3.ONE, false)
+			MK.add(n, MK.cyl_mesh(0.03, 0.03, 0.05, 10), MK.mat(metal, "metal"), Vector3(0, drop + 0.09, 0))
+		"rattan":
+			MK.add(n, MK.sphere_mesh(0.22, 1), Furn.wood(Color("#C9A26A")), Vector3(0, drop - 0.1, 0), Vector3.ZERO, Vector3(1, 0.7, 1), false)
+			MK.add(n, MK.sphere_mesh(0.06), Furn.glow(Color("#FFD9A0"), 2.2), Vector3(0, drop - 0.16, 0), Vector3.ZERO, Vector3.ONE, false)
+		_:
+			MK.add(n, MK.cyl_mesh(0.04, 0.19, 0.17, 20), MK.mat(metal, "metal"), Vector3(0, drop - 0.05, 0), Vector3.ZERO, Vector3.ONE, false)
+			MK.add(n, MK.cyl_mesh(0.17, 0.17, 0.005, 18), Furn.glow(Color("#FFE2B0"), 2.4), Vector3(0, drop - 0.14, 0), Vector3.ZERO, Vector3.ONE, false)
+
+
+## Panneaux acoustiques muraux (face +Z), grille cols × rows.
+static func acoustic(parent: Node3D, pos: Vector3, yaw: float, cols: int, rows: int, a: Color, b: Color) -> Node3D:
+	var n := MK.node(parent, "Acoustic", pos)
+	n.rotation_degrees.y = yaw
+	for i in cols:
+		for j in rows:
+			var c := a if (i + j) % 2 == 0 else b
+			MK.add(n, MK.rounded_box(Vector3(0.42, 0.42, 0.05), 0.03, 2), Furn.fab(c), Vector3((i - (cols - 1) / 2.0) * 0.46, (j - (rows - 1) / 2.0) * 0.46, 0.025))
+			for k in 3:
+				MK.add(n, MK.rounded_box(Vector3(0.36, 0.05, 0.02), 0.01), Furn.fab(c.darkened(0.12)), Vector3((i - (cols - 1) / 2.0) * 0.46, (j - (rows - 1) / 2.0) * 0.46 - 0.12 + k * 0.12, 0.055), Vector3.ZERO, Vector3.ONE, false)
+	return n
+
+
+## Ruban LED (couleur contrôlée) le long d'un mur.
+static func led(parent: Node3D, p0: Vector3, p1: Vector3, c: Color) -> void:
+	var d := p1 - p0
+	var yaw := rad_to_deg(atan2(-d.z, d.x))
+	MK.add(parent, MK.rounded_box(Vector3(d.length(), 0.018, 0.018), 0.006, 1), Furn.glow(c, 2.2), (p0 + p1) / 2.0, Vector3(0, yaw, 0), Vector3.ONE, false)
+
+
+# =================================================================== studios de créateur
+## Poste de jeu complet (bureau en L, deux écrans, chaise gamer, LED localisées), face +Z.
+static func gaming_setup(room: Node3D, name: String, pos: Vector3, yaw: float, rgb: Color, rgb2: Color) -> Node3D:
+	var n := Furn.root(room, name, pos, yaw)
+	var top := MK.mat(Color("#25222A"), "gloss")
+	MK.add(n, MK.rounded_box(Vector3(1.7, 0.05, 0.75), 0.02), top, Vector3(0, 0.74, 0))
+	for sx in [-1, 1]:
+		MK.add(n, MK.rounded_box(Vector3(0.06, 0.72, 0.6), 0.015), MK.mat(INK, "metal"), Vector3(sx * 0.8, 0.36, 0))
+	MK.add(n, MK.rounded_box(Vector3(1.6, 0.012, 0.02), 0.004), Furn.glow(rgb, 2.4), Vector3(0, 0.7, 0.36), Vector3.ZERO, Vector3.ONE, false)
+	# écrans
+	for k in 2:
+		var sx := -0.38 + k * 0.76
+		var m := MK.node(n, "Screen", Vector3(sx, 0.77, -0.18))
+		m.rotation_degrees.y = 12 * (1 - 2 * k)
+		MK.add(m, MK.rounded_box(Vector3(0.22, 0.02, 0.16), 0.008), MK.mat(INK), Vector3(0, 0.01, 0))
+		MK.add(m, MK.rounded_box(Vector3(0.04, 0.2, 0.04), 0.01), MK.mat(INK), Vector3(0, 0.11, -0.02))
+		MK.add(m, MK.rounded_box(Vector3(0.7, 0.4, 0.04), 0.015), MK.mat(Color("#141218"), "gloss"), Vector3(0, 0.42, 0))
+		if room.has_method("_screen"):
+			room.call("_screen", m, Vector2(0.66, 0.36), Vector3(0, 0.42, 0.022), "game" if k == 0 else "chat")
+	# clavier lumineux, souris, casque sur support
+	MK.add(n, MK.rounded_box(Vector3(0.5, 0.025, 0.16), 0.01), MK.mat(INK, "gloss"), Vector3(0, 0.775, 0.12))
+	MK.add(n, MK.rounded_box(Vector3(0.46, 0.006, 0.12), 0.003), Furn.glow(rgb2, 1.6), Vector3(0, 0.79, 0.12), Vector3.ZERO, Vector3.ONE, false)
+	MK.add(n, MK.rounded_box(Vector3(0.4, 0.005, 0.3), 0.004), MK.mat(Color("#2E2A36")), Vector3(0.45, 0.766, 0.12))
+	MK.add(n, MK.sphere_mesh(0.03), MK.mat(INK, "gloss"), Vector3(0.45, 0.785, 0.12), Vector3.ZERO, Vector3(1, 0.6, 1.5))
+	MK.add(n, MK.cyl_mesh(0.012, 0.05, 0.28, 8), MK.mat(INK, "metal"), Vector3(-0.7, 0.91, 0.0))
+	MK.add(n, MK.torus_mesh(0.07, 0.09, 16, 6), MK.mat(INK, "gloss"), Vector3(-0.7, 1.1, 0.0), Vector3(0, 0, 90))
+	# tour PC vitrée avec ventilateurs RGB
+	var t := MK.node(n, "Tower", Vector3(0.62, 0, 0.0))
+	MK.add(t, MK.rounded_box(Vector3(0.24, 0.5, 0.48), 0.02), MK.mat(INK, "gloss"), Vector3(0, 0.25, 0))
+	MK.add(t, MK.rounded_box(Vector3(0.01, 0.44, 0.42), 0.005), MK.mat(Color(0.6, 0.7, 0.9, 0.3), "alpha"), Vector3(-0.121, 0.25, 0), Vector3.ZERO, Vector3.ONE, false)
+	for k in 3:
+		MK.add(t, MK.torus_mesh(0.045, 0.06, 18, 4), Furn.glow(rgb.lerp(rgb2, k / 2.0), 2.0), Vector3(-0.115, 0.12 + k * 0.13, 0.12), Vector3(0, 0, 90), Vector3.ONE, false)
+	# chaise gamer face au bureau
+	var c := MK.node(n, "Chair", Vector3(0, 0, 0.75))
+	c.rotation_degrees.y = 180
+	MK.add(c, MK.cyl_mesh(0.3, 0.3, 0.03, 5), MK.mat(INK, "metal"), Vector3(0, 0.06, 0))
+	MK.add(c, MK.cyl_mesh(0.03, 0.03, 0.36, 8), MK.mat(INK, "metal"), Vector3(0, 0.24, 0))
+	MK.add(c, MK.rounded_box(Vector3(0.52, 0.1, 0.5), 0.05, 4), Furn.leather(Color("#2A2630")), Vector3(0, 0.46, 0))
+	MK.add(c, MK.rounded_box(Vector3(0.5, 0.82, 0.12), 0.07, 4), Furn.leather(Color("#2A2630")), Vector3(0, 0.92, 0.24), Vector3(8, 0, 0))
+	for sx in [-1, 1]:
+		MK.add(c, MK.rounded_box(Vector3(0.08, 0.7, 0.13), 0.04), Furn.leather(rgb.darkened(0.35)), Vector3(sx * 0.2, 0.92, 0.25), Vector3(8, 0, 0))
+		MK.add(c, MK.rounded_box(Vector3(0.06, 0.04, 0.32), 0.015), MK.mat(INK), Vector3(sx * 0.27, 0.65, 0.02))
+	MK.add(c, MK.rounded_box(Vector3(0.24, 0.1, 0.08), 0.04), Furn.leather(rgb.darkened(0.2)), Vector3(0, 1.22, 0.29), Vector3(8, 0, 0))
+	Furn.shade(n, 1.8, 1.6, 0.4)
+	return n
+
+
+## Table de podcast ronde : deux micros sur bras, casques, fauteuils, voyant ON AIR.
+static func podcast_set(parent: Node3D, name: String, pos: Vector3, yaw: float, c: Color) -> Node3D:
+	var n := Furn.root(parent, name, pos, yaw)
+	MK.add(n, MK.cyl_mesh(0.5, 0.5, 0.05, 28), Furn.wood(Color("#6E4A32")), Vector3(0, 0.74, 0))
+	MK.add(n, MK.cyl_mesh(0.06, 0.12, 0.72, 12), MK.mat(INK, "metal"), Vector3(0, 0.36, 0))
+	for sx in [-1, 1]:
+		MK.add(n, MK.cyl_mesh(0.035, 0.05, 0.04, 10), MK.mat(INK, "metal"), Vector3(sx * 0.22, 0.785, -0.1))
+		MK.add(n, MK.strand([Vector3(sx * 0.22, 0.8, -0.1), Vector3(sx * 0.24, 1.05, -0.05), Vector3(sx * 0.3, 1.0, 0.08)], 0.012, 0.012, 1.0, 8, 5), MK.mat(INK, "metal"))
+		MK.add(n, MK.capsule_mesh(0.035, 0.13), MK.mat(Color("#2A2630"), "gloss"), Vector3(sx * 0.3, 0.98, 0.1), Vector3(70, 0, 0))
+		MK.add(n, MK.torus_mesh(0.05, 0.065, 14, 5), MK.mat(INK, "gloss"), Vector3(sx * 0.12, 0.79, 0.15), Vector3(90, 0, 0), Vector3(1, 1, 0.5))
+		var ch := MK.node(n, "Seat", Vector3(sx * 0.95, 0, 0))
+		ch.rotation_degrees.y = -90 * sx
+		MK.add(ch, MK.rounded_box(Vector3(0.6, 0.38, 0.55), 0.14, 4), Furn.fab(c), Vector3(0, 0.22, 0))
+		MK.add(ch, MK.rounded_box(Vector3(0.6, 0.5, 0.16), 0.08, 4), Furn.fab(c.darkened(0.06)), Vector3(0, 0.55, -0.24))
+	MK.add(n, MK.rounded_box(Vector3(0.24, 0.08, 0.04), 0.02), Furn.glow(Color("#FF4D5E"), 2.2), Vector3(0, 0.82, -0.32), Vector3.ZERO, Vector3.ONE, false)
+	Furn.shade(n, 2.4, 1.1, 0.4)
+	return n
+
+
+## Poste de montage : grand bureau, trois écrans, table de mixage, enceintes de monitoring.
+static func edit_desk(room: Node3D, name: String, pos: Vector3, yaw: float, wd: Color) -> Node3D:
+	var n := Furn.root(room, name, pos, yaw)
+	MK.add(n, MK.rounded_box(Vector3(2.0, 0.06, 0.8), 0.02), Furn.wood(wd), Vector3(0, 0.74, 0))
+	for sx in [-1, 1]:
+		MK.add(n, MK.rounded_box(Vector3(0.5, 0.7, 0.74), 0.02), Furn.wood(wd.darkened(0.1)), Vector3(sx * 0.72, 0.36, 0))
+		MK.add(n, MK.rounded_box(Vector3(0.14, 0.24, 0.16), 0.02), MK.mat(INK, "gloss"), Vector3(sx * 0.88, 0.89, -0.2))
+		MK.add(n, MK.cyl_mesh(0.045, 0.045, 0.01, 14), MK.mat(Color("#4A4650")), Vector3(sx * 0.88, 0.86, -0.12), Vector3(90, 0, 0))
+	for k in 3:
+		var m := MK.node(n, "Screen", Vector3(-0.56 + k * 0.56, 0.77, -0.22))
+		m.rotation_degrees.y = (1 - k) * 14
+		MK.add(m, MK.rounded_box(Vector3(0.04, 0.22, 0.04), 0.01), MK.mat(INK), Vector3(0, 0.11, 0))
+		MK.add(m, MK.rounded_box(Vector3(0.54, 0.32, 0.03), 0.012), MK.mat(Color("#141218"), "gloss"), Vector3(0, 0.4, 0))
+		if room.has_method("_screen"):
+			room.call("_screen", m, Vector2(0.5, 0.28), Vector3(0, 0.4, 0.017), "edit")
+	MK.add(n, MK.rounded_box(Vector3(0.5, 0.04, 0.22), 0.01), MK.mat(Color("#3A3640"), "gloss"), Vector3(0, 0.79, 0.15))
+	for k in 8:
+		MK.add(n, MK.cyl_mesh(0.012, 0.012, 0.02, 8), MK.mat(BRASS, "metal"), Vector3(-0.2 + k * 0.057, 0.82, 0.12))
+	var c := MK.node(n, "Chair", Vector3(0, 0, 0.7))
+	c.rotation_degrees.y = 180
+	MK.add(c, MK.cyl_mesh(0.28, 0.28, 0.03, 5), MK.mat(INK, "metal"), Vector3(0, 0.06, 0))
+	MK.add(c, MK.cyl_mesh(0.03, 0.03, 0.36, 8), MK.mat(INK, "metal"), Vector3(0, 0.24, 0))
+	MK.add(c, MK.rounded_box(Vector3(0.5, 0.09, 0.48), 0.04, 4), Furn.fab(Color("#3A3640")), Vector3(0, 0.46, 0))
+	MK.add(c, MK.rounded_box(Vector3(0.46, 0.6, 0.08), 0.05, 4), MK.mat(Color("#2A2630")), Vector3(0, 0.84, 0.22), Vector3(8, 0, 0))
+	Furn.shade(n, 2.1, 1.6, 0.4)
+	return n
+
+
+## Boîte à lumière (softbox) sur pied.
+static func softbox(parent: Node3D, pos: Vector3, yaw: float) -> void:
+	var n := MK.node(parent, "Softbox", pos)
+	n.rotation_degrees.y = yaw
+	for k in 3:
+		var a := TAU * k / 3.0
+		MK.add(n, MK.cyl_mesh(0.01, 0.01, 0.9, 6), MK.mat(INK, "metal"), Vector3(cos(a) * 0.16, 0.42, sin(a) * 0.16), Vector3(sin(a) * 20.0, 0, -cos(a) * 20.0))
+	MK.add(n, MK.cyl_mesh(0.014, 0.014, 0.9, 6), MK.mat(INK, "metal"), Vector3(0, 1.2, 0))
+	MK.add(n, MK.cyl_mesh(0.32, 0.12, 0.3, 4), MK.mat(INK), Vector3(0, 1.62, -0.05), Vector3(90, 45, 0))
+	MK.add(n, MK.rounded_box(Vector3(0.44, 0.44, 0.01), 0.01), Furn.glow(Color("#FFF3E0"), 1.6), Vector3(0, 1.62, 0.1), Vector3.ZERO, Vector3.ONE, false)
+
+
+## Ampli de guitare.
+static func amp(parent: Node3D, pos: Vector3, yaw: float) -> void:
+	var n := MK.node(parent, "Amp", pos)
+	n.rotation_degrees.y = yaw
+	MK.add(n, MK.rounded_box(Vector3(0.5, 0.42, 0.26), 0.03), MK.mat(INK), Vector3(0, 0.21, 0))
+	MK.add(n, MK.rounded_box(Vector3(0.44, 0.28, 0.01), 0.01), Furn.fab(Color("#4A4238")), Vector3(0, 0.18, 0.131))
+	MK.add(n, MK.rounded_box(Vector3(0.44, 0.06, 0.01), 0.01), MK.mat(BRASS, "metal"), Vector3(0, 0.37, 0.131))
+
+
+## Socle de galerie avec trophée doré sous spot.
+static func trophy_plinth(parent: Node3D, pos: Vector3, c: Color, h := 1.0) -> void:
+	var n := MK.node(parent, "Plinth", pos)
+	MK.add(n, MK.rounded_box(Vector3(0.42, h, 0.42), 0.02), MK.mat(Color("#F2EEE6"), "gloss"), Vector3(0, h / 2.0, 0))
+	MK.add(n, MK.rounded_box(Vector3(0.36, 0.3, 0.36), 0.01), MK.mat(Color(0.9, 0.95, 1.0, 0.25), "alpha"), Vector3(0, h + 0.15, 0), Vector3.ZERO, Vector3.ONE, false)
+	MK.add(n, MK.cyl_mesh(0.05, 0.07, 0.04, 14), MK.mat(INK, "gloss"), Vector3(0, h + 0.02, 0))
+	MK.add(n, MK.cyl_mesh(0.012, 0.012, 0.08, 8), MK.mat(c, "metal"), Vector3(0, h + 0.08, 0))
+	MK.add(n, MK.cyl_mesh(0.07, 0.03, 0.1, 16), MK.mat(c, "metal"), Vector3(0, h + 0.17, 0))
+	for sx in [-1, 1]:
+		MK.add(n, MK.torus_mesh(0.02, 0.03, 10, 4), MK.mat(c, "metal"), Vector3(sx * 0.075, h + 0.18, 0), Vector3(90, 0, 0))
+	MK.add(n, MK.cyl_mesh(0.06, 0.06, 0.004, 16), Furn.glow(Color("#FFE2B0"), 1.4), Vector3(0, h + 0.302, 0), Vector3.ZERO, Vector3.ONE, false)
+
+
+## Haie taillée.
+static func hedge(parent: Node3D, pos: Vector3, yaw: float, w: float) -> void:
+	var n := MK.node(parent, "Hedge", pos)
+	n.rotation_degrees.y = yaw
+	MK.add(n, MK.rounded_box(Vector3(w, 0.7, 0.45), 0.15, 3), MK.mat(Color("#4E8A4A"), "toon"), Vector3(0, 0.38, 0))
+	MK.add(n, MK.rounded_box(Vector3(w + 0.04, 0.06, 0.48), 0.02), MK.mat(Color("#8E7A62")), Vector3(0, 0.03, 0))

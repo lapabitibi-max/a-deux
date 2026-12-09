@@ -24,7 +24,7 @@ const LOOKS := {
 		"kitchen": "#6F7D4A", "wains": "#EAD7BC"},
 	# Montréal : mur de briques, canapé bleu pétrole, parquet chaleureux
 	"modern_apartment": {"wall": "#EFE2CF", "floor": "#B8763F", "bed": "#3F6E7A", "a": "#3F6E7A",
-		"b": "#E3A64A", "sofa": "#2F5F6B", "kitchen": "#EFE6D6", "brick": "left", "rug": "#E8D8BE"},
+		"b": "#E3A64A", "sofa": "#2F5F6B", "kitchen": "#EFE6D6", "brick": "back", "rug": "#E8D8BE"},
 	# Toronto : loft industriel, briques, chevrons, cuisine verte, cuir cognac
 	"creative_loft": {"wall": "#EFE3D2", "floor_kind": "herringbone", "floor": "#A86A3C", "wood": "#8A5A36",
 		"bed": "#6E7F4E", "a": "#6E7F4E", "b": "#C8603A", "sofa": "#B0632F", "kitchen": "#3F5E46",
@@ -79,7 +79,8 @@ static func col(l: Dictionary, k: String) -> Color:
 
 ## Lambris bas (panneaux + cimaise) et corniche en haut d'un mur.
 ## along_x : mur du fond (z = fixe) ; sinon mur de gauche (x = fixe).
-static func dress_wall(parent: Node3D, l: Dictionary, start: float, length: float, fixed: float, along_x: bool, h: float, skip: Array = []) -> void:
+static func dress_wall(parent: Node3D, l: Dictionary, start: float, length: float, fixed: float, along_x: bool, h: float, skip: Array = [], skip_mould: Variant = null) -> void:
+	var sm: Array = skip if skip_mould == null else skip_mould
 	var crown := col(l, "wall").darkened(0.06)
 	var wood_trim := col(l, "wall2")
 	var dep := 0.035
@@ -111,7 +112,7 @@ static func dress_wall(parent: Node3D, l: Dictionary, start: float, length: floa
 		while x + 1.0 < start + length:
 			var mid2 := x + 0.5
 			var blocked2 := false
-			for s in skip:
+			for s in sm:
 				if mid2 > float(s[0]) - 0.6 and mid2 < float(s[1]) + 0.6:
 					blocked2 = true
 			if not blocked2:

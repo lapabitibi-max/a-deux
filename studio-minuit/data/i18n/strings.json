@@ -2212,8 +2212,8 @@
   "fr": "Salle de bain"
  },
  "zone_bedroom": {
-  "en": "Guest room",
-  "fr": "Chambre d'amis"
+  "en": "Bedroom",
+  "fr": "Chambre"
  },
  "zone_cinema": {
   "en": "Cinema",
@@ -2274,5 +2274,13 @@
  "zone_toast": {
   "en": "{n} · room {i}/{m}",
   "fr": "{n} · pièce {i}/{m}"
+ },
+ "zone_editing": {
+  "en": "Editing suite",
+  "fr": "Salle de montage"
+ },
+ "zone_trophy": {
+  "en": "Trophy gallery",
+  "fr": "Galerie des trophées"
  }
 }
