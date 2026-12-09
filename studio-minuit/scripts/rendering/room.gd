@@ -36,6 +36,7 @@ const SPOT_LINKS := {"Bed#0": ["bed", "bed_lie"], "Plant#0": ["plant"], "TobyBed
 var movables: Array[Node3D] = []
 var _links := {}               # clé -> [[spot, position locale, écart de lacet]]
 var style: Dictionary = {}
+var city_id := "nova_bay"       # vue des fenêtres assortie à la ville
 var primary := Color("#A83CFF")
 var accent := Color("#FF62D0")
 var spots := {}                # nom -> {"pos": Vector3, "yaw": float}
@@ -85,6 +86,7 @@ func build(st: Dictionary) -> void:
 	ex = bx + CW
 	ez = bz + CD
 	zones = plan.get("zones", [])
+	city_id = str((st.get("city", {}) as Dictionary).get("current", "nova_bay"))
 	style = DB.style(str(prof.get("room_style", "cosy")))
 	if style.is_empty():
 		style = DB.options.room_styles[0]
@@ -505,7 +507,7 @@ func _window(pos: Vector3, size: Vector2, rot_y: float) -> void:
 	n.rotation_degrees.y = rot_y
 	var q := QuadMesh.new()
 	q.size = size
-	var m := Tex.panel_mat(Tex.window_view(phase, int(pos.x * 7 + pos.z * 3)))
+	var m := Tex.panel_mat(Tex.window_view(phase, int(pos.x * 7 + pos.z * 3), city_id))
 	m.set_meta("seed", int(pos.x * 7 + pos.z * 3))
 	_window_mats.append(m)
 	MK.add(n, q, m, Vector3(0, 0, 0.012), Vector3.ZERO, Vector3.ONE, false)
@@ -536,7 +538,7 @@ func _window(pos: Vector3, size: Vector2, rot_y: float) -> void:
 func set_phase(p: String) -> void:
 	phase = p
 	for m in _window_mats:
-		m.albedo_texture = Tex.window_view(p, int(m.get_meta("seed", 1)))
+		m.albedo_texture = Tex.window_view(p, int(m.get_meta("seed", 1)), city_id)
 	_apply_lamp()
 
 
