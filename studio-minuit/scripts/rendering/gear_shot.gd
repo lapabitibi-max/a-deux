@@ -12,6 +12,7 @@ var room: Room
 var cam: Camera3D
 var city: CityEnv
 var base: MeshInstance3D     # socle sous l'objet isolé
+var _hold: Node3D            # modèle temporaire (trophée)
 
 ## Objets gardés pour l'aperçu isolé : nœuds racine de la pièce, enfants du bureau.
 const ISO_ROOT := {"camera": ["CameraRig"], "audio": ["Desk", "Console"], "computer": ["Desk", "Rack"],
@@ -95,8 +96,25 @@ func _run() -> void:
 			city.visible = str(it[0]) == "@city"
 			room.visible = true
 			base.visible = false
+			if _hold:
+				_hold.queue_free()
+				_hold = null
 			size = Vector2i(340, 280) if str(it[0]).begins_with("iso:") else Vector2i(300, 220)
-			if str(it[0]) == "@city":
+			if str(it[0]) == "trophy":
+				# trophée seul sur un socle (mur des trophées, déblocage)
+				size = Vector2i(240, 280)
+				room.visible = false
+				var tr := DB.trophy(str(it[1]))
+				_hold = Node3D.new()
+				add_child(_hold)
+				TrophyModel.build(_hold, str(tr.get("tier", "gold")), Color(str(tr.get("color", "#FFD45C"))))
+				base.visible = true
+				base.scale = Vector3(0.12, 0.6, 0.12)
+				base.position = Vector3(0, -0.018, 0)
+				var ctr := Vector3(0, 0.15, 0)
+				cam.position = ctr + Vector3(0.32, 0.3, 1.0).normalized() * 0.78
+				cam.look_at(ctr)
+			elif str(it[0]) == "@city":
 				# vignette illustrée de la ville : île, monument, ville et logement réels
 				var c := DB.city(str(it[1]))
 				st.properties.active = str(c.get("home", "small_room"))

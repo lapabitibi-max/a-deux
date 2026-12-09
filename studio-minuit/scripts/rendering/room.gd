@@ -1109,27 +1109,11 @@ func _build_trophies(won: Array) -> void:
 
 
 func _trophy(parent: Node3D, p: Vector3, c: Color, tier: String, k: int) -> void:
-	var t := MK.node(parent, "Trophy%d" % k, p)
+	# modèle unique par palier (voir TrophyModel), tourné vers la pièce (+X)
+	var t := TrophyModel.build(parent, tier, c, "Trophy%d" % k)
+	t.position = p
+	t.rotation_degrees.y = 90
 	t.scale = Vector3.ONE * 1.3
-	var kind := "metal"
-	if tier in ["neon", "cosmic", "legend"]:
-		kind = "glow"
-	elif tier in ["diamond", "ruby"]:
-		kind = "gloss"
-	elif tier == "wood":
-		kind = "matte"
-	MK.add(t, MK.rounded_box(Vector3(0.12, 0.05, 0.12), 0.015), MK.mat(DARK), Vector3(0, 0.025, 0))
-	MK.add(t, MK.cyl_mesh(0.015, 0.03, 0.08, 10), MK.mat(c, kind, 1.2), Vector3(0, 0.09, 0))
-	if tier in ["silver", "gold", "diamond", "ruby", "neon", "cosmic", "legend"]:
-		# coupe
-		MK.add(t, MK.cyl_mesh(0.07, 0.03, 0.1, 18), MK.mat(c, kind, 1.2), Vector3(0, 0.18, 0))
-		for sx in [-1, 1]:
-			MK.add(t, MK.torus_mesh(0.018, 0.028, 12, 5), MK.mat(c, kind, 1.2), Vector3(0, 0.19, sx * 0.075), Vector3(90, 0, 0))
-		MK.add(t, MK.sphere_mesh(0.025), MK.mat(c.lightened(0.3), kind, 1.4), Vector3(0, 0.26, 0))
-	else:
-		# plaque étoilée
-		MK.add(t, MK.rounded_box(Vector3(0.03, 0.14, 0.12), 0.01), MK.mat(c, kind), Vector3(0, 0.2, 0))
-		MK.add(t, MK.sphere_mesh(0.03), MK.mat(OFFWHITE, "glow", 1.0), Vector3(0.018, 0.2, 0), Vector3.ZERO, Vector3(0.3, 1, 1))
 
 
 # ------------------------------------------------------------------ porte, plantes

@@ -648,22 +648,86 @@ func _gear_info(slot: String) -> void:
 	sh.footer.add_child(b)
 
 
+## Mur des trophées : rendus 3D sur des étagères, silhouettes pour ceux à
+## gagner, date d'obtention, et revoir l'animation en touchant un trophée gagné.
 func _trophy_sheet() -> void:
 	var sh := Widgets.Sheet.new(Loc.t("pf_trophies"), true)
 	add_modal(sh)
 	var won: Array = Game.state.trophies
-	for t in DB.progression.trophies:
-		var ok: bool = t.id in won
-		var row := UI.hbox(12)
-		var ic := UI.icon("trophy", 60)
-		ic.modulate = Color(str(t.color)) if ok else Color(1, 1, 1, 0.2)
-		row.add_child(ic)
-		var l := UI.label(Loc.n(t.name), UI.S, UI.WHITE if ok else Color(1, 1, 1, 0.5), "title")
-		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		row.add_child(l)
-		row.add_child(UI.icon("check" if ok else "lock", 40))
-		sh.body.add_child(row)
+	var all: Array = DB.progression.trophies
+	var head := UI.label(Loc.t("tr_wall_count", {"n": won.size(), "t": all.size()}), UI.S, UI.GOLD, "title_bold")
+	sh.body.add_child(head)
+	if not won.is_empty():
+		sh.body.add_child(UI.para(Loc.t("tr_wall_hint"), UI.XS, UI.LAVENDER))
+	var wall := UI.card(Color("#24305A"), 26, 14, Color("#3E4C78"), 2)
+	var grid := GridContainer.new()
+	grid.columns = 5 if get_viewport().get_visible_rect().size.x >= 800 else 3
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 16)
+	wall.add_child(grid)
+	sh.body.add_child(wall)
+	for t in all:
+		grid.add_child(_trophy_cell(t, t.id in won, sh))
+
+
+func _trophy_cell(t: Dictionary, ok: bool, sh: Widgets.Sheet) -> Control:
+	var v := UI.vbox(4)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var shelf := Button.new()
+	shelf.custom_minimum_size = Vector2(0, 150)
+	shelf.focus_mode = Control.FOCUS_NONE
+	for st_name in ["normal", "hover", "pressed", "focus", "disabled"]:
+		var st := StyleBoxFlat.new()
+		st.bg_color = Color(1, 1, 1, 0.07 if ok else 0.03)
+		if st_name == "pressed":
+			st.bg_color = Color(1, 1, 1, 0.16)
+		st.set_corner_radius_all(14)
+		st.corner_radius_bottom_left = 4
+		st.corner_radius_bottom_right = 4
+		st.border_width_bottom = 9          # tablette en bois sous le trophée
+		st.border_color = Color("#B7794A")
+		shelf.add_theme_stylebox_override(st_name, st)
+	var tr := TextureRect.new()
+	tr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	tr.offset_bottom = -9
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if not ok:
+		tr.modulate = Color(0.1, 0.13, 0.26, 0.92)     # silhouette à débloquer
+	GearShot.request("trophy", str(t.id), tr)
+	shelf.add_child(tr)
+	if not ok:
+		var lk := UI.icon("lock", 34)
+		lk.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+		lk.position -= Vector2(17, 17)
+		lk.modulate = Color(1, 1, 1, 0.75)
+		lk.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		shelf.add_child(lk)
+		shelf.disabled = true
+	else:
+		var id := str(t.id)
+		shelf.pressed.connect(func():
+			Sfx.play("tap")
+			sh.close()
+			_show_trophy(id, false))
+	v.add_child(shelf)
+	var parts := Loc.n(t.name).split(" — ")
+	var nm := UI.label(parts[0], 17, UI.WHITE if ok else Color(1, 1, 1, 0.55), "title_bold", HORIZONTAL_ALIGNMENT_CENTER)
+	nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(nm)
+	var sub := ""
+	if ok:
+		var ts := float((Game.state.get("trophy_dates", {}) as Dictionary).get(str(t.id), 0.0))
+		sub = Loc.t("tr_won_on", {"d": Loc.date(ts)}) if ts > 0.0 else Loc.t("tr_won_before")
+	else:
+		sub = parts[1] if parts.size() > 1 else Loc.num(float(t.subs))
+	var sl := UI.label(sub, 15, UI.GOLD if ok else UI.LAVENDER, "body", HORIZONTAL_ALIGNMENT_CENTER)
+	sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(sl)
+	if not ok:
+		v.add_child(UI.bar(clampf(float(Game.state.res.subs) / float(t.subs), 0.0, 1.0), Color(str(t.color)), 10))
+	return v
 
 
 # =================================================================== missions
@@ -903,21 +967,108 @@ func _on_level_up(level: int) -> void:
 
 
 func _on_trophy(id: String) -> void:
-	var t := DB.trophy(id)
 	if world:
 		world.rebuild_room(Game.state)
 		hud.set_rooms_visible(world.room.zones.size() > 1)
 	if hud == null:
 		return
-	Sfx.play("levelup")
-	var sh := Widgets.Sheet.new(Loc.t("tr_title"), false)
+	_show_trophy(id, true)
+
+
+## Présentation animée d'un trophée : halo, rayons qui tournent, trophée 3D
+## qui surgit et confettis (fresh = vient d'être gagné, avec récompense).
+func _show_trophy(id: String, fresh: bool) -> void:
+	var t := DB.trophy(id)
+	if fresh:
+		Sfx.play("levelup")
+	var sh := Widgets.Sheet.new(Loc.t("tr_title") if fresh else Loc.t("pf_trophies"), false)
 	add_modal(sh)
-	var ic := UI.icon("trophy", 160)
-	ic.modulate = Color(str(t.color))
-	ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	sh.body.add_child(ic)
+	var cc := CenterContainer.new()
+	cc.custom_minimum_size = Vector2(0, 300)
+	sh.body.add_child(cc)
+	var stage := Control.new()
+	stage.custom_minimum_size = Vector2(280, 300)
+	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cc.add_child(stage)
+	var col := Color(str(t.color))
+	# halo radial couleur du palier
+	var g := Gradient.new()
+	g.set_color(0, Color(col, 0.75))
+	g.set_color(1, Color(col, 0.0))
+	var gt := GradientTexture2D.new()
+	gt.gradient = g
+	gt.fill = GradientTexture2D.FILL_RADIAL
+	gt.fill_from = Vector2(0.5, 0.5)
+	gt.fill_to = Vector2(1.0, 0.5)
+	gt.width = 128
+	gt.height = 128
+	var halo := TextureRect.new()
+	halo.texture = gt
+	halo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	halo.size = Vector2(300, 300)
+	halo.position = Vector2(-10, 0)
+	halo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stage.add_child(halo)
+	# faisceaux de lumière qui tournent lentement derrière le trophée
+	var rays := Node2D.new()
+	rays.position = Vector2(140, 150)
+	for k in 12:
+		var a := TAU * k / 12.0
+		var poly := Polygon2D.new()
+		var d := Vector2(cos(a), sin(a))
+		var n := Vector2(-d.y, d.x)
+		poly.polygon = PackedVector2Array([d * 30.0 + n * 3.0, d * 150.0 + n * 20.0, d * 150.0 - n * 20.0, d * 30.0 - n * 3.0])
+		poly.color = Color(col.lightened(0.55), 0.22 if k % 2 == 0 else 0.12)
+		rays.add_child(poly)
+	stage.add_child(rays)
+	var tr := TextureRect.new()
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr.size = Vector2(240, 280)
+	tr.position = Vector2(20, 10)
+	tr.pivot_offset = Vector2(120, 200)
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	GearShot.request("trophy", id, tr)
+	stage.add_child(tr)
+	if not UI.reduced_motion:
+		var spin := rays.create_tween().set_loops()
+		spin.tween_property(rays, "rotation", TAU, 14.0).from(0.0)
+		tr.scale = Vector2(0.15, 0.15)
+		tr.rotation = -0.35
+		var tw := tr.create_tween().set_parallel(true)
+		tw.tween_property(tr, "scale", Vector2.ONE, 0.7).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(tr, "rotation", 0.0, 0.8).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+		halo.modulate.a = 0.0
+		halo.create_tween().tween_property(halo, "modulate:a", 1.0, 0.5)
+		if fresh:
+			var cp := CPUParticles2D.new()
+			cp.amount = 70
+			cp.one_shot = true
+			cp.explosiveness = 0.95
+			cp.lifetime = 1.7
+			cp.direction = Vector2(0, -1)
+			cp.spread = 75.0
+			cp.initial_velocity_min = 380.0
+			cp.initial_velocity_max = 640.0
+			cp.gravity = Vector2(0, 950)
+			cp.scale_amount_min = 6.0
+			cp.scale_amount_max = 11.0
+			cp.angular_velocity_min = -320.0
+			cp.angular_velocity_max = 320.0
+			var cr := Gradient.new()
+			cr.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CONSTANT
+			cr.offsets = PackedFloat32Array([0.0, 0.2, 0.4, 0.6, 0.8])
+			cr.colors = PackedColorArray([UI.GOLD, UI.PINK, UI.TEAL, UI.LAVENDER, col])
+			cp.color_initial_ramp = cr
+			cp.position = Vector2(140, 90)
+			stage.add_child(cp)
+			cp.emitting = true
 	sh.body.add_child(UI.title(Loc.n(t.name), UI.L, UI.WHITE))
-	sh.body.add_child(UI.para(Loc.t("tr_reward", {"c": Loc.num(float(t.reward))}), UI.M, UI.GOLD, HORIZONTAL_ALIGNMENT_CENTER))
+	if fresh:
+		sh.body.add_child(UI.para(Loc.t("tr_reward", {"c": Loc.num(float(t.reward))}), UI.M, UI.GOLD, HORIZONTAL_ALIGNMENT_CENTER))
+	else:
+		var ts := float((Game.state.get("trophy_dates", {}) as Dictionary).get(id, 0.0))
+		sh.body.add_child(UI.para(Loc.t("tr_won_on", {"d": Loc.date(ts)}) if ts > 0.0 else Loc.t("tr_won_before"), UI.M, UI.GOLD, HORIZONTAL_ALIGNMENT_CENTER))
 	var see := UI.button(Loc.t("tr_see"), "gold", "house", UI.M, 90)
 	see.pressed.connect(func():
 		sh.close()

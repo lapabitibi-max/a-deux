@@ -444,3 +444,33 @@ func test_room_plans_and_layout() -> void:
 	bed.position = Vector3(10.0, 0, 0.0)
 	ok(not room.can_place(bed, obs), "le lit ne peut pas sortir du logement")
 	room.queue_free()
+
+
+func test_trophy_dates_and_models() -> void:
+	# date d'obtention enregistrée au déblocage, conservée à la sauvegarde
+	Game.fake_now = 1765000000.0
+	Game.state.res.subs = 150.0
+	Game._after_progress()
+	ok("tr_100" in Game.state.trophies, "trophée bronze débloqué à 150 abonnés")
+	ok(float(Game.state.trophy_dates.get("tr_100", 0)) == 1765000000.0, "date du trophée enregistrée")
+	Game.save_game()
+	Game.state = {}
+	Game.load_game()
+	ok(float(Game.state.trophy_dates.get("tr_10", 0)) == 1765000000.0, "date conservée après rechargement")
+	# ancienne sauvegarde sans dates : le champ est recréé vide, sans erreur
+	Game.state.erase("trophy_dates")
+	Game.save_game()
+	Game.state = {}
+	Game.load_game()
+	ok(Game.state.trophy_dates is Dictionary, "trophy_dates recréé pour une ancienne sauvegarde")
+	Loc.set_lang("fr")
+	ok(Loc.date(1765000000.0).ends_with("2025"), "date courte lisible")
+	# un modèle 3D distinct par palier
+	var root := Node3D.new()
+	var counts := {}
+	for t in DB.progression.trophies:
+		var n := TrophyModel.build(root, str(t.tier), Color(str(t.color)))
+		counts[str(t.tier)] = n.get_child_count()
+	ok(counts.size() == 9, "9 paliers de trophées modélisés")
+	root.free()
+	Game.fake_now = -1.0

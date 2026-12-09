@@ -123,6 +123,7 @@ func default_state() -> Dictionary:
 		"city": {"current": "nova_bay", "unlocked": ["nova_bay"], "visited": ["nova_bay"]},
 		"missions": {"claimed": [], "daily_date": "", "daily": [], "daily_base": {}},
 		"trophies": [],
+		"trophy_dates": {},
 		"stats": {"counters": {}, "history": [], "by_cat": {}},
 		"toby": {"happiness": 80.0, "boost_until": 0.0, "accessory": "harness_vest", "look_v4": true},
 		"settings": {"music": 0.6, "sfx": 0.9, "ambience": 0.35, "vibration": true,
@@ -896,6 +897,7 @@ func _after_progress() -> void:
 	for tr in DB.progression.trophies:
 		if float(state.res.subs) >= float(tr.subs) and not tr.id in state.trophies:
 			state.trophies.append(tr.id)
+			state.trophy_dates[tr.id] = now()
 			give_coins(float(tr.reward))
 			trophy_unlocked.emit(tr.id)
 	_record_history()

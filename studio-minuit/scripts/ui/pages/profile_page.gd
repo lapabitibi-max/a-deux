@@ -232,25 +232,7 @@ func _single(parent: Control, key: String, items: Array) -> void:
 
 # ------------------------------------------------------------ trophées
 func _trophies() -> void:
-	var sh := _sheet("pf_trophies")
-	var won: Array = Game.state.trophies
-	for t in DB.progression.trophies:
-		var ok: bool = t.id in won
-		var c := UI.card(Color("#2E3E70") if ok else Color("#232A40"), 24, 18, Color(str(t.color)) if ok else Color("#384160"), 3)
-		var h := UI.hbox(14)
-		var ic := UI.icon("trophy", 72)
-		ic.modulate = Color(str(t.color)) if ok else Color(1, 1, 1, 0.25)
-		h.add_child(ic)
-		var v := UI.vbox(4)
-		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		v.add_child(UI.label(Loc.n(t.name), UI.S, UI.WHITE if ok else Color(1, 1, 1, 0.55), "title_bold"))
-		var sub := Loc.t("pf_trophy_won") if ok else Loc.t("pf_trophy_goal", {"n": Loc.num(float(t.subs)), "r": Loc.num(float(t.reward))})
-		v.add_child(UI.label(sub, UI.XS, UI.GOLD if ok else UI.LAVENDER))
-		if not ok:
-			v.add_child(UI.bar(clampf(float(Game.state.res.subs) / float(t.subs), 0.0, 1.0), Color(str(t.color)), 14))
-		h.add_child(v)
-		c.add_child(h)
-		sh.body.add_child(c)
+	_main._trophy_sheet()      # mur des trophées commun (menu latéral et profil)
 
 
 # ------------------------------------------------------------ réglages

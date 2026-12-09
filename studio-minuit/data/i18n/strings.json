@@ -1831,6 +1831,22 @@
   "en": "New trophy!",
   "fr": "Nouveau trophée !"
  },
+ "tr_wall_count": {
+  "en": "{n} / {t} trophies on display",
+  "fr": "{n} / {t} trophées exposés"
+ },
+ "tr_wall_hint": {
+  "en": "Tap a trophy you won to see it again.",
+  "fr": "Touche un trophée gagné pour le revoir."
+ },
+ "tr_won_before": {
+  "en": "Won",
+  "fr": "Obtenu"
+ },
+ "tr_won_on": {
+  "en": "Won on {d}",
+  "fr": "Obtenu le {d}"
+ },
  "vw_back": {
   "en": "Back",
   "fr": "Retour"

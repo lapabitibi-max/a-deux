@@ -114,6 +114,18 @@ func duration(seconds: float) -> String:
 	return t("dur_seconds", {"s": s})
 
 
+## Date courte locale (« 9 déc. 2026 » / « Dec 9, 2026 ») d'un horodatage UTC.
+func date(ts: float) -> String:
+	var bias := int(Time.get_time_zone_from_system().get("bias", 0))
+	var d := Time.get_date_dict_from_unix_time(int(ts) + bias * 60)
+	var m := clampi(int(d.month), 1, 12) - 1
+	if lang == "fr":
+		var mfr := ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."]
+		return "%d %s %d" % [int(d.day), mfr[m], int(d.year)]
+	var men := ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+	return "%s %d, %d" % [men[m], int(d.day), int(d.year)]
+
+
 ## « il y a 3 min » à partir d'un horodatage UTC.
 func ago(ts: float, now: float) -> String:
 	var d := now - ts
