@@ -493,6 +493,7 @@ static func glow(u: float, v: float, y: float, c: String, e := 0.55, rng := 3.6)
 	l.position = P(u, v, y)
 	l.shadow_enabled = false
 	R.add_child(l)
+	R.amb_lights.append([l, e])
 
 
 ## Ruban LED le long d'une cloison (axe u), accroché à elle.

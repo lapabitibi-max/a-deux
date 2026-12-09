@@ -41,7 +41,8 @@ func _ready() -> void:
 	env.background_mode = Environment.BG_COLOR
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_white = 1.4
+	env.tonemap_white = 3.0          # V5 : blancs et crèmes lisibles (plus de surexposition)
+	env.tonemap_exposure = 0.92
 	env.glow_enabled = true
 	env.glow_intensity = 0.55
 	env.glow_strength = 0.9
@@ -49,8 +50,8 @@ func _ready() -> void:
 	env.glow_hdr_threshold = 1.05
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.12
-	env.adjustment_contrast = 1.1
+	env.adjustment_saturation = 1.1
+	env.adjustment_contrast = 1.08
 	we.environment = env
 	add_child(we)
 	sun = DirectionalLight3D.new()
@@ -205,21 +206,21 @@ func update_phase(force := false) -> void:
 		"day":
 			env.background_color = Color("#27335E")
 			env.ambient_light_color = Color("#EFE3D2")    # lumière chaude, matières lisibles
-			env.ambient_light_energy = 0.48
+			env.ambient_light_energy = 0.4
 			sun.light_color = Color("#FFE8C8")
-			sun.light_energy = 1.05
+			sun.light_energy = 0.92
 			sun.rotation_degrees = Vector3(-55, 38, 0)
 		"sunset":
 			env.background_color = Color("#3A2E62")
 			env.ambient_light_color = Color("#EBC3C0")
-			env.ambient_light_energy = 0.62
+			env.ambient_light_energy = 0.5
 			sun.light_color = Color("#FFC09A")
-			sun.light_energy = 0.95
+			sun.light_energy = 0.88
 			sun.rotation_degrees = Vector3(-30, 60, 0)
 		_:
 			env.background_color = Color("#141B3D")
-			env.ambient_light_color = Color("#8E9BD6")    # bleu nuit
-			env.ambient_light_energy = 0.5
+			env.ambient_light_color = Color("#B3A79C")    # nuit douce : l'intérieur reste chaud (pas de dominante violette)
+			env.ambient_light_energy = 0.4
 			sun.light_color = Color("#A9B8E0")
 			sun.light_energy = 0.45
 			sun.rotation_degrees = Vector3(-60, 30, 0)

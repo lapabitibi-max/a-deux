@@ -37,6 +37,9 @@ var trophy_z := 0.0            # vitrine à trophées (mur de gauche)
 var inner_walls: Array = []
 ## Position du personnage : une cloison qui le masque à la caméra s'abaisse.
 var cut_focus := Vector3(INF, 0, INF)
+## Lumières d'ambiance des pièces [lumière, énergie de nuit] : atténuées le jour.
+var amb_lights: Array = []
+var _flickers: Array = []      # [lumière, énergie de base]
 var _bed_node: Node3D
 ## Réaménagement : meubles déplaçables et points d'intérêt qui les suivent.
 const MOVABLE := ["Bed", "Nightstand", "Plant", "TobyBed", "Prop_", "Extra_", "CoffeeTable", "TvUnit",
@@ -84,6 +87,8 @@ func build(st: Dictionary) -> void:
 	_window_mats.clear()
 	_blinkers.clear()
 	inner_walls.clear()
+	amb_lights.clear()
+	_flickers.clear()
 	_key_light = null
 	var prof: Dictionary = st.get("profile", {})
 	var prop := DB.prop(st.get("properties", {}).get("active", "small_room"))
@@ -152,6 +157,9 @@ func build(st: Dictionary) -> void:
 	_spot("center", Vector3(bx + CW * 0.5, 0, bz + CD * 0.62), 0.6)
 	_register_movables()
 	_collect_walls()
+	for l in find_children("*", "OmniLight3D", true, false):
+		if l.has_meta("flicker"):
+			_flickers.append([l, (l as OmniLight3D).light_energy])
 	var over: Dictionary = st.get("layouts", {}).get(layout_key(), {})
 	if not over.is_empty():
 		apply_layout(over)
@@ -677,6 +685,10 @@ func set_phase(p: String) -> void:
 	phase = p
 	for m in _window_mats:
 		m.albedo_texture = Tex.window_view(p, int(m.get_meta("seed", 1)), city_id)
+	var k := {"day": 0.3, "sunset": 0.65}.get(p, 1.0) as float
+	for al in amb_lights:
+		if is_instance_valid(al[0]):
+			(al[0] as OmniLight3D).light_energy = float(al[1]) * k
 	_apply_lamp()
 
 
@@ -1545,6 +1557,11 @@ func _extra(kind: String, p: Vector3) -> void:
 # =================================================================== animation légère
 func _process(delta: float) -> void:
 	_t += delta
+	# feux de cheminée : la flamme vacille doucement
+	for i in _flickers.size():
+		var fl: Array = _flickers[i]
+		if is_instance_valid(fl[0]):
+			(fl[0] as OmniLight3D).light_energy = float(fl[1]) * (0.82 + 0.12 * sin(_t * 7.3 + i) + 0.06 * sin(_t * 17.9 + i * 2.0))
 	if _blinkers.is_empty():
 		return
 	var on := fmod(_t, 1.2) < 0.7

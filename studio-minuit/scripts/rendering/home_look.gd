@@ -51,7 +51,7 @@ const LOOKS := {
 		"floor": "#5E3A24", "wood": "#4E3322", "bed": "#7A8A5A", "a": "#2E4F3A", "b": "#8C1E2A",
 		"sofa": "#2E4F3A", "kitchen": "#2F4A3A", "metal": "#C9A45C", "mould": true, "lights": "sconce", "rug": "#8C2E26"},
 	# Dubaï : marbre clair, sable et or
-	"penthouse": {"wall": "#F4EEE6", "wall2": "#D8CBB8", "wains": "", "floor_kind": "marble", "floor": "#F1ECE4",
+	"penthouse": {"wall": "#F4EEE6", "wall2": "#D8CBB8", "wains": "", "floor_kind": "marble", "floor": "#E3D7C6",
 		"wood": "#8A6A4A", "bed": "#D8C3A0", "a": "#D8C3A0", "b": "#C9A45C", "sofa": "#EEE4D4",
 		"kitchen": "#F3EFE8", "metal": "#C9A45C", "lights": "sconce", "rug": "#E6D9C4"},
 	# Tokyo : bois naturel, panneaux clairs, gris doux

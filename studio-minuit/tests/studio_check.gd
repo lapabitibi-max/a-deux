@@ -31,6 +31,17 @@ func _ready():
 		w.rig.zoom_by(float(OS.get_environment("ZOOM")))
 	if OS.get_environment("FOCUS") != "":
 		w.rig.focus(w.room.spot(OS.get_environment("FOCUS")).pos, 3.5, 0.01)
+	# réglages d'exposition à l'essai (TM=agx|filmic|aces, EXPO, TMW, AMB, SUN)
+	if OS.get_environment("TM") != "":
+		w.env.tonemap_mode = {"agx": Environment.TONE_MAPPER_AGX, "aces": Environment.TONE_MAPPER_ACES, "filmic": Environment.TONE_MAPPER_FILMIC}[OS.get_environment("TM")]
+	if OS.get_environment("EXPO") != "":
+		w.env.tonemap_exposure = float(OS.get_environment("EXPO"))
+	if OS.get_environment("TMW") != "":
+		w.env.tonemap_white = float(OS.get_environment("TMW"))
+	if OS.get_environment("AMB") != "":
+		w.env.ambient_light_energy = float(OS.get_environment("AMB"))
+	if OS.get_environment("SUN") != "":
+		w.sun.light_energy = float(OS.get_environment("SUN"))
 	if OS.get_environment("YAW") != "":
 		w.rig.yaw_deg = float(OS.get_environment("YAW"))
 	if OS.get_environment("TOP") != "":

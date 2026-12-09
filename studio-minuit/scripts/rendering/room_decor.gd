@@ -64,6 +64,8 @@ static func _omni(r: Node3D, c: Color, p: Vector3, e: float, rng: float) -> void
 	l.omni_attenuation = 1.4
 	l.position = p
 	r.add_child(l)
+	if r is Room:
+		(r as Room).amb_lights.append([l, e])
 
 
 static func _ao_quad(r: Node3D, size: Vector2, pos: Vector3, rot: Vector3, a: float) -> void:
