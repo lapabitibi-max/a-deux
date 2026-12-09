@@ -4,20 +4,20 @@ extends RefCounted
 ## réutilisables (boutons, cartes, compteurs, barres, puces, icônes)
 ## avec leurs états (normal, pressé, sélectionné, désactivé, verrouillé).
 
-const NIGHT := Color("#251641")
-const DEEP := Color("#38236A")
-const VIOLET := Color("#7045D6")
-const ELECTRIC := Color("#A83CFF")
-const LAVENDER := Color("#D7C4FF")
-const PINK := Color("#FF62D0")
+const NIGHT := Color("#1A2341")
+const DEEP := Color("#2A396A")
+const VIOLET := Color("#746AD0")
+const ELECTRIC := Color("#7D6FF7")
+const LAVENDER := Color("#D7CDFF")
+const PINK := Color("#FF8EBB")
 const CREAM := Color("#FFF5E5")
 const WHITE := Color("#FAF8FF")
 const GOLD := Color("#FFD45C")
 const GREEN := Color("#60D85B")
 const TEAL := Color("#65DDE7")
 const RED := Color("#FF5A6E")
-const INK := Color("#2A1A4A")
-const PANEL := Color("#2E1D57")
+const INK := Color("#1F294A")
+const PANEL := Color("#232F57")
 const PANEL_LIGHT := Color("#F3EEFF")
 
 const XS := 20
@@ -72,7 +72,7 @@ static func theme() -> Theme:
 	th.set_font("font", "Button", font("title"))
 	th.set_font_size("font_size", "Button", int(M * text_scale))
 	# champ de texte
-	var le := flat(Color("#FFFFFF"), 22, Color("#C9B8F5"), 3)
+	var le := flat(Color("#FFFFFF"), 22, Color("#CCC1F5"), 3)
 	le.content_margin_left = 22
 	le.content_margin_right = 22
 	le.content_margin_top = 14
@@ -82,7 +82,7 @@ static func theme() -> Theme:
 	lef.border_color = PINK
 	th.set_stylebox("focus", "LineEdit", lef)
 	th.set_color("font_color", "LineEdit", INK)
-	th.set_color("font_placeholder_color", "LineEdit", Color("#9A8CC2"))
+	th.set_color("font_placeholder_color", "LineEdit", Color("#9A96BC"))
 	th.set_color("caret_color", "LineEdit", VIOLET)
 	th.set_color("selection_color", "LineEdit", Color(LAVENDER, 0.8))
 	th.set_font("font", "LineEdit", font("title"))
@@ -189,7 +189,7 @@ static func card(bg := PANEL, radius := 30, pad := 22, border := Color.TRANSPARE
 	s.content_margin_right = pad
 	s.content_margin_top = pad
 	s.content_margin_bottom = pad
-	s.shadow_color = Color(0.05, 0.02, 0.12, 0.35)
+	s.shadow_color = Color(0.03, 0.05, 0.12, 0.35)
 	s.shadow_size = 10
 	s.shadow_offset = Vector2(0, 6)
 	p.add_theme_stylebox_override("panel", s)
@@ -213,7 +213,7 @@ static func title(text: String, size := XL, color := WHITE, align := HORIZONTAL_
 	var l := label(text, size, color, "title_bold", align)
 	l.add_theme_color_override("font_outline_color", Color(INK, 0.9))
 	l.add_theme_constant_override("outline_size", maxi(4, size / 6))
-	l.add_theme_color_override("font_shadow_color", Color(0.1, 0.02, 0.2, 0.5))
+	l.add_theme_color_override("font_shadow_color", Color(0.04, 0.08, 0.20, 0.5))
 	l.add_theme_constant_override("shadow_offset_y", 3)
 	return l
 
@@ -237,15 +237,15 @@ static func icon(name: String, size := 48) -> TextureRect:
 
 # --------------------------------------------------------------- boutons
 const STYLES := {
-	"primary": [Color("#8A5CF0"), Color("#5A35B8"), WHITE],
+	"primary": [Color("#8C81E9"), Color("#6057B2"), WHITE],
 	"gold": [Color("#FFD45C"), Color("#E09A1E"), INK],
 	"green": [Color("#6FE06A"), Color("#2F9E3A"), WHITE],
-	"pink": [Color("#FF7AD9"), Color("#C93AA6"), WHITE],
+	"pink": [Color("#FF9FC6"), Color("#C9628B"), WHITE],
 	"teal": [Color("#73E6EF"), Color("#2A9FB8"), INK],
 	"ghost": [Color(1, 1, 1, 0.12), Color(1, 1, 1, 0.05), WHITE],
-	"light": [Color("#FFFFFF"), Color("#C9BDE6"), INK],
+	"light": [Color("#FFFFFF"), Color("#CAC3E6"), INK],
 	"danger": [Color("#FF6F80"), Color("#C23A50"), WHITE],
-	"dark": [Color("#3E2A72"), Color("#221447"), WHITE],
+	"dark": [Color("#314072"), Color("#192447"), WHITE],
 }
 
 
@@ -276,7 +276,7 @@ static func style_button(b: Button, style: String, size := M) -> void:
 	normal.content_margin_right = 26
 	normal.content_margin_top = 10
 	normal.content_margin_bottom = 14
-	normal.shadow_color = Color(0.05, 0.02, 0.12, 0.35)
+	normal.shadow_color = Color(0.03, 0.05, 0.12, 0.35)
 	normal.shadow_size = 6
 	normal.shadow_offset = Vector2(0, 4)
 	var pressed := normal.duplicate()
@@ -287,8 +287,8 @@ static func style_button(b: Button, style: String, size := M) -> void:
 	var hover := normal.duplicate()
 	hover.bg_color = top.lightened(0.06)
 	var disabled := normal.duplicate()
-	disabled.bg_color = Color("#5C5277")
-	disabled.border_color = Color("#3D3456")
+	disabled.bg_color = Color("#565D77")
+	disabled.border_color = Color("#373F56")
 	b.add_theme_stylebox_override("normal", GlossBox.wrap(normal))
 	b.add_theme_stylebox_override("hover", GlossBox.wrap(hover))
 	b.add_theme_stylebox_override("pressed", GlossBox.wrap(pressed, 0.1))
@@ -354,9 +354,9 @@ static func choice_card(icon_name: String, title_text: String, desc := "", accen
 	b.toggle_mode = true
 	b.custom_minimum_size = Vector2(0, 150)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var normal := flat(Color("#3B2770"), 28, Color("#5A44A0"), 3)
+	var normal := flat(Color("#2E3E70"), 28, Color("#615B9B"), 3)
 	normal.border_width_bottom = 8
-	normal.shadow_color = Color(0.05, 0.02, 0.12, 0.3)
+	normal.shadow_color = Color(0.03, 0.05, 0.12, 0.3)
 	normal.shadow_size = 6
 	normal.shadow_offset = Vector2(0, 4)
 	var sel := normal.duplicate()
@@ -370,7 +370,7 @@ static func choice_card(icon_name: String, title_text: String, desc := "", accen
 	b.add_theme_stylebox_override("hover_pressed", sel)
 	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	var dis := normal.duplicate()
-	dis.bg_color = Color("#2A2040")
+	dis.bg_color = Color("#232A40")
 	b.add_theme_stylebox_override("disabled", dis)
 	var box := vbox(4)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -445,7 +445,7 @@ static func bar(value := 0.0, color := PINK, h := 22, bg := Color(0, 0, 0, 0.35)
 ## Compteur de ressource : pastille icône + valeur (+ bouton facultatif).
 static func counter(icon_name: String, value_text: String, min_w := 200) -> PanelContainer:
 	var p := PanelContainer.new()
-	var s := flat(Color(0.08, 0.03, 0.18, 0.6), 30, Color(1, 1, 1, 0.12), 2)
+	var s := flat(Color(0.04, 0.08, 0.18, 0.6), 30, Color(1, 1, 1, 0.12), 2)
 	s.content_margin_left = 8
 	s.content_margin_right = 20
 	s.content_margin_top = 6

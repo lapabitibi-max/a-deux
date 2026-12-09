@@ -78,7 +78,7 @@ func _stepper() -> Control:
 		dot.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		var done := i < step
 		var cur := i == step
-		dot.add_theme_stylebox_override("panel", UI.flat(UI.GREEN if done else (Color("#7B4DFF") if cur else Color("#3A2470")), 23, UI.WHITE if (done or cur) else Color("#5A3AB0"), 3))
+		dot.add_theme_stylebox_override("panel", UI.flat(UI.GREEN if done else (Color("#877BF7") if cur else Color("#2C3C70")), 23, UI.WHITE if (done or cur) else Color("#6158AB"), 3))
 		if done:
 			var ic := UI.icon("check", 30)
 			ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -355,7 +355,7 @@ func _summary_step() -> void:
 	var ex := Sim.expected(Game.state, draft, _now)
 	var q := Sim.quality(Game.state, draft, _now)
 	var times := Sim.production_times(Game.state, str(draft.format), _now)
-	var card := UI.card(Color("#3B2770"), 26, 20)
+	var card := UI.card(Color("#2E3E70"), 26, 20)
 	var v := UI.vbox(12)
 	var h := UI.hbox(16)
 	var th := Widgets.Thumb.new(draft.thumb, str(draft.category), 240, str(draft.title))

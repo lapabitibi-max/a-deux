@@ -46,7 +46,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	theme = UI.theme()
 	prof = Game.state.profile
-	var bg := UI.gradient_rect(Color("#3A1F78"), Color("#160A33"))
+	var bg := UI.gradient_rect(Color("#283B78"), Color("#0E1733"))
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 	_build_stage()
@@ -78,7 +78,7 @@ func _build_stage() -> void:
 	var e := Environment.new()
 	e.background_mode = Environment.BG_CLEAR_COLOR
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color("#C9B6FF")
+	e.ambient_light_color = Color("#E4E0EE")
 	e.ambient_light_energy = 0.7
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	e.glow_enabled = true
@@ -93,7 +93,7 @@ func _build_stage() -> void:
 	stage.add_child(l)
 	var rim := OmniLight3D.new()
 	rim.position = Vector3(-1.6, 2.0, -1.2)
-	rim.light_color = Color("#FF62D0")
+	rim.light_color = Color("#FF8EBB")
 	rim.light_energy = 1.4
 	rim.omni_range = 5.0
 	stage.add_child(rim)
@@ -103,8 +103,8 @@ func _build_stage() -> void:
 	# groupe personnage : socle lumineux + avatar
 	av_group = Node3D.new()
 	stage.add_child(av_group)
-	MK.add(av_group, MK.cyl_mesh(0.95, 1.05, 0.16, 48), MK.mat(Color("#4B2F8F"), "soft"), Vector3(0, -0.08, 0))
-	MK.add(av_group, MK.torus_mesh(0.95, 1.0, 48, 6), MK.mat(Color("#FF62D0"), "glow", 2.0), Vector3(0, 0.0, 0), Vector3.ZERO, Vector3.ONE, false)
+	MK.add(av_group, MK.cyl_mesh(0.95, 1.05, 0.16, 48), MK.mat(Color("#4E488B"), "soft"), Vector3(0, -0.08, 0))
+	MK.add(av_group, MK.torus_mesh(0.95, 1.0, 48, 6), MK.mat(Color("#FF8EBB"), "glow", 2.0), Vector3(0, 0.0, 0), Vector3.ZERO, Vector3.ONE, false)
 	avatar = Avatar.new()
 	av_group.add_child(avatar)
 	avatar.build(prof.get("avatar", Game.default_avatar()))
@@ -197,17 +197,17 @@ func _build_ui() -> void:
 	top_bar.add_child(pv)
 	# carte de question
 	card = PanelContainer.new()
-	var cs := UI.flat(Color("#2B1A55"), 0)
+	var cs := UI.flat(Color("#202C55"), 0)
 	cs.corner_radius_top_left = 44
 	cs.corner_radius_top_right = 44
 	cs.content_margin_left = 30
 	cs.content_margin_right = 30
 	cs.content_margin_top = 30
 	cs.content_margin_bottom = 30
-	cs.shadow_color = Color(0.03, 0.0, 0.1, 0.5)
+	cs.shadow_color = Color(0.01, 0.03, 0.10, 0.5)
 	cs.shadow_size = 24
 	cs.border_width_top = 4
-	cs.border_color = Color("#6A48C8")
+	cs.border_color = Color("#7269C2")
 	card.add_theme_stylebox_override("panel", cs)
 	card.anchor_top = 0.42
 	card.anchor_right = 1.0
@@ -293,7 +293,7 @@ func _show_step(animate := true) -> void:
 func _build_welcome() -> void:
 	UI.clear(welcome_box)
 	var logo := UI.title("STUDIO MINUIT", 76, UI.WHITE)
-	logo.add_theme_color_override("font_outline_color", Color("#A83CFF"))
+	logo.add_theme_color_override("font_outline_color", Color("#7D6FF7"))
 	logo.add_theme_constant_override("outline_size", 16)
 	welcome_box.add_child(logo)
 	var sub := UI.title("VLOG TYCOON", UI.L, UI.GOLD)
@@ -425,7 +425,7 @@ func _step_age() -> void:
 	sl.value = float(prof.age)
 	sl.custom_minimum_size.y = 64
 	box.add_child(sl)
-	var info := UI.card(Color("#3B2770"), 26, 20)
+	var info := UI.card(Color("#2E3E70"), 26, 20)
 	var iv := UI.vbox(6)
 	var bl := UI.label("", UI.M, UI.WHITE, "title_bold")
 	var bd := UI.para("", UI.S, UI.LAVENDER)
@@ -557,7 +557,7 @@ func _step_toby() -> void:
 		row.add_child(c)
 	content.add_child(row)
 	if adopted:
-		var done := UI.card(Color("#3B2770"), 26, 20)
+		var done := UI.card(Color("#2E3E70"), 26, 20)
 		var h := UI.hbox(14)
 		h.add_child(UI.icon("heart", 56))
 		h.add_child(UI.para(Loc.t("ob_toby_done"), UI.M, UI.WHITE))

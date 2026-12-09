@@ -26,7 +26,7 @@ class LiveShow:
 		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		theme = UI.theme()
 		rng.randomize()
-		var top := UI.card(Color(0.1, 0.05, 0.25, 0.92), 26, 14, Color("#FF4D5E"), 3)
+		var top := UI.card(Color(0.07, 0.11, 0.25, 0.92), 26, 14, Color("#FF4D5E"), 3)
 		top.anchor_right = 1.0
 		top.offset_left = 20
 		top.offset_right = -20
@@ -53,7 +53,7 @@ class LiveShow:
 		_timer = UI.bar(0.0, UI.GOLD, 12)
 		tv.add_child(_timer)
 		top.add_child(tv)
-		var chat_bg := UI.card(Color(0.06, 0.03, 0.15, 0.7), 22, 12)
+		var chat_bg := UI.card(Color(0.04, 0.07, 0.15, 0.7), 22, 12)
 		chat_bg.anchor_top = 1.0
 		chat_bg.anchor_bottom = 1.0
 		chat_bg.anchor_right = 0.6
@@ -118,7 +118,7 @@ class LiveShow:
 	func _pop(text: String, col: Color) -> void:
 		var l := UI.label(text, 40, col, "title")
 		l.add_theme_constant_override("outline_size", 12)
-		l.add_theme_color_override("font_outline_color", Color(0.12, 0.04, 0.22))
+		l.add_theme_color_override("font_outline_color", Color(0.06, 0.10, 0.22))
 		l.position = Vector2(size.x * rng.randf_range(0.6, 0.78), size.y * 0.5)
 		add_child(l)
 		l.pivot_offset = Vector2(50, 24)
@@ -202,7 +202,7 @@ static func hub(tab := "sponsor") -> Widgets.Sheet:
 
 
 static func _light_card() -> PanelContainer:
-	return UI.card(Color("#F6F1FF"), 24, 18, Color("#B99BFF"), 2)
+	return UI.card(Color("#F6F1FF"), 24, 18, Color("#BBAAFF"), 2)
 
 
 static func _locked(box: Control, feature: String) -> bool:
@@ -249,10 +249,10 @@ static func _sponsors(box: VBoxContainer) -> void:
 		var hv := UI.vbox(0)
 		hv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		hv.add_child(UI.label(str(br.name), 22, UI.INK, "title_bold"))
-		hv.add_child(UI.label(Loc.t("sp_offer", {"n": int(o.count), "c": Loc.n(DB.cat(str(o.cat)).get("name", {}))}), 18, Color("#5A4A88")))
+		hv.add_child(UI.label(Loc.t("sp_offer", {"n": int(o.count), "c": Loc.n(DB.cat(str(o.cat)).get("name", {}))}), 18, Color("#505D88")))
 		h.add_child(hv)
 		v.add_child(h)
-		v.add_child(UI.label(Loc.t("sp_cond", {"q": int(float(o.min_q) * 100.0), "h": int(o.hours)}), 18, Color("#5A4A88")))
+		v.add_child(UI.label(Loc.t("sp_cond", {"q": int(float(o.min_q) * 100.0), "h": int(o.hours)}), 18, Color("#505D88")))
 		v.add_child(UI.label(Loc.t("sp_reward", {"c": Loc.num(float(o.reward)), "x": int(o.xp)}), 20, Color("#2F9E3A"), "title_bold"))
 		var row := UI.hbox(10)
 		var no := UI.button(Loc.t("sp_refuse"), "dark", "", 20, 64)
@@ -304,8 +304,8 @@ static func _collabs(box: VBoxContainer) -> void:
 		var hv := UI.vbox(0)
 		hv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		hv.add_child(UI.label(str(cr.name), 22, UI.INK, "title_bold"))
-		hv.add_child(UI.label("%s · %s" % [Loc.n(DB.cat(str(cr.spec)).get("name", {})), Loc.t("ch_subs_n", {"n": Loc.num(float(cr.subs))})], 17, Color("#5A4A88")))
-		hv.add_child(UI.label(Loc.t("cb_rel", {"r": int(Biz.relationship(Game.state, str(cr.id)))}) + " · " + Loc.t("cb_chance", {"c": int(Biz.collab_chance(Game.state, cr) * 100.0)}), 17, Color("#7B4DFF"), "title"))
+		hv.add_child(UI.label("%s · %s" % [Loc.n(DB.cat(str(cr.spec)).get("name", {})), Loc.t("ch_subs_n", {"n": Loc.num(float(cr.subs))})], 17, Color("#505D88")))
+		hv.add_child(UI.label(Loc.t("cb_rel", {"r": int(Biz.relationship(Game.state, str(cr.id)))}) + " · " + Loc.t("cb_chance", {"c": int(Biz.collab_chance(Game.state, cr) * 100.0)}), 17, Color("#877BF7"), "title"))
 		h.add_child(hv)
 		v.add_child(h)
 		var cost := Biz.collab_cost(Game.state, cr)
@@ -341,8 +341,8 @@ static func _staff(box: VBoxContainer) -> void:
 		hv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var sl := Biz.staff_level(Game.state, role)
 		hv.add_child(UI.label(Loc.t("st_role_" + role) + ("  ★%d" % sl if sl > 0 else ""), 22, UI.INK, "title_bold"))
-		hv.add_child(UI.label(Loc.t("st_desc_" + role), 18, Color("#5A4A88")))
-		hv.add_child(UI.label(Loc.t("st_pay", {"c": Loc.num(float(r.salary))}), 17, Color("#7B4DFF"), "title"))
+		hv.add_child(UI.label(Loc.t("st_desc_" + role), 18, Color("#505D88")))
+		hv.add_child(UI.label(Loc.t("st_pay", {"c": Loc.num(float(r.salary))}), 17, Color("#877BF7"), "title"))
 		h.add_child(hv)
 		v.add_child(h)
 		var st: Dictionary = Biz.ensure(Game.state).staff.get(role, {})

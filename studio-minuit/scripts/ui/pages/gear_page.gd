@@ -26,7 +26,7 @@ func _ready() -> void:
 	var v := UI.vbox(18)
 	m.add_child(v)
 	v.add_child(UI.title(Loc.t("tab_gear"), UI.XL, UI.WHITE, HORIZONTAL_ALIGNMENT_LEFT))
-	var tc := UI.card(Color("#3B2770"), 24, 18)
+	var tc := UI.card(Color("#2E3E70"), 24, 18)
 	var tv := UI.vbox(8)
 	_total_lbl = UI.label("", UI.S, UI.WHITE, "title")
 	tv.add_child(_total_lbl)
@@ -66,12 +66,12 @@ func _slot_card(s: Dictionary) -> Control:
 	var glvl := Sim.gear_level(Game.state, str(cur.id))
 	var maxl := int(DB.equipment.max_level)
 	var bonus := float(DB.equipment.get("upgrade_bonus", 0.035))
-	var c := UI.card(Color("#2A2456"), 28, 20)
+	var c := UI.card(Color("#293456"), 28, 20)
 	var v := UI.vbox(12)
 	# en-tête : emplacement, modèle actuel, étoiles d'amélioration
 	var h := UI.hbox(14)
 	var ic := PanelContainer.new()
-	ic.add_theme_stylebox_override("panel", UI.flat(Color("#4B3F8F"), 24))
+	ic.add_theme_stylebox_override("panel", UI.flat(Color("#58538B"), 24))
 	ic.custom_minimum_size = Vector2(92, 92)
 	ic.add_child(UI.icon(str(s.icon), 70))
 	h.add_child(ic)
@@ -182,7 +182,7 @@ func _slot_card(s: Dictionary) -> Control:
 
 func _section(title: String, icon: String) -> PanelContainer:
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", UI.flat(Color("#1E1A42"), 20, Color("#3E3878"), 2))
+	p.add_theme_stylebox_override("panel", UI.flat(Color("#1E2642"), 20, Color("#3E4C78"), 2))
 	var m := UI.margin(16, 12, 16, 14)
 	var hv := UI.hbox(8)
 	hv.add_child(UI.icon(icon, 30))
@@ -217,7 +217,7 @@ func _shot(slot: String, tier_id: String, caption: String, sub := "", sz := Vect
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(l)
 		if sub != "":
-			var sl := UI.label(sub, 18, Color("#7A6A9A"), "title")
+			var sl := UI.label(sub, 18, Color("#777495"), "title")
 			sl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			v.add_child(sl)
 	GearShot.request("iso:" + slot, tier_id, tr)

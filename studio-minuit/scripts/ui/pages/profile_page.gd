@@ -55,7 +55,7 @@ func rebuild() -> void:
 	var e := Environment.new()
 	e.background_mode = Environment.BG_CLEAR_COLOR
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color("#C9B6FF")
+	e.ambient_light_color = Color("#E4E0EE")
 	e.ambient_light_energy = 0.75
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	we.environment = e
@@ -236,7 +236,7 @@ func _trophies() -> void:
 	var won: Array = Game.state.trophies
 	for t in DB.progression.trophies:
 		var ok: bool = t.id in won
-		var c := UI.card(Color("#3B2770") if ok else Color("#2A2040"), 24, 18, Color(str(t.color)) if ok else Color("#3E3360"), 3)
+		var c := UI.card(Color("#2E3E70") if ok else Color("#232A40"), 24, 18, Color(str(t.color)) if ok else Color("#384160"), 3)
 		var h := UI.hbox(14)
 		var ic := UI.icon("trophy", 72)
 		ic.modulate = Color(str(t.color)) if ok else Color(1, 1, 1, 0.25)
@@ -394,7 +394,7 @@ const OWNER_HASH := "c3ae61bb32a9eab7220734c1247a7d4626ddb6f5a879130c57eddab4cc1
 
 
 func _owner_tools(parent: Control) -> void:
-	var c := UI.card(Color("#2A1640"), 22, 16, Color("#FF4D5E"), 3)
+	var c := UI.card(Color("#1A2340"), 22, 16, Color("#FF4D5E"), 3)
 	var v := UI.vbox(10)
 	v.add_child(UI.label(Loc.t("own_title"), UI.S, Color("#FF8A95"), "title_bold"))
 	var code := LineEdit.new()

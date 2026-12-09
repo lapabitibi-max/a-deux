@@ -45,14 +45,15 @@ func _ready() -> void:
 	var e := Environment.new()
 	e.background_mode = Environment.BG_CLEAR_COLOR
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color("#D8CCF5")
-	e.ambient_light_energy = 0.7
+	e.ambient_light_color = Color("#ECE9EE")
+	e.ambient_light_energy = 0.6
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	we.environment = e
 	add_child(we)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-50, 35, 0)
-	sun.light_energy = 1.0
+	sun.light_energy = 1.15
+	sun.light_color = Color("#FFF2DE")
 	sun.shadow_enabled = true
 	add_child(sun)
 	room = Room.new()

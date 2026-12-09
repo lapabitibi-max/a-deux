@@ -94,7 +94,7 @@ var _av_hash := 0
 
 func _build_top() -> void:
 	var bg := PanelContainer.new()
-	var st := UI.flat(Color("#2A1660"), 0)
+	var st := UI.flat(Color("#1D2D60"), 0)
 	st.corner_radius_bottom_left = 30
 	st.corner_radius_bottom_right = 30
 	st.content_margin_left = 16
@@ -102,8 +102,8 @@ func _build_top() -> void:
 	st.content_margin_top = 14
 	st.content_margin_bottom = 12
 	st.border_width_bottom = 3
-	st.border_color = Color("#5A3AB0")
-	st.shadow_color = Color(0.05, 0.02, 0.12, 0.45)
+	st.border_color = Color("#6158AB")
+	st.shadow_color = Color(0.03, 0.05, 0.12, 0.45)
 	st.shadow_size = 8
 	bg.add_theme_stylebox_override("panel", st)
 	bg.anchor_right = 1.0
@@ -114,7 +114,7 @@ func _build_top() -> void:
 	# portrait 3D de l'avatar (cadre blanc et or)
 	var pf := Panel.new()
 	pf.custom_minimum_size = Vector2(98, 98)
-	pf.add_theme_stylebox_override("panel", UI.flat(Color("#7B4DFF"), 49, UI.WHITE, 5))
+	pf.add_theme_stylebox_override("panel", UI.flat(Color("#877BF7"), 49, UI.WHITE, 5))
 	pf.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
 	_portrait = Portrait.new(Vector2i(196, 196))
 	add_child(_portrait)
@@ -147,7 +147,7 @@ func _build_top() -> void:
 	nv.add_child(nh)
 	var xpw := Control.new()
 	xpw.custom_minimum_size = Vector2(0, 26)
-	_xp = UI.bar(0.0, Color("#9B6BFF"), 26, Color("#170B38"))
+	_xp = UI.bar(0.0, Color("#9A90F7"), 26, Color("#101938"))
 	_xp.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	xpw.add_child(_xp)
 	_xp_l = UI.label("", 17, UI.WHITE, "title_bold", HORIZONTAL_ALIGNMENT_CENTER)
@@ -177,10 +177,10 @@ func _side_tile(icon_name: String, text: String) -> Button:
 	var b := Button.new()
 	b.focus_mode = Control.FOCUS_NONE
 	b.custom_minimum_size = Vector2(112, 112)
-	var s := UI.flat(Color("#4A2C9A"), 24, Color("#2A1660"), 0)
+	var s := UI.flat(Color("#504995"), 24, Color("#1D2D60"), 0)
 	s.border_width_bottom = 6
-	s.border_color = Color("#24104F")
-	s.shadow_color = Color(0.05, 0.02, 0.12, 0.4)
+	s.border_color = Color("#16244F")
+	s.shadow_color = Color(0.03, 0.05, 0.12, 0.4)
 	s.shadow_size = 5
 	for k in ["normal", "hover", "pressed"]:
 		b.add_theme_stylebox_override(k, UI.GlossBox.wrap(s, 0.13))
@@ -194,7 +194,7 @@ func _side_tile(icon_name: String, text: String) -> Button:
 	v.add_child(ic)
 	var l := UI.label(text, 17, UI.WHITE, "title_bold", HORIZONTAL_ALIGNMENT_CENTER)
 	l.add_theme_constant_override("outline_size", 6)
-	l.add_theme_color_override("font_outline_color", Color("#1B0B3F"))
+	l.add_theme_color_override("font_outline_color", Color("#101B3F"))
 	v.add_child(l)
 	b.add_child(v)
 	UI.press_fx(b)
@@ -267,8 +267,8 @@ func _build_studio_controls() -> void:
 	_mis_card = Button.new()
 	_mis_card.focus_mode = Control.FOCUS_NONE
 	_mis_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var ms := UI.flat(Color("#F6F1FF"), 28, Color("#B99BFF"), 4)
-	ms.shadow_color = Color(0.05, 0.02, 0.12, 0.45)
+	var ms := UI.flat(Color("#F6F1FF"), 28, Color("#BBAAFF"), 4)
+	ms.shadow_color = Color(0.03, 0.05, 0.12, 0.45)
 	ms.shadow_size = 8
 	for k in ["normal", "hover", "pressed"]:
 		_mis_card.add_theme_stylebox_override(k, ms)
@@ -285,7 +285,7 @@ func _build_studio_controls() -> void:
 	mv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mv.alignment = BoxContainer.ALIGNMENT_CENTER
 	mv.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_mis_head = UI.label(Loc.t("hud_main_mission"), 18, Color("#7B4DFF"), "title_bold")
+	_mis_head = UI.label(Loc.t("hud_main_mission"), 18, Color("#877BF7"), "title_bold")
 	_mis_head.clip_text = true
 	mv.add_child(_mis_head)
 	_mis_title = UI.label("", 22, UI.INK, "title_bold")
@@ -297,14 +297,14 @@ func _build_studio_controls() -> void:
 	var bw := Control.new()
 	bw.custom_minimum_size = Vector2(0, 24)
 	bw.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_mis_bar = UI.bar(0.0, Color("#7B4DFF"), 24, Color("#DCD0F7"))
+	_mis_bar = UI.bar(0.0, Color("#877BF7"), 24, Color("#DCD6F7"))
 	_mis_bar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bw.add_child(_mis_bar)
 	_mis_prog = UI.label("", 16, UI.WHITE, "title_bold", HORIZONTAL_ALIGNMENT_CENTER)
 	_mis_prog.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_mis_prog.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_mis_prog.add_theme_constant_override("outline_size", 5)
-	_mis_prog.add_theme_color_override("font_outline_color", Color("#3B2380"))
+	_mis_prog.add_theme_color_override("font_outline_color", Color("#2C4080"))
 	bw.add_child(_mis_prog)
 	bh.add_child(bw)
 	_mis_reward = UI.label("", 18, UI.INK, "title_bold")
@@ -318,7 +318,7 @@ func _build_studio_controls() -> void:
 	_mis_card.add_child(mh)
 	row.add_child(_mis_card)
 	# carte de production (remplace la mission pendant une création)
-	_prod_card = UI.card(Color("#F6F1FF"), 28, 14, Color("#FF62D0"), 4)
+	_prod_card = UI.card(Color("#F6F1FF"), 28, 14, Color("#FF8EBB"), 4)
 	_prod_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(_prod_card)
 	var pv := UI.vbox(6)
@@ -328,10 +328,10 @@ func _build_studio_controls() -> void:
 	_prod_title = UI.label("", 22, UI.INK, "title_bold")
 	_prod_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ph.add_child(_prod_title)
-	_prod_time = UI.label("", 20, Color("#7B4DFF"), "title_bold")
+	_prod_time = UI.label("", 20, Color("#877BF7"), "title_bold")
 	ph.add_child(_prod_time)
 	pv.add_child(ph)
-	_prod_bar = UI.bar(0.0, UI.PINK, 20, Color("#DCD0F7"))
+	_prod_bar = UI.bar(0.0, UI.PINK, 20, Color("#DCD6F7"))
 	pv.add_child(_prod_bar)
 	_prod_btn = UI.button("", "gold", "sparkle", 22, 64)
 	_prod_btn.pressed.connect(_on_prod_btn)
@@ -385,7 +385,7 @@ func _build_arrange_bar() -> void:
 	reset.pressed.connect(func(): arrange_action.emit("reset"))
 	hh.add_child(reset)
 	v.add_child(hh)
-	arr_hint = UI.label(Loc.t("arr_hint"), UI.XS, Color("#5A4A7A"))
+	arr_hint = UI.label(Loc.t("arr_hint"), UI.XS, Color("#4F597A"))
 	arr_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(arr_hint)
 	var row := UI.hbox(10)
@@ -421,7 +421,7 @@ func arrange_state(valid: bool, has_sel: bool) -> void:
 	arr_rot.disabled = not has_sel
 	arr_ok.disabled = not valid
 	arr_hint.text = Loc.t("arr_hint") if not has_sel else (Loc.t("arr_ok_place") if valid else Loc.t("arr_bad_place"))
-	arr_hint.add_theme_color_override("font_color", Color("#5A4A7A") if valid else Color("#D23A4E"))
+	arr_hint.add_theme_color_override("font_color", Color("#4F597A") if valid else Color("#D23A4E"))
 
 
 func set_rooms_visible(on: bool) -> void:
@@ -451,7 +451,7 @@ func _on_prod_btn() -> void:
 # ------------------------------------------------------------ onglets
 func _build_tabbar() -> void:
 	var bar := PanelContainer.new()
-	var st := UI.flat(Color("#24124F"), 0)
+	var st := UI.flat(Color("#18254F"), 0)
 	st.corner_radius_top_left = 30
 	st.corner_radius_top_right = 30
 	st.content_margin_left = 10
@@ -459,7 +459,7 @@ func _build_tabbar() -> void:
 	st.content_margin_top = 10
 	st.content_margin_bottom = 14
 	st.border_width_top = 3
-	st.border_color = Color("#5A3AB0")
+	st.border_color = Color("#6158AB")
 	bar.add_theme_stylebox_override("panel", st)
 	bar.anchor_top = 1.0
 	bar.anchor_bottom = 1.0
@@ -496,9 +496,9 @@ func _style_tabs() -> void:
 	for id in _tab_btns:
 		var b: Button = _tab_btns[id]
 		var on: bool = id == tab
-		var s := UI.flat(Color("#FFC93C") if on else Color("#4A2C9A"), 22)
+		var s := UI.flat(Color("#FFC93C") if on else Color("#504995"), 22)
 		s.border_width_bottom = 7 if on else 5
-		s.border_color = Color("#D98A10") if on else Color("#2A1563")
+		s.border_color = Color("#D98A10") if on else Color("#1D2D63")
 		if on:
 			s.shadow_color = Color(1.0, 0.75, 0.2, 0.35)
 			s.shadow_size = 8
@@ -524,7 +524,7 @@ func set_tab(id: String) -> void:
 func add_page(id: String, page: Control) -> void:
 	if pages.has(id) and is_instance_valid(pages[id]):
 		pages[id].queue_free()
-	var bg := UI.gradient_rect(Color("#3B2084"), Color("#24124F"))
+	var bg := UI.gradient_rect(Color("#2A3F84"), Color("#18254F"))
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_STOP
 	page.add_child(bg)
@@ -626,7 +626,7 @@ func _process(delta: float) -> void:
 
 # ------------------------------------------------------------ toasts
 func toast(text: String, icon_name := "sparkle") -> void:
-	var c := UI.card(Color(0.14, 0.07, 0.32, 0.93), 22, 10, Color("#FFC93C"), 2)
+	var c := UI.card(Color(0.10, 0.15, 0.32, 0.93), 22, 10, Color("#FFC93C"), 2)
 	c.size_flags_horizontal = Control.SIZE_FILL
 	var h := UI.hbox(8)
 	h.add_child(UI.icon(icon_name if icon_name != "" else "sparkle", 34))
@@ -661,7 +661,7 @@ func float_text(pos: Vector2, text: String, color := UI.GOLD) -> void:
 
 # ------------------------------------------------------------ coach du tutoriel
 func _build_coach() -> void:
-	_coach = UI.card(Color("#FFF5E5"), 30, 18, Color("#FF62D0"), 4)
+	_coach = UI.card(Color("#FFF5E5"), 30, 18, Color("#FF8EBB"), 4)
 	_coach.anchor_right = 1.0
 	_coach.anchor_top = 1.0
 	_coach.anchor_bottom = 1.0

@@ -37,7 +37,7 @@ class Sheet:
 		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		dim = ColorRect.new()
-		dim.color = Color(0.05, 0.01, 0.12, 0.72)
+		dim.color = Color(0.02, 0.04, 0.12, 0.72)
 		dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		dim.mouse_filter = Control.MOUSE_FILTER_STOP
 		if closable:
@@ -46,7 +46,7 @@ class Sheet:
 					close())
 		add_child(dim)
 		card = PanelContainer.new()
-		var st := UI.flat(Color("#2B1A55"), 0)
+		var st := UI.flat(Color("#202C55"), 0)
 		st.corner_radius_top_left = 44
 		st.corner_radius_top_right = 44
 		st.content_margin_left = 28
@@ -54,7 +54,7 @@ class Sheet:
 		st.content_margin_top = 24
 		st.content_margin_bottom = 36
 		st.border_width_top = 4
-		st.border_color = Color("#6A48C8")
+		st.border_color = Color("#7269C2")
 		card.add_theme_stylebox_override("panel", st)
 		card.anchor_right = 1.0
 		card.anchor_bottom = 1.0
@@ -132,11 +132,11 @@ class Sheet:
 class LineChart:
 	extends Control
 	var points: PackedVector2Array = []
-	var color := Color("#FF62D0")
+	var color := Color("#FF8EBB")
 	var fill := true
 	var label_fmt := Callable()
 
-	func _init(pts: PackedVector2Array = PackedVector2Array(), c := Color("#FF62D0"), h := 260) -> void:
+	func _init(pts: PackedVector2Array = PackedVector2Array(), c := Color("#FF8EBB"), h := 260) -> void:
 		points = pts
 		color = c
 		custom_minimum_size = Vector2(0, h)
@@ -232,7 +232,7 @@ class Thumb:
 			var fs := int(size.y * (0.17 if texture else 0.2))
 			var tw := size.x * 0.9
 			var tp := Vector2(size.x * 0.05, size.y * 0.92) if texture else Vector2(size.x * 0.05, size.y * 0.6)
-			draw_string_outline(f, tp, txt, HORIZONTAL_ALIGNMENT_CENTER, tw, fs, 9, Color("#2A1A4A"))
+			draw_string_outline(f, tp, txt, HORIZONTAL_ALIGNMENT_CENTER, tw, fs, 9, Color("#1F294A"))
 			draw_string(f, tp, txt, HORIZONTAL_ALIGNMENT_CENTER, tw, fs, Color(str(data.get("fg", "#FFFFFF"))))
 		if data.get("toby", false) and texture == null:
 			var tt := UI.icon_tex("toby")
@@ -254,7 +254,7 @@ static func stat_row(icon_name: String, label_text: String, value_text: String, 
 
 ## Petite tuile de statistique (valeur en grand + libellé).
 static func stat_tile(icon_name: String, value_text: String, label_text: String) -> PanelContainer:
-	var c := UI.card(Color("#3B2770"), 24, 16)
+	var c := UI.card(Color("#2E3E70"), 24, 16)
 	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var v := UI.vbox(4)
 	var h := UI.hbox(8)

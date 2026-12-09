@@ -241,11 +241,11 @@ func _start_cinematic() -> void:
 	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui_layer.add_child(layer)
 	var black := ColorRect.new()
-	black.color = Color("#120826")
+	black.color = Color("#0B1126")
 	black.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	black.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(black)
-	var cap := UI.card(Color(0.08, 0.03, 0.18, 0.86), 30, 24)
+	var cap := UI.card(Color(0.04, 0.08, 0.18, 0.86), 30, 24)
 	cap.anchor_top = 1.0
 	cap.anchor_bottom = 1.0
 	cap.anchor_right = 1.0
@@ -356,7 +356,7 @@ func _wait(t: float) -> void:
 
 
 func _final_message(layer: Control) -> void:
-	var dim := UI.gradient_rect(Color(0.07, 0.02, 0.16, 0.15), Color(0.07, 0.02, 0.16, 0.92))
+	var dim := UI.gradient_rect(Color(0.03, 0.06, 0.16, 0.15), Color(0.03, 0.06, 0.16, 0.92))
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(dim)
 	var box := UI.vbox(30)
@@ -720,8 +720,8 @@ func _fill_story(sh: Widgets.Sheet) -> void:
 		cb.focus_mode = Control.FOCUS_NONE
 		cb.custom_minimum_size = Vector2(170, 136)
 		var sel: bool = int(ch.index) == _ms_ch
-		var col := UI.GREEN if ch.complete else (UI.GOLD if ch.state == "current" else Color("#5A44A0"))
-		var sb := UI.flat(Color("#4A3290") if sel else Color("#2E2160"), 22, col if (sel or ch.state != "locked") else Color("#3B2C70"), 4 if sel else 2)
+		var col := UI.GREEN if ch.complete else (UI.GOLD if ch.state == "current" else Color("#615B9B"))
+		var sb := UI.flat(Color("#514A8C") if sel else Color("#273560"), 22, col if (sel or ch.state != "locked") else Color("#334170"), 4 if sel else 2)
 		for st in ["normal", "hover", "pressed", "focus"]:
 			cb.add_theme_stylebox_override(st, sb)
 		var cv := UI.vbox(2)
@@ -753,7 +753,7 @@ func _fill_story(sh: Widgets.Sheet) -> void:
 	var hv := UI.vbox(6)
 	hv.add_child(UI.label(Loc.t("ms_chapter_n", {"n": int(ch.index) + 1}) + " — " + str(ch.name), UI.M, UI.INK, "title_bold"))
 	var ph := UI.hbox(10)
-	var bar := UI.bar(float(ch.done) / maxf(1.0, float(ch.total)), UI.GREEN if ch.complete else Color("#7B4DFF"), 20, Color("#E6DCF7"))
+	var bar := UI.bar(float(ch.done) / maxf(1.0, float(ch.total)), UI.GREEN if ch.complete else Color("#877BF7"), 20, Color("#F7F2E7"))
 	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	ph.add_child(bar)
@@ -781,8 +781,8 @@ func _fill_story(sh: Widgets.Sheet) -> void:
 func _mission_card(mv: Dictionary, sh: Widgets.Sheet, state: String) -> Control:
 	var locked := state == "locked"
 	var cur := state == "current"
-	var border := UI.GOLD if (mv.done and not mv.claimed) else (Color("#FF8AD8") if cur else Color("#5A44A0"))
-	var c := UI.card(Color("#3B2770") if not locked else Color("#2A2050"), 24, 16, border, 4 if cur else 2)
+	var border := UI.GOLD if (mv.done and not mv.claimed) else (Color("#FFABCC") if cur else Color("#615B9B"))
+	var c := UI.card(Color("#2E3E70") if not locked else Color("#252F50"), 24, 16, border, 4 if cur else 2)
 	var v := UI.vbox(8)
 	var h := UI.hbox(10)
 	var icn := "check" if mv.done else ("lock" if locked else ("sparkle" if cur else ("mission" if mv.kind != "daily" else "calendar")))
@@ -794,10 +794,10 @@ func _mission_card(mv: Dictionary, sh: Widgets.Sheet, state: String) -> Control:
 	tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	h.add_child(tl)
 	if cur:
-		h.add_child(UI.label(Loc.t("ms_now"), 16, Color("#FF8AD8"), "title_bold"))
+		h.add_child(UI.label(Loc.t("ms_now"), 16, Color("#FFABCC"), "title_bold"))
 	v.add_child(h)
 	if cur and str(mv.get("hint", "")) != "":
-		var hl := UI.para(str(mv.hint), 19, Color("#E6DCFF"))
+		var hl := UI.para(str(mv.hint), 19, Color("#FFF8EA"))
 		v.add_child(hl)
 		if int(mv.get("level", 0)) > int(Game.state.res.level):
 			v.add_child(UI.label(Loc.t("coach_need_level", {"n": int(mv.level)}), 18, Color("#FFB3C7"), "title"))

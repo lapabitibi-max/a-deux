@@ -57,7 +57,7 @@ func _build_header() -> void:
 	var acc := Color(str(p.color_accent))
 	# carte claire : bannière (scène 3D de la chaîne) + avatar + infos
 	var card := PanelContainer.new()
-	var cs := UI.flat(Color("#F6F1FF"), 30, Color("#B99BFF"), 3)
+	var cs := UI.flat(Color("#F6F1FF"), 30, Color("#BBAAFF"), 3)
 	cs.content_margin_bottom = 16
 	card.add_theme_stylebox_override("panel", cs)
 	var cv := UI.vbox(0)
@@ -113,7 +113,7 @@ func _build_header() -> void:
 	if float(res.subs) >= 1000.0:
 		nh.add_child(UI.icon("check", 34))
 	info.add_child(nh)
-	info.add_child(UI.label("@" + str(p.pseudo).to_lower().replace(" ", ""), 20, Color("#7A6AA8")))
+	info.add_child(UI.label("@" + str(p.pseudo).to_lower().replace(" ", ""), 20, Color("#7C78A3")))
 	var ch := DB.chapter_for(int(res.level))
 	var lb := UI.label(Loc.t("hud_level", {"n": int(res.level)}) + " · " + Loc.n(ch.get("name", {})), 18, UI.INK, "title_bold")
 	var ls := UI.flat(Color("#FFE9A8"), 14, Color("#F2B530"), 2)
@@ -133,14 +133,14 @@ func _build_header() -> void:
 		t.add_child(UI.icon(spec[0], 44))
 		var tv := UI.vbox(0)
 		tv.add_child(UI.label(Loc.num(spec[1]), UI.M, UI.INK, "title_bold"))
-		tv.add_child(UI.label(Loc.t(spec[2]), 17, Color("#7A6AA8")))
+		tv.add_child(UI.label(Loc.t(spec[2]), 17, Color("#7C78A3")))
 		t.add_child(tv)
 		tiles.add_child(t)
 	cv.add_child(tm)
 	_header.add_child(card)
 	var dp := Game.dream_progress()
 	if not dp.is_empty():
-		var dc := UI.card(Color("#3B2770"), 24, 18)
+		var dc := UI.card(Color("#2E3E70"), 24, 18)
 		var dv := UI.vbox(8)
 		var dh := UI.hbox(10)
 		dh.add_child(UI.icon(str(dp.icon), 44))
@@ -191,7 +191,7 @@ func _build_list() -> void:
 func _videos() -> void:
 	var vids: Array = Game.state.videos
 	if vids.is_empty():
-		var e := UI.card(Color("#3B2770"), 26, 26)
+		var e := UI.card(Color("#2E3E70"), 26, 26)
 		var ev := UI.vbox(12)
 		ev.add_child(UI.icon("video", 90))
 		ev.add_child(UI.para(Loc.t("ch_empty"), UI.M, UI.WHITE, HORIZONTAL_ALIGNMENT_CENTER))
@@ -204,7 +204,7 @@ func _videos() -> void:
 		var row := Button.new()
 		row.focus_mode = Control.FOCUS_NONE
 		row.custom_minimum_size.y = 160
-		var st := UI.flat(Color("#F6F1FF"), 24, Color("#D9CCFF"), 2)
+		var st := UI.flat(Color("#F6F1FF"), 24, Color("#DCD4FF"), 2)
 		for k in ["normal", "hover", "pressed"]:
 			row.add_theme_stylebox_override(k, st)
 		var h := UI.hbox(16)
@@ -218,7 +218,7 @@ func _videos() -> void:
 		tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		tl.max_lines_visible = 2
 		tv.add_child(tl)
-		var stats := UI.label("", 18, Color("#6A5A98"))
+		var stats := UI.label("", 18, Color("#6C6893"))
 		stats.name = "Stats"
 		stats.set_meta("vid", i)
 		tv.add_child(stats)
@@ -278,7 +278,7 @@ func _open_video(i: int) -> void:
 
 func _comment_card(v: Dictionary, ci: int) -> Control:
 	var cm: Dictionary = v.comments[ci]
-	var c := UI.card(Color("#3B2770") if str(cm.k) != "request" else Color("#4A2F7A"), 22, 16)
+	var c := UI.card(Color("#2E3E70") if str(cm.k) != "request" else Color("#37467A"), 22, 16)
 	var cv := UI.vbox(8)
 	var top := UI.hbox(10)
 	top.add_child(UI.label(str(cm.u), UI.XS, UI.TEAL, "title"))
@@ -361,7 +361,7 @@ func _stats() -> void:
 # ------------------------------------------------------------ communauté
 func _community() -> void:
 	var res: Dictionary = Game.state.res
-	var c := UI.card(Color("#3B2770"), 24, 18)
+	var c := UI.card(Color("#2E3E70"), 24, 18)
 	var cv := UI.vbox(8)
 	cv.add_child(Widgets.stat_row("heart", Loc.t("st_loyalty"), "%d %%" % int(res.loyalty), UI.PINK))
 	cv.add_child(UI.bar(float(res.loyalty) / 100.0, UI.PINK, 18))
@@ -388,7 +388,7 @@ func _creators() -> void:
 	_list.add_child(UI.para(Loc.t("ch_creators_note"), UI.S, UI.LAVENDER))
 	var lvl := int(Game.state.res.level)
 	for cr in DB.community.creators:
-		var c := UI.card(Color("#3B2770"), 24, 18)
+		var c := UI.card(Color("#2E3E70"), 24, 18)
 		var h := UI.hbox(14)
 		var av := PanelContainer.new()
 		av.custom_minimum_size = Vector2(96, 96)

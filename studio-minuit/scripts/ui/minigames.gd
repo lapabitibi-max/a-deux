@@ -96,7 +96,7 @@ func _draw_film() -> void:
 	var x := r.position.x + _cursor * r.size.x
 	_area.draw_rect(Rect2(Vector2(x - 6, 14), Vector2(12, 92)), Color.WHITE)
 	for i in 3:
-		var c := Color("#FF62D0") if i < _scores.size() else Color(1, 1, 1, 0.2)
+		var c := Color("#FF8EBB") if i < _scores.size() else Color(1, 1, 1, 0.2)
 		_area.draw_circle(Vector2(s.x / 2.0 - 40 + i * 40, 112), 9, c)
 
 
@@ -130,8 +130,8 @@ func _feedback(key: String, snd: String) -> void:
 
 
 func _style_tile(b: Button, lit: bool) -> void:
-	var col := Color("#FF62D0") if lit else Color("#3B2770")
-	var s := UI.flat(col, 24, Color("#FFD45C") if lit else Color("#5A44A0"), 4 if lit else 2)
+	var col := Color("#FF8EBB") if lit else Color("#2E3E70")
+	var s := UI.flat(col, 24, Color("#FFD45C") if lit else Color("#615B9B"), 4 if lit else 2)
 	for k in ["normal", "hover", "pressed", "hover_pressed"]:
 		b.add_theme_stylebox_override(k, s)
 	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
