@@ -1,0 +1,92 @@
+extends Node3D
+## Galerie de la bibliothèque de mobilier V5 (contrôle visuel) : GROUP=a|b|c, SHOT=chemin.png
+func _ready():
+	var env := WorldEnvironment.new()
+	var e := Environment.new()
+	e.background_mode = Environment.BG_COLOR
+	e.background_color = Color("#2E2B33")
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	e.ambient_light_color = Color("#EFE3D2")
+	e.ambient_light_energy = 0.5
+	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.environment = e
+	add_child(env)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-50, -35, 0)
+	sun.light_color = Color("#FFE8C8")
+	sun.light_energy = 1.0
+	sun.shadow_enabled = true
+	add_child(sun)
+	var floor := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(40, 40)
+	floor.mesh = pm
+	floor.material_override = Tex.tri_mat(Tex.floor_tex("herringbone", Color("#B98552"), Color("#8A5A35")), 0.5, "soft")
+	add_child(floor)
+	var g := OS.get_environment("GROUP")
+	var w := Color("#B7794A")
+	if g == "a" or g == "":
+		Furn.bed(self, "B1", Vector3(-6, 0, -4), 0, {"frame": "upholstered", "head": "#D9C9AE", "duvet": "#E9864A", "throw": "#7FA88F"})
+		Furn.bed(self, "B2", Vector3(-3, 0, -4), 0, {"frame": "wood", "wood": "#8A5A35", "duvet": "#F2EEE6", "throw": "#2F5A43"})
+		Furn.bed(self, "B3", Vector3(0, 0, -4), 0, {"frame": "metal", "duvet": "#5B7290"})
+		Furn.bed(self, "B4", Vector3(3, 0, -4), 0, {"frame": "panel", "wood": "#C9A26A", "duvet": "#E8DCC6", "accent": "#C8603A"})
+		Furn.nightstand(self, "N", Vector3(5, 0, -4.8), 0, w, Color("#F2C98A"))
+		Furn.sofa(self, "S1", Vector3(-6, 0, 0), 0, {"kind": "straight", "color": "#1F5C6E", "cushion": "#F2EEE6", "cushion2": "#E8A23A"})
+		Furn.sofa(self, "S2", Vector3(-2.5, 0, 0), 0, {"kind": "corner", "color": "#E9DCC6", "cushion": "#8FA77A"})
+		Furn.sofa(self, "S3", Vector3(1, 0, 0), 0, {"kind": "chesterfield", "color": "#2E4F3A", "mat": "velvet"})
+		Furn.sofa(self, "S4", Vector3(4.5, 0, 0), 0, {"kind": "curved", "color": "#F1E7D6", "cushion": "#F08A6E"})
+		Furn.sofa(self, "S5", Vector3(-6, 0, 3), 0, {"kind": "straight", "color": "#B0632F", "mat": "leather"})
+		Furn.armchair(self, "A1", Vector3(-3, 0, 3), 0, {"kind": "club", "color": "#C8603A"})
+		Furn.armchair(self, "A2", Vector3(-1.5, 0, 3), 0, {"kind": "wing", "color": "#7A4A2E"})
+		Furn.armchair(self, "A3", Vector3(0, 0, 3), 0, {"kind": "rattan"})
+		Furn.armchair(self, "A4", Vector3(1.5, 0, 3), 0, {"kind": "boucle"})
+		Furn.coffee_table(self, "C1", Vector3(3, 0, 3), 0, "round_marble", w, Color("#F28CA0"))
+		Furn.coffee_table(self, "C2", Vector3(5, 0, 3), 0, "oval_wood", w, Color("#F2C230"))
+		Furn.fireplace(self, "F", Vector3(-5, 0, 6), 0, "marble")
+		Furn.bookshelf(self, "BK", Vector3(-2.5, 0, 6), 0, 1.4, 2.0, w)
+		Furn.floor_lamp(self, "L1", Vector3(-1, 0, 6), 0, "arc")
+		Furn.plant(self, "P1", Vector3(0.5, 0, 6), "monstera")
+		Furn.plant(self, "P2", Vector3(1.5, 0, 6), "fig")
+		Furn.plant(self, "P3", Vector3(2.5, 0, 6), "palm")
+		Furn.rug(self, Vector3(4, 0, 6), Vector2(2, 1.4), "persian", Color("#8C1E2A"), Color("#E8D9B8"), Color("#2E3A55"))
+		Furn.toby_corner(self, "T", Vector3(6, 0, 6), 0, Color("#C8603A"))
+	if g == "b":
+		FurnX.kitchen(self, "K1", Vector3(-4, 0, -5), 0, {"len": 3.2, "body": "#8FA77A", "style": "rustic", "fridge": "cream"})
+		FurnX.kitchen(self, "K2", Vector3(2, 0, -5), 0, {"len": 3.0, "body": "#2F4A38", "top": "marble", "metal": "#C9A45C", "fridge": "steel"})
+		FurnX.kitchen(self, "K3", Vector3(6.5, 0, -5), 0, {"len": 2.2, "body": "#EDE6DA", "upper": false, "fridge": "none"})
+		FurnX.island(self, "I", Vector3(-4, 0, -2.4), 0, {"len": 1.8, "stool": "leather"})
+		FurnX.dining(self, "D1", Vector3(1, 0, -1.6), 0, {"seats": 6, "chair": "upholstered", "seat": "#E9DCC6"})
+		FurnX.dining(self, "D2", Vector3(5, 0, -1.6), 0, {"seats": 4, "kind": "round", "chair": "rattan"})
+		FurnX.shower(self, "SH", Vector3(-6, 0, 2), 0, 1.0, Color("#2A2624"), Color("#F2EDE4"))
+		FurnX.tub(self, "TB1", Vector3(-3.5, 0, 2), 0, "free", Color("#C9A45C"))
+		FurnX.tub(self, "TB2", Vector3(-1, 0, 2), 0, "built", Color("#C9CDD2"))
+		FurnX.toilet(self, "WC", Vector3(1, 0, 2), 0)
+		FurnX.vanity(self, "V", Vector3(2.6, 0, 2), 0, 1.0, w, Color("#C9A45C"))
+		FurnX.wardrobe(self, "W", Vector3(5, 0, 2), 0, 1.4, Color("#E9DFCF"), Color("#C9A45C"))
+		FurnX.cinema_seats(self, "CS", Vector3(-4, 0, 5), 0, 2, 3, Color("#8C1E2A"))
+		FurnX.piano(self, "PI", Vector3(0, 0, 5), 0)
+		FurnX.guitar(self, "G", Vector3(1.5, 0, 5), 0, Color("#C8603A"))
+		FurnX.beanbag(self, "BB", Vector3(2.8, 0, 5), Color("#5B7290"))
+		FurnX.low_table(self, "LT", Vector3(5, 0, 5), 0, w, Color("#8FA77A"), Color("#E9DCC6"))
+	if g == "c":
+		FurnX.pool(self, "PO", Vector3(-3, 0, -2), Vector2(4, 2.4), Color("#F08A6E"))
+		FurnX.lounger(self, "LO", Vector3(1, 0, -2), 0, Color("#F2EEE6"))
+		FurnX.parasol(self, "PA", Vector3(2.3, 0, -2), Color("#F08A6E"), Color("#F7F4EE"))
+		FurnX.bistro_set(self, "BS", Vector3(4.5, 0, -2), 0, "paris")
+		FurnX.railing(self, Vector3(-6, 0, 2), Vector3(-2, 0, 2), "iron")
+		FurnX.railing(self, Vector3(-1.5, 0, 2), Vector3(2.5, 0, 2), "glass")
+		FurnX.planter(self, Vector3(4, 0, 2), 0, 1.2, Color("#E8452E"))
+		FurnX.palm(self, Vector3(6, 0, 2))
+		FurnX.bush(self, Vector3(-5, 0, 5), Color("#F28CA0"))
+		FurnX.shoe_rack(self, "SR", Vector3(-3, 0, 5), 0, w)
+		FurnX.shoji(self, Vector3(-0.5, 0, 5), 0, 1.6, 2.1, Color("#C9A26A"))
+		FurnX.zen(self, Vector3(2.5, 0, 5), Vector2(2, 1.4))
+		FurnX.screen_wall(self, "SW", Vector3(5.5, 0, 5), 0, 2.4, Color("#8C1E2A"))
+	var cam := Camera3D.new()
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.size = 15.0
+	add_child(cam)
+	cam.look_at_from_position(Vector3(12, 12, 12), Vector3(0, 0.5, 0.5))
+	await get_tree().create_timer(0.6).timeout
+	get_viewport().get_texture().get_image().save_png(OS.get_environment("SHOT"))
+	get_tree().quit()

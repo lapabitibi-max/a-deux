@@ -45,22 +45,19 @@ static func floor_tex(kind: String, base: Color, accent := Color("#A83CFF")) -> 
 							c = base.darkened(0.28)
 						img.set_pixel(x, row * ph + y, c)
 		"herringbone":
-			# parquet en chevrons (lames 64x16, alternées à 90°)
-			var L := 64
-			var Wd := 16
-			for y in S:
-				for x in S:
-					var u := (x + y) % (L * 2)
-					var v := (x - y + S * 4) % (L * 2)
-					var horiz := (u / L + v / L) % 2 == 0
-					var a := u if horiz else v
-					var b := v if horiz else u
-					var plank := int(a / Wd) * 7 + int(b / L) * 13 + (0 if horiz else 5)
-					var c := base.lightened((_h(plank, 3, 5) - 0.5) * 0.16)
-					c = c.darkened(0.03 + sin(b * 0.35 + plank) * 0.02)
-					if a % Wd == 0 or b % L == 0:
-						c = base.darkened(0.3)
-					img.set_pixel(x, y, c)
+			# vrai parquet à chevrons : lames 4:1 alternées à angle droit (pavage en escalier)
+			img.fill(base.darkened(0.3))
+			var w := 16
+			var k := 4
+			# domaine fondamental du pavage sur l'image 256 px (raccord parfait, aucun recouvrement)
+			for b in 2:
+				for t in 16:
+					var ox := (t + b * k) * w
+					var oy := (t - b * k) * w
+					var sh1 := (_h(b * 31 + t, 7, 3) - 0.5) * 0.2
+					var sh2 := (_h(b * 31 + t, 11, 5) - 0.5) * 0.2
+					_plank(img, ox, oy, k * w, w, base, sh1, true)
+					_plank(img, ox + k * w, oy + w - k * w, w, k * w, base, sh2, false)
 		"tile":
 			var tsz := 64
 			for y in S:
@@ -488,3 +485,153 @@ static func panel_mat(tex: Texture2D, energy := 1.0) -> StandardMaterial3D:
 	m.albedo_color = Color(energy, energy, energy)
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	return m
+
+
+## Lame de parquet (avec joint, nuance et fil du bois), dessinée en boucle sur l'image.
+static func _plank(img: Image, x0: int, y0: int, w: int, h: int, base: Color, shade: float, horiz: bool) -> void:
+	var S := img.get_width()
+	var c0 := base.lightened(shade) if shade > 0.0 else base.darkened(-shade)
+	for yy in h:
+		for xx in w:
+			var c := c0
+			var along := xx if horiz else yy
+			var across := yy if horiz else xx
+			c = c.darkened(0.035 + sin(along * 0.21 + across * 1.7 + shade * 40.0) * 0.03)
+			if xx == 0 or yy == 0:
+				c = base.darkened(0.34)
+			elif xx == w - 1 or yy == h - 1:
+				c = c.lightened(0.06)
+			img.set_pixel(posmod(x0 + xx, S), posmod(y0 + yy, S), c)
+
+
+## Fil du bois continu (mobilier), sans joints de lames.
+static func grain_tex(base: Color) -> ImageTexture:
+	var key := "grain|%s" % base.to_html()
+	if _cache.has(key):
+		return _cache[key]
+	var S := 128
+	var img := Image.create(S, S, false, Image.FORMAT_RGBA8)
+	var nz := FastNoiseLite.new()
+	nz.seed = 3
+	nz.frequency = 0.03
+	for y in S:
+		for x in S:
+			var v := nz.get_noise_2d(x * 0.25, y * 2.0)
+			var ring := sin((y + v * 22.0) * 0.45) * 0.5 + 0.5
+			var c := base.darkened(0.02 + ring * 0.07)
+			img.set_pixel(x, y, c)
+	return _done(key, img)
+
+
+## Tissage fin (lin, coton, velours) : texture douce sans damier.
+static func weave_tex(base: Color, strength := 1.0) -> ImageTexture:
+	var key := "weave|%s|%.2f" % [base.to_html(), strength]
+	if _cache.has(key):
+		return _cache[key]
+	var S := 64
+	var img := Image.create(S, S, false, Image.FORMAT_RGBA8)
+	for y in S:
+		for x in S:
+			var t := ((x % 4) < 2) != ((y % 4) < 2)
+			var v := (0.025 if t else -0.02) * strength + (_h(x, y, 13) - 0.5) * 0.04 * strength
+			img.set_pixel(x, y, base.lightened(v) if v > 0 else base.darkened(-v))
+	return _done(key, img)
+
+
+## Tapis : "persian" (bordure + médaillon), "stripes", "jute" (tressé), "geo" (motif art déco).
+static func rug_tex(kind: String, a: Color, b: Color, c: Color, round := false) -> ImageTexture:
+	var key := "rug|%s|%s|%s|%s|%s" % [kind, a.to_html(), b.to_html(), c.to_html(), round]
+	if _cache.has(key):
+		return _cache[key]
+	var S := 128
+	var img := Image.create(S, S, false, Image.FORMAT_RGBA8)
+	for y in S:
+		for x in S:
+			var col := a
+			var u := float(x) / S - 0.5
+			var v := float(y) / S - 0.5
+			match kind:
+				"persian":
+					var e := minf(minf(x, S - 1 - x), minf(y, S - 1 - y))
+					if e < 6:
+						col = b
+					elif e < 9:
+						col = c
+					elif e < 16:
+						col = b.lerp(a, 0.35) if (x + y) % 8 < 4 else b
+					elif e < 18:
+						col = c
+					else:
+						var d := absf(u) + absf(v)
+						if d < 0.16:
+							col = c
+						elif d < 0.2:
+							col = b
+						elif int((u * 6.0 + 10.0)) % 2 == int((v * 6.0 + 10.0)) % 2 and d > 0.24:
+							col = a.lerp(b, 0.25)
+				"stripes":
+					col = a
+					if (y / 10) % 3 == 0:
+						col = b
+					if y % 30 < 2:
+						col = c
+					if x < 4 or x > S - 5:
+						col = col.darkened(0.15)
+				"jute":
+					var r := sqrt(u * u + v * v)
+					col = a.darkened(0.04 + 0.06 * (0.5 + 0.5 * sin(r * 140.0)))
+					if r > 0.46:
+						col = b
+				"geo":
+					var e2 := minf(minf(x, S - 1 - x), minf(y, S - 1 - y))
+					col = a
+					if e2 < 5:
+						col = b
+					elif e2 < 7:
+						col = c
+					elif (int(absf(u) * 40.0) + int(absf(v) * 40.0)) % 6 == 0:
+						col = c
+			col = col.darkened((_h(x, y, 29) - 0.5) * 0.05)
+			if round:
+				var rr := sqrt(u * u + v * v)
+				if rr > 0.495:
+					col.a = 0.0
+				elif rr > 0.46:
+					col = b
+			img.set_pixel(x, y, col)
+	return _done(key, img)
+
+
+## Carrelage : "checker" (noir et blanc), "subway" (métro), "square" (grands carreaux), "hex".
+static func tile_tex(kind: String, a: Color, b: Color) -> ImageTexture:
+	var key := "tile2|%s|%s|%s" % [kind, a.to_html(), b.to_html()]
+	if _cache.has(key):
+		return _cache[key]
+	var S := 128
+	var img := Image.create(S, S, false, Image.FORMAT_RGBA8)
+	for y in S:
+		for x in S:
+			var col := a
+			match kind:
+				"checker":
+					col = a if ((x / 16) + (y / 16)) % 2 == 0 else b
+					if x % 16 == 0 or y % 16 == 0:
+						col = col.lerp(Color(0.6, 0.6, 0.6), 0.4)
+				"subway":
+					var row := y / 16
+					var off := 16 if row % 2 == 1 else 0
+					col = a.lightened((_h((x + off) / 32, row, 4) - 0.5) * 0.06)
+					if y % 16 == 0 or (x + off) % 32 == 0:
+						col = b
+				"square":
+					col = a.lightened((_h(x / 32, y / 32, 6) - 0.5) * 0.05)
+					if x % 32 == 0 or y % 32 == 0:
+						col = b
+				"hex":
+					var row2 := y / 14
+					var off2 := 8 if row2 % 2 == 1 else 0
+					col = a.lightened((_h((x + off2) / 16, row2, 8) - 0.5) * 0.1)
+					if y % 14 == 0 or (x + off2) % 16 == 0:
+						col = b
+			img.set_pixel(x, y, col)
+	return _done(key, img)
