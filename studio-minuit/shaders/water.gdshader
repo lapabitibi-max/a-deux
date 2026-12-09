@@ -7,6 +7,7 @@ uniform vec4 deep : source_color = vec4(0.08, 0.3, 0.55, 1.0);
 uniform float day = 1.0;
 uniform float shore_z = 6.0;
 uniform float island_r = 15.0;
+uniform vec4 sky_col : source_color = vec4(0.75, 0.88, 0.96, 1.0);
 varying vec3 wp;
 
 float n2(vec2 p) {
@@ -21,7 +22,7 @@ float n2(vec2 p) {
 
 void vertex() {
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	VERTEX.y += (sin(wp.x * 0.9 + TIME * 0.8) + sin(wp.z * 0.7 - TIME * 0.6)) * 0.015;
+	VERTEX.y += (sin(wp.x * 0.9 + TIME * 0.8) + sin(wp.z * 0.7 - TIME * 0.6)) * 0.004;
 }
 
 void fragment() {
@@ -36,6 +37,12 @@ void fragment() {
 	float glint = smoothstep(0.72, 0.8, w) * 0.22;
 	// écume le long du quai
 	float foam = (1.0 - smoothstep(0.0, 0.45 + 0.15 * sin(wp.x * 1.3 + TIME), dist)) * 0.55;
+	// reflet du ciel (plus fort en rasant) + reflets des lumières de la ville la nuit
+	float fr = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0);
+	c = mix(c, sky_col.rgb, clamp(0.1 + fr * 0.5, 0.0, 0.4));
+	float st = smoothstep(0.86, 0.97, n2(vec2(wp.x * 3.2, wp.z * 0.5 - TIME * 0.12)));
+	float nearq = 1.0 - smoothstep(0.0, 7.0, dist);
+	EMISSION = (1.0 - day) * st * nearq * vec3(1.0, 0.7, 0.36) * 0.45;
 	ALBEDO = c + vec3(glint) + vec3(foam);
 	ROUGHNESS = 0.28;
 	SPECULAR = 0.45;
