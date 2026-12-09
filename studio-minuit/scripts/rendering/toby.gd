@@ -4,11 +4,11 @@ extends Node3D
 ## Corps duveteux (amas de sphères), grandes oreilles beiges, yeux brillants.
 ## Animations générées : idle, wag, walk, sit, sleep, jump, play, bark, stretch, celebrate.
 
-const WHITE := Color("#E4DED5")
-const CREAM := Color("#DDD0BA")
-const EAR := Color("#D9BC94")
-const NOSE := Color("#7A4E4C")
-const EYE := Color("#2A1710")
+const WHITE := Color("#C4BEB4")     # blanc cassé : ne « brûle » pas sous la lumière du studio
+const CREAM := Color("#D2C5AD")
+const EAR := Color("#E2CBA2")       # oreilles crème
+const NOSE := Color("#2A2228")
+const EYE := Color("#0E0B10")       # yeux noirs
 
 var ap: AnimationPlayer
 var current := ""
@@ -40,8 +40,8 @@ func build(acc := "bandana", acc_color := Color("#FF62D0")) -> void:
 		var side := Vector3(cos(a) * 0.21, -0.02, sin(a) * 0.3)
 		var low := side * 1.14 + Vector3(0, -0.15 - 0.015 * (i % 3), 0)
 		MK.add(body, MK.strand([side + Vector3(0, 0.06, 0), side * 1.1 + Vector3(0, -0.06, 0), low], 0.075, 0.045, 1.0, 7, 7), fur if i % 3 else fur2)
-	# mèches ébouriffées sur le dos et les flancs
-	for i in 7:
+	# mèches ébouriffées sur le dos et les flancs (cachées sous la veste)
+	for i in (0 if accessory in ["vest", "harness_vest"] else 7):
 		var a := -1.2 + i * 0.4
 		var root := Vector3(sin(a) * 0.2, 0.12 + cos(a) * 0.06, -0.05 + (i % 3) * 0.08)
 		MK.add(body, MK.strand([root, root + Vector3(sin(a) * 0.08, 0.02, -0.05), root + Vector3(sin(a) * 0.13, -0.05, -0.1)], 0.04, 0.004, 0.6, 6, 5), fur)
@@ -58,6 +58,19 @@ func build(acc := "bandana", acc_color := Color("#FF62D0")) -> void:
 			MK.add(body, MK.fluff(0.25, 0.05, 40, 22.0, 9), fleece, Vector3(0, 0.03, 0.04), Vector3.ZERO, Vector3(1.12, 1.0, 1.15))
 			MK.add(body, MK.torus_mesh(0.12, 0.175), fleece, Vector3(0, 0.08, 0.24), Vector3(48, 0, 0))
 			MK.add(body, MK.torus_mesh(0.135, 0.15), MK.mat(Color("#7FA3C8"), "toon"), Vector3(0, 0.085, 0.25), Vector3(48, 0, 0))
+		"harness_vest":
+			# veste beige matelassée (couvre le dos) + harnais noir par-dessus
+			var beige := MK.mat(Color("#F2CF8E"), "soft")
+			var quilt := MK.mat(Color("#DDB577"), "soft")
+			MK.add(body, MK.sphere_mesh(0.27, 2), beige, Vector3(0, 0.06, -0.01), Vector3.ZERO, Vector3(1.04, 0.78, 1.32))
+			MK.add(body, MK.torus_mesh(0.125, 0.175), beige, Vector3(0, 0.09, 0.25), Vector3(48, 0, 0))
+			for k in 4:
+				MK.add(body, MK.torus_mesh(0.27, 0.278, 32, 4), quilt, Vector3(0, 0.07, -0.2 + k * 0.12), Vector3(90, 0, 0), Vector3(1.04, 1, 0.8))
+			var blk := MK.mat(Color("#18161D"), "gloss")
+			MK.add(body, MK.torus_mesh(0.135, 0.165), blk, Vector3(0, 0.09, 0.26), Vector3(48, 0, 0))
+			MK.add(body, MK.torus_mesh(0.278, 0.3, 32, 6), blk, Vector3(0, 0.06, 0.1), Vector3(90, 0, 0), Vector3(1.04, 1, 0.8))
+			MK.add(body, MK.rounded_box(Vector3(0.075, 0.03, 0.3), 0.012), blk, Vector3(0, 0.272, 0.13))
+			MK.add(body, MK.torus_mesh(0.018, 0.032, 12, 6), MK.mat(Color("#D4D4DC"), "metal"), Vector3(0, 0.3, 0.05), Vector3(0, 0, 90))
 		"harness":
 			var black := MK.mat(Color("#23202A"), "toon")
 			MK.add(body, MK.torus_mesh(0.13, 0.16), black, Vector3(0, 0.08, 0.22), Vector3(48, 0, 0))
@@ -72,12 +85,12 @@ func build(acc := "bandana", acc_color := Color("#FF62D0")) -> void:
 	for i in 6:
 		var a := -0.9 + i * 0.36
 		var root := Vector3(sin(a) * 0.1, 0.16, 0.04 + cos(a) * 0.03)
-		MK.add(head, MK.strand([root, root + Vector3(sin(a) * 0.03, 0.04, -0.02), root + Vector3(sin(a) * 0.06, 0.05, -0.07)], 0.032, 0.003, 0.7, 6, 5), fur if i % 2 == 0 else fur2)
+		MK.add(head, MK.strand([root, root + Vector3(sin(a) * 0.03, 0.03, -0.02), root + Vector3(sin(a) * 0.05, 0.03, -0.06)], 0.034, 0.014, 0.7, 6, 6), fur if i % 2 == 0 else fur2)
 	# museau barbu
 	MK.add(head, MK.fluff(0.105, 0.22, 16, 9.0, 6), fur, Vector3(0, -0.07, 0.15), Vector3.ZERO, Vector3(1.12, 0.86, 0.95))
 	for sx in [-1.0, -0.35, 0.35, 1.0]:
 		var r := Vector3(sx * 0.06, -0.12, 0.17)
-		MK.add(head, MK.strand([r, r + Vector3(sx * 0.02, -0.05, 0.01), r + Vector3(sx * 0.03, -0.09, -0.01)], 0.03, 0.003, 0.6, 5, 5), fur)
+		MK.add(head, MK.strand([r, r + Vector3(sx * 0.02, -0.035, 0.01), r + Vector3(sx * 0.03, -0.055, -0.01)], 0.034, 0.018, 0.7, 5, 6), fur)
 	nose = MK.node(head, "Nose", Vector3(0, -0.03, 0.255))
 	MK.add(nose, MK.sphere_mesh(0.044), MK.mat(NOSE, "gloss"), Vector3.ZERO, Vector3.ZERO, Vector3(1.25, 0.95, 0.95))
 	MK.add(nose, MK.sphere_mesh(0.012), MK.mat(Color("#C9A3A0"), "glow", 0.8), Vector3(0.016, 0.018, 0.036), Vector3.ZERO, Vector3.ONE, false)

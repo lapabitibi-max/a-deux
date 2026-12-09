@@ -411,9 +411,9 @@ func _build_shell(floor_kind: String, n_windows: int, extras: Array) -> void:
 	match floor_kind:
 		"wood_light": fbase = fbase.lightened(0.22)
 		"wood_dark": fbase = fbase.darkened(0.35)
-		"tile": fbase = Color("#DCD5EA")
-		"concrete": fbase = Color("#9C97AE")
-		"marble": fbase = Color("#F1ECF7")
+		"tile": fbase = Color("#E4DDD2")
+		"concrete": fbase = Color("#A9A39B")
+		"marble": fbase = Color("#F3EFE8")
 		"glow": fbase = Color("#1F1740")
 	var fl := BoxMesh.new()
 	fl.size = Vector3(W, 0.08, D)

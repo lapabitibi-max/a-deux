@@ -202,22 +202,22 @@ func update_phase(force := false) -> void:
 	phase = p
 	match p:
 		"day":
-			env.background_color = Color("#4B2C8C")
-			env.ambient_light_color = Color("#E6DCFF")
-			env.ambient_light_energy = 0.75
-			sun.light_color = Color("#FFF3E2")
-			sun.light_energy = 1.15
+			env.background_color = Color("#27335E")
+			env.ambient_light_color = Color("#EDEBF2")    # neutre (moins de violet)
+			env.ambient_light_energy = 0.62
+			sun.light_color = Color("#FFF1DC")
+			sun.light_energy = 1.2
 			sun.rotation_degrees = Vector3(-55, 38, 0)
 		"sunset":
-			env.background_color = Color("#43247E")
-			env.ambient_light_color = Color("#E3B5E8")
+			env.background_color = Color("#3A2E62")
+			env.ambient_light_color = Color("#EBC3C0")
 			env.ambient_light_energy = 0.62
 			sun.light_color = Color("#FFC09A")
 			sun.light_energy = 0.95
 			sun.rotation_degrees = Vector3(-30, 60, 0)
 		_:
-			env.background_color = Color("#26134F")
-			env.ambient_light_color = Color("#A58BE0")
+			env.background_color = Color("#141B3D")
+			env.ambient_light_color = Color("#8E9BD6")    # bleu nuit
 			env.ambient_light_energy = 0.5
 			sun.light_color = Color("#B7A8FF")
 			sun.light_energy = 0.5

@@ -11,6 +11,10 @@ func _ready():
 	st.profile.room_style = OS.get_environment("STYLE") if OS.get_environment("STYLE") != "" else "cosy"
 	if OS.get_environment("PROP") != "":
 		st.properties.active = OS.get_environment("PROP")
+		# la ville correspondant au logement (bancs d'essai)
+		for c in DB.cities:
+			if str(c.get("home", "")) == st.properties.active:
+				st.city.current = str(c.id)
 	for kv in OS.get_environment("GEAR").split(",", false):
 		var p := kv.split("=")
 		st.gear[p[0]] = p[1]

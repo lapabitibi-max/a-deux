@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode diffuse_lambert_wrap;
+render_mode diffuse_burley;
 // Façades : grille de fenêtres qui s'allument progressivement la nuit.
 // Vue « maquette » : les bâtiments entre la caméra et le studio s'abaissent (cutaway),
 // le décor reste ancré dans le monde quelle que soit l'orientation.
@@ -50,10 +50,10 @@ void fragment() {
 		vec2 g = vec2((abs(wn.x) > 0.5 ? wp.z : wp.x) * 2.4, (wp.y + 0.46) * 2.1);
 		vec2 id = floor(g);
 		vec2 f = fract(g);
-		float win = step(0.2, f.x) * step(f.x, 0.8) * step(0.22, f.y) * step(f.y, 0.78) * (1.0 - roof) * step(1.0, g.y);
+		float win = step(0.27, f.x) * step(f.x, 0.73) * step(0.28, f.y) * step(f.y, 0.74) * (1.0 - roof) * step(1.0, g.y);
 		float r = h(id + seed);
 		float on = step(r, clamp(lit + boost + 0.06 * sin(TIME * 0.25 + r * 50.0), 0.0, 1.0));
-		vec3 glass = mix(vec3(0.3, 0.38, 0.55), vec3(0.62, 0.78, 0.95), day);
+		vec3 glass = mix(vec3(0.26, 0.32, 0.5), vec3(0.36, 0.52, 0.74), day);
 		vec3 wc = mix(glass, vec3(1.0, 0.84, 0.55), on * (1.0 - day * 0.7));
 		// léger dégradé vertical (occlusion au pied des façades)
 		float ao = mix(0.78, 1.0, clamp((wp.y + 0.5) * 0.8, 0.0, 1.0));

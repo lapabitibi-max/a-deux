@@ -545,7 +545,7 @@ func _step_toby() -> void:
 	toby.play("wag")
 	var adopted: bool = prof.get("toby_adopted", false)
 	var row := UI.hbox(12)
-	for acc in ["bandana", "collar", "vest", "harness"]:
+	for acc in ["harness_vest", "bandana", "collar", "vest", "harness"]:
 		var c := UI.chip(Loc.t("ob_toby_" + acc), str(Game.state.toby.accessory) == acc)
 		c.pressed.connect(func():
 			Game.state.toby.accessory = acc

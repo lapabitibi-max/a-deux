@@ -124,7 +124,7 @@ func default_state() -> Dictionary:
 		"missions": {"claimed": [], "daily_date": "", "daily": [], "daily_base": {}},
 		"trophies": [],
 		"stats": {"counters": {}, "history": [], "by_cat": {}},
-		"toby": {"happiness": 80.0, "boost_until": 0.0, "accessory": "bandana"},
+		"toby": {"happiness": 80.0, "boost_until": 0.0, "accessory": "harness_vest", "look_v4": true},
 		"settings": {"music": 0.6, "sfx": 0.9, "ambience": 0.35, "vibration": true,
 			"reduced_motion": false, "lang": Loc.lang, "quality": "medium", "text_scale": 1.0,
 			"ambiance": "auto"},
@@ -156,6 +156,13 @@ func load_game() -> void:
 		state = default_state()
 	else:
 		state = r.state
+		# V4 : Toby porte sa veste beige et son harnais noir (seulement si l'ancien
+		# accessoire par défaut n'avait jamais été changé)
+		var tb: Dictionary = state.get("toby", {})
+		if not tb.has("look_v4"):
+			if str(tb.get("accessory", "bandana")) == "bandana":
+				tb["accessory"] = "harness_vest"
+			tb["look_v4"] = true
 		_fill_defaults(state, default_state())
 	sanitize()
 	Loc.set_lang(state.settings.get("lang", Loc.lang))

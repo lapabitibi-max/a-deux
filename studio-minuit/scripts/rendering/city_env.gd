@@ -7,19 +7,19 @@ extends Node3D
 ## Tout est léger : formes partagées, MultiMesh pour les immeubles.
 
 const T := {
-	"nova_bay": {"g": "#86B86A", "pal": ["#F4E3D3", "#BFD8F2", "#F6C9D5", "#FFF1B8"], "town": true, "h": 1.4, "water": true, "lm": "lighthouse"},
-	"chambly": {"g": "#74AD5A", "pal": ["#C9785A", "#E9D7B8", "#A9573F", "#F1E6D0"], "town": true, "h": 1.2, "water": true, "lm": "fort", "trees": 1.6},
-	"montreal": {"g": "#E9EEF6", "pal": ["#8F8AA6", "#B9B3CC", "#7C6F8F", "#D4CDE0"], "h": 4.5, "water": true, "lm": "dome", "wx": "snow"},
-	"toronto": {"g": "#7AA86A", "pal": ["#6F8FB8", "#9DB6D6", "#5A6F8F", "#C8D6E8"], "h": 6.0, "water": true, "lm": "tower"},
-	"paris": {"g": "#9DB07A", "pal": ["#EBDDC2", "#E2D2B4", "#D8C6A6", "#F2E8D6"], "h": 2.2, "water": true, "lm": "iron_tower", "roof": "#6E7A8C"},
-	"seoul": {"g": "#6E9A70", "pal": ["#5C5A78", "#7D7BA0", "#46445E", "#9A98BC"], "h": 6.5, "water": true, "lm": "tower", "neon": 8},
-	"new_york": {"g": "#8A9A7A", "pal": ["#9C8A7A", "#7A7068", "#B8A894", "#5E5A66"], "h": 9.0, "water": true, "lm": "skyline", "neon": 6},
-	"sydney": {"g": "#8CC06A", "pal": ["#F3EEE6", "#D6E4EE", "#E8D9C4", "#BFD3E2"], "h": 5.0, "water": true, "lm": "sails", "palm": true},
-	"miami": {"g": "#E8D7A8", "pal": ["#FFC4D6", "#A8E6E0", "#FFE2A8", "#F6F0FF"], "h": 4.0, "water": true, "lm": "palm", "palm": true, "neon": 5},
-	"london": {"g": "#7C9A6A", "pal": ["#A5634A", "#C9B79A", "#8C5440", "#D9CDB8"], "h": 3.2, "water": true, "lm": "clock", "wx": "rain", "roof": "#4E4A58"},
-	"dubai": {"g": "#E3C48F", "pal": ["#DCE6EE", "#C2D2E0", "#E8E0D2", "#A9BCCD"], "h": 8.0, "water": true, "lm": "spire", "palm": true},
-	"tokyo": {"g": "#7FA070", "pal": ["#E6E2EC", "#B6B2C8", "#8E8AA6", "#F0D8DC"], "h": 7.0, "water": true, "lm": "pagoda", "neon": 9},
-	"los_angeles": {"g": "#C9B88A", "pal": ["#F4E6D2", "#FFD3B8", "#E6F0F4", "#F8F0E0"], "h": 2.6, "water": false, "lm": "hills", "palm": true},
+	"nova_bay": {"g": "#86B86A", "pal": ["#F2A48C", "#8FD1C4", "#86B6E8", "#F7D774", "#F4E3D3"], "town": true, "h": 1.4, "water": true, "lm": "lighthouse"},
+	"chambly": {"g": "#74AD5A", "pal": ["#D98B62", "#EBD3A8", "#B0603F", "#F3E2C2"], "town": true, "h": 1.2, "water": true, "lm": "fort", "trees": 1.6},
+	"montreal": {"g": "#E9EEF6", "mountains": "#D8E2EE", "pal": ["#A0614A", "#C7B9A8", "#7D8AA6", "#D9CFC0"], "h": 4.5, "water": true, "lm": "dome", "wx": "snow"},
+	"toronto": {"g": "#7AA86A", "pal": ["#5F86C2", "#93B4DE", "#4C668F", "#C2D5EE"], "h": 6.0, "water": true, "lm": "tower"},
+	"paris": {"g": "#9DB07A", "cafes": true, "pal": ["#E6D3AE", "#DCC59C", "#CDB48A", "#EFE1C4"], "h": 2.2, "water": true, "lm": "iron_tower", "roof": "#6E7A8C"},
+	"seoul": {"g": "#6E9A70", "mountains": "#5E8A6E", "pal": ["#5C6F9A", "#8E8BC0", "#4A4A6E", "#7FC4C0"], "h": 6.5, "water": true, "lm": "tower", "neon": 8},
+	"new_york": {"g": "#8A9A7A", "taxis": 2, "pal": ["#B07A5E", "#7A7068", "#C9A784", "#5E6A80"], "h": 9.0, "water": true, "lm": "skyline", "neon": 6},
+	"sydney": {"g": "#8CC06A", "pal": ["#F0E2CC", "#A8CBE6", "#E7B99A", "#8FBCD9"], "h": 5.0, "water": true, "lm": "sails", "palm": true},
+	"miami": {"g": "#E8D7A8", "pal": ["#FF9DBA", "#7EDDD3", "#FFD27A", "#C9B8FF"], "h": 4.0, "water": true, "lm": "palm", "palm": true, "neon": 5},
+	"london": {"g": "#7C9A6A", "pal": ["#A5634A", "#C9B79A", "#8C5440", "#D9CDB8"], "h": 3.2, "water": true, "lm": "clock", "wx": "rain", "roof": "#4E4A58", "bus": "#D8282E"},
+	"dubai": {"g": "#E3C48F", "pal": ["#E9DCC4", "#B8CCE0", "#D9C29A", "#94AFC8"], "h": 8.0, "water": true, "lm": "spire", "palm": true},
+	"tokyo": {"g": "#7FA070", "pal": ["#E9DDE6", "#9FA9C8", "#7D7AA0", "#F2B6C2"], "h": 7.0, "water": true, "lm": "pagoda", "neon": 9},
+	"los_angeles": {"g": "#C9B88A", "mountains": "#B89A6E", "pal": ["#F2D7B0", "#FFB89A", "#BFE2EA", "#F6E6C8"], "h": 2.6, "water": false, "lm": "hills", "palm": true},
 }
 const CAR_COLS := ["#E8434F", "#3D7BE0", "#F4F1FA", "#2B2440", "#5CC47A", "#FF9F43"]
 const TAXI := "#FFC531"
@@ -53,6 +53,7 @@ var _react: Array = []       # [kind, node]
 var _bpos: Array = []        # [pos, hauteur] des immeubles
 var _rmat: ShaderMaterial
 var _landmark_n: Node3D
+var _mounts: Array[Node3D] = []
 var _cam_dir := Vector2(0.7071, 0.7071)
 var _wx: CPUParticles3D
 var _water_mat: ShaderMaterial
@@ -63,7 +64,7 @@ func build(city_id: String, room_w: float, room_d: float) -> void:
 	for ch in get_children():
 		ch.free()
 	_cars.clear(); _peds.clear(); _boats.clear(); _sway.clear(); _clouds.clear()
-	_birds.clear(); _neons.clear(); _lamps.clear(); _react.clear(); _bpos.clear()
+	_birds.clear(); _neons.clear(); _lamps.clear(); _react.clear(); _bpos.clear(); _mounts.clear()
 	_rmat = null
 	_plane = null; _beacon = null; _wx = null
 	city = city_id if T.has(city_id) else "nova_bay"
@@ -80,6 +81,10 @@ func build(city_id: String, room_w: float, room_d: float) -> void:
 	if th.get("water", false):
 		_water()
 	_landmark()
+	if th.has("mountains"):
+		_mountains()
+	if th.get("cafes", false):
+		_cafes()
 	_clouds_birds()
 	_lamps_row()
 	_weather()
@@ -129,8 +134,24 @@ func _road() -> void:
 	for i in 8:
 		var car := Node3D.new()
 		add_child(car)
-		var taxi := i % 3 == 0
+		var taxi := i % int(th.get("taxis", 3)) == 0
 		var col := Color(TAXI) if taxi else Color(CAR_COLS[i % CAR_COLS.size()])
+		if th.has("bus") and i % 3 == 1:
+			# bus rouge à impériale (Londres)
+			var bc := MK.mat(Color(str(th.bus)), "gloss")
+			MK.add(car, MK.rounded_box(Vector3(0.9, 0.5, 0.3), 0.05), bc, Vector3(0, 0.32, 0), Vector3.ZERO, Vector3.ONE, false)
+			for yy in [0.24, 0.46]:
+				MK.add(car, _box(Vector3(0.8, 0.09, 0.31)), glass, Vector3(0, yy, 0), Vector3.ZERO, Vector3.ONE, false)
+			MK.add(car, _box(Vector3(0.92, 0.03, 0.31)), MK.mat(Color("#F4E6C8")), Vector3(0, 0.36, 0), Vector3.ZERO, Vector3.ONE, false)
+			for wx in [-0.3, 0.3]:
+				for wz in [-0.14, 0.14]:
+					MK.add(car, wheel, dark, Vector3(wx, 0.065, wz), Vector3(90, 0, 0), Vector3.ONE, false)
+			_hot(car, "car", Vector3(0.95, 0.6, 0.35), Vector3(0, 0.3, 0))
+			var inner_b := i % 2 == 0
+			var half_b := a - 0.35 if inner_b else a + 0.35
+			_cars.append([car, _rng.randf() * half_b * 8.0, (0.9 + _rng.randf() * 0.3) * (1.0 if inner_b else -1.0), half_b])
+			car.position.y = -0.45
+			continue
 		MK.add(car, body, MK.mat(col, "gloss"), Vector3(0, 0.12, 0), Vector3.ZERO, Vector3.ONE, false)
 		MK.add(car, cabin, glass, Vector3(-0.03, 0.25, 0), Vector3.ZERO, Vector3.ONE, false)
 		for wx in [-0.17, 0.17]:
@@ -366,6 +387,53 @@ func _water() -> void:
 		_boats.append([b, _rng.randf_range(-R, R), (0.35 + _rng.randf() * 0.3) * (1.0 if i % 2 == 0 else -1.0), z])
 
 
+# =================================================================== reliefs et détails de ville
+## Montagnes à l'horizon (Séoul, Montréal, Los Angeles), effacées si elles passent devant.
+func _mountains() -> void:
+	var col := Color(str(th.mountains))
+	var snow := city in ["montreal", "seoul"]
+	for i in 6:
+		var ang := deg_to_rad(185.0 + i * 16.0 + _rng.randf_range(-5, 5))
+		var rad := R + 2.0 + _rng.randf() * 2.5
+		var hgt := 4.0 + _rng.randf() * 3.5
+		var base := 2.6 + _rng.randf() * 1.6
+		var m := Node3D.new()
+		m.position = Vector3(cos(ang) * rad, -0.9, sin(ang) * rad)
+		far.add_child(m)
+		if city == "los_angeles":
+			# collines arrondies
+			MK.add(m, MK.sphere_mesh(1.0, 2), MK.mat(col.darkened(0.06 * (i % 3)).lerp(Color("#7E9A5E"), 0.45), "toon"), Vector3(0, 0.0, 0), Vector3.ZERO, Vector3(base * 1.1, hgt * 0.4, base * 0.9), false)
+			_mounts.append(m)
+			continue
+		var cone := MK.cyl_mesh(0.0, base, hgt, 7)
+		MK.add(m, cone, MK.mat(col.darkened(0.08 * (i % 3)), "toon"), Vector3(0, hgt / 2.0, 0), Vector3(0, i * 23.0, 0), Vector3.ONE, false)
+		if snow:
+			var cap := MK.cyl_mesh(0.0, base * 0.32, hgt * 0.32, 7)
+			MK.add(m, cap, MK.mat(Color("#F6F8FF"), "soft"), Vector3(0, hgt * 0.84 + 0.02, 0), Vector3(0, i * 23.0, 0), Vector3(1.03, 1, 1.03), false)
+		_mounts.append(m)
+
+
+## Terrasses de café (Paris) aux coins du trottoir.
+func _cafes() -> void:
+	var ow := h0 + 1.5 + 0.4
+	var table := MK.cyl_mesh(0.16, 0.16, 0.02, 14)
+	var leg := MK.cyl_mesh(0.015, 0.015, 0.3, 6)
+	var seat := MK.rounded_box(Vector3(0.14, 0.03, 0.14), 0.01)
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			var c := Node3D.new()
+			c.position = Vector3(sx * ow, -0.43, sz * ow)
+			add_child(c)
+			for k in 2:
+				var o := Vector3((k - 0.5) * 0.5, 0, 0)
+				MK.add(c, table, MK.mat(Color("#F4F1FA"), "gloss"), o + Vector3(0, 0.3, 0), Vector3.ZERO, Vector3.ONE, false)
+				MK.add(c, leg, MK.mat(Color("#2B2440")), o + Vector3(0, 0.15, 0), Vector3.ZERO, Vector3.ONE, false)
+				for cz in [-0.2, 0.2]:
+					MK.add(c, seat, MK.mat(Color("#C83A4E"), "soft"), o + Vector3(0, 0.2, cz), Vector3.ZERO, Vector3.ONE, false)
+			MK.add(c, MK.cyl_mesh(0.01, 0.01, 0.75, 6), MK.mat(Color("#F4F1FA")), Vector3(0, 0.37, 0), Vector3.ZERO, Vector3.ONE, false)
+			MK.add(c, MK.cyl_mesh(0.02, 0.45, 0.14, 10), MK.mat(Color("#C83A4E") if (sx + sz) == 0.0 else Color("#2E5E8C"), "soft"), Vector3(0, 0.76, 0), Vector3.ZERO, Vector3.ONE, false)
+
+
 # =================================================================== monument
 func _landmark() -> void:
 	var lm := Node3D.new()
@@ -395,8 +463,16 @@ func _landmark() -> void:
 			var flag := MK.add(lm, _box(Vector3(0.4, 0.24, 0.02)), MK.mat(Color("#3D7BE0"), "soft"), Vector3(0.2, 1.45, 0), Vector3.ZERO, Vector3.ONE, false)
 			_sway.append([flag, 0.0, 0.25])
 		"dome":
-			MK.add(lm, MK.sphere_mesh(1.5, 2), MK.mat(Color(0.85, 0.92, 1.0, 0.55), "glass"), Vector3(0, 0.6, 0), Vector3.ZERO, Vector3.ONE, false)
-			MK.add(lm, MK.cyl_mesh(1.55, 1.6, 0.3, 24), dark, Vector3(0, 0.15, 0), Vector3.ZERO, Vector3.ONE, false)
+			# biosphère : sphère argentée à armature (méridiens et parallèles)
+			var frame := MK.mat(Color("#5E6A80"), "metal")
+			MK.add(lm, MK.sphere_mesh(1.5, 2), MK.mat(Color("#DCE6F2"), "gloss"), Vector3(0, 1.2, 0), Vector3.ZERO, Vector3.ONE, false)
+			for k in 4:
+				MK.add(lm, MK.torus_mesh(1.49, 1.53, 40, 4), frame, Vector3(0, 1.2, 0), Vector3(90, k * 45.0, 0), Vector3.ONE, false)
+			for k in 3:
+				var yy := -0.75 + k * 0.75
+				var rr := sqrt(maxf(0.0, 1.5 * 1.5 - yy * yy))
+				MK.add(lm, MK.torus_mesh(rr - 0.02, rr + 0.02, 40, 4), frame, Vector3(0, 1.2 + yy, 0), Vector3.ZERO, Vector3.ONE, false)
+			MK.add(lm, MK.cyl_mesh(1.2, 1.3, 0.3, 24), MK.mat(Color("#B9C3D3"), "soft"), Vector3(0, 0.15, 0), Vector3.ZERO, Vector3.ONE, false)
 		"tower":
 			MK.add(lm, MK.cyl_mesh(0.16, 0.36, 5.0, 12), MK.mat(Color("#D8D2E2"), "soft"), Vector3(0, 2.5, 0), Vector3.ZERO, Vector3.ONE, false)
 			MK.add(lm, MK.sphere_mesh(0.55, 1), MK.mat(Color("#B9B2C8"), "gloss"), Vector3(0, 4.3, 0), Vector3.ZERO, Vector3(1, 0.55, 1), false)
@@ -569,6 +645,8 @@ func _process(delta: float) -> void:
 			_bmat.set_shader_parameter("cam_dir", _cam_dir)
 		if _rmat:
 			_rmat.set_shader_parameter("cam_dir", _cam_dir)
+		for m in _mounts:
+			m.visible = cut_factor(Vector3(m.position.x, 0, m.position.z)) < 0.4
 		if _landmark_n:
 			var f := cut_factor(Vector3(_landmark_n.position.x, 0, _landmark_n.position.z))
 			# le monument s'efface (au lieu de s'aplatir en disque flottant) quand il masque la maison

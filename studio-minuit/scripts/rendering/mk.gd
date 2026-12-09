@@ -227,12 +227,12 @@ static func mat(color: Color, kind := "matte", energy := 1.0) -> StandardMateria
 			m.rim = 0.3
 			m.rim_tint = 0.5
 		"fur":
-			m.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
+			m.diffuse_mode = BaseMaterial3D.DIFFUSE_BURLEY
 			m.roughness = 1.0
 			m.metallic_specular = 0.1
 			m.rim_enabled = true
-			m.rim = 0.3
-			m.rim_tint = 0.3
+			m.rim = 0.16
+			m.rim_tint = 0.4
 	_mats[key] = m
 	return m
 
