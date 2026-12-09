@@ -297,9 +297,31 @@ func play(name: String) -> void:
 		return
 	current = name
 	ap.play(name)
+	_voice(name)
 	for e in _eyes:
 		if is_instance_valid(e):
 			e.scale.y = 0.12 if name == "sleep" else 1.0
+
+
+## Petits sons de Toby (seulement le Toby du studio : voice = true),
+## espacés pour ne jamais devenir envahissants.
+var voice := false
+var _voice_cd := 0.0
+
+
+func _voice(name: String) -> void:
+	if not voice:
+		return
+	var now := Time.get_ticks_msec() / 1000.0
+	if now < _voice_cd:
+		return
+	var snd: String = {"happy": "toby_pant", "wag": "toby_pant", "play": "toby_pant", "boop": "yip", "jump": "yip", "sleep": "toby_snore", "bark": "bark"}.get(name, "")
+	if snd == "":
+		return
+	if name == "wag" and randf() > 0.35:
+		return
+	_voice_cd = now + 6.0
+	Sfx.play(snd, 0.06, -7.0 if snd != "bark" else -3.0)
 
 
 func _process(delta: float) -> void:

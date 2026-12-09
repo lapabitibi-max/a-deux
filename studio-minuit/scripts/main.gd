@@ -124,7 +124,8 @@ func _start_game() -> void:
 
 func _music() -> void:
 	Sfx.music("theme_night" if world and world.phase == "night" else "theme_cosy", 1.5)
-	Sfx.ambience(world != null and world.phase == "night")
+	if world:
+		Sfx.soundscape(str(Game.state.city.current), world.phase)
 
 
 var _zone_i := 0
@@ -1098,6 +1099,7 @@ func _on_property_changed() -> void:
 
 
 func _on_city_changed() -> void:
+	_music()
 	if hud:
 		var c := DB.city(str(Game.state.city.current))
 		hud.toast(Loc.t("toast_city", {"c": Loc.n(c.name)}), "plane")

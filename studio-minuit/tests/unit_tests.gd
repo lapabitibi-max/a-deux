@@ -474,3 +474,20 @@ func test_trophy_dates_and_models() -> void:
 	ok(counts.size() == 9, "9 paliers de trophées modélisés")
 	root.free()
 	Game.fake_now = -1.0
+
+
+func test_soundscape_by_city() -> void:
+	Sfx.soundscape("london", "day")
+	ok(Sfx.soundscape_layers() == ["city", "rain"], "Londres : circulation + pluie")
+	Sfx.soundscape("nova_bay", "night")
+	ok(Sfx.soundscape_layers() == ["night", "waves"], "Nova Bay la nuit : grillons + vagues")
+	Sfx.soundscape("los_angeles", "day")
+	ok(Sfx.soundscape_layers() == ["birds", ""], "Los Angeles le jour : oiseaux")
+	var missing := 0
+	for c in DB.cities:
+		ok(Sfx.CITY_AMB.has(str(c.id)), "paysage sonore défini pour " + str(c.id))
+		for l in Sfx.CITY_AMB.get(str(c.id), []):
+			if str(l) != "" and not ResourceLoader.exists(Sfx.AMB_DIR + "amb_%s.ogg" % str(l)):
+				missing += 1
+	ok(missing == 0 and ResourceLoader.exists(Sfx.AMB_DIR + "amb_night.ogg"), "fichiers d'ambiance présents")
+	ok(ResourceLoader.exists("res://assets/audio/sfx/toby_pant.wav") and ResourceLoader.exists("res://assets/audio/sfx/toby_snore.wav"), "sons de Toby présents")

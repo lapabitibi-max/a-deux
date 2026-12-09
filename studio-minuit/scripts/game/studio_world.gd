@@ -153,6 +153,7 @@ func _build_toby(st: Dictionary) -> void:
 	if toby == null or not is_instance_valid(toby):
 		toby = Toby.new()
 		toby.name = "Toby"
+		toby.voice = true
 		add_child(toby)
 		toby.position = room.toby_points[0] if room.toby_points.size() > 0 else Vector3(1, 0, 1)
 	toby.build(str(st.toby.get("accessory", "bandana")), Color(str(st.profile.get("color_accent", "#FF62D0"))))

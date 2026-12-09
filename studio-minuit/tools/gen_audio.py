@@ -350,9 +350,196 @@ def hz(name):
     return 440.0 * 2 ** ((names[note] + 12 * (octv - 4)) / 12)
 
 
+# ------------------------------------------------- ambiances par ville (V4)
+# Boucles parfaitement raccordées : le bruit est filtré dans le domaine
+# fréquentiel (convolution circulaire) et les événements sont ajoutés « en
+# anneau », donc la fin rejoint exactement le début.
+arng = np.random.default_rng(4242)
+
+
+def fft_filter(x, lo=None, hi=None, order=2):
+    X = np.fft.rfft(x)
+    f = np.fft.rfftfreq(len(x), 1 / SR)
+    H = np.ones_like(f)
+    if hi:
+        H *= 1 / np.sqrt(1 + (f / hi) ** (2 * order))
+    if lo:
+        H *= 1 / np.sqrt(1 + (lo / np.maximum(f, 1e-3)) ** (2 * order))
+    return np.fft.irfft(X * H, n=len(x))
+
+
+def ring_add(base, x, start):
+    idx = (int(start * SR) + np.arange(len(x))) % len(base)
+    np.add.at(base, idx, x)
+
+
+def save_loop(name, L, R, peak):
+    m = max(np.max(np.abs(L)), np.max(np.abs(R))) or 1
+    st = np.stack([L / m * peak, R / m * peak], axis=1)
+    os.makedirs(os.path.join(ROOT, "ambience"), exist_ok=True)
+    sf.write(os.path.join(ROOT, "ambience", name + ".ogg"), st.astype(np.float32), SR, format="OGG", subtype="VORBIS")
+
+
+def amb_city():
+    # circulation : grondement lointain + voitures qui passent de gauche à droite
+    d = 16.0
+    n = int(SR * d)
+    t = np.arange(n) / SR
+    rumble = fft_filter(arng.standard_normal(n), hi=150) * 1.2
+    hum = fft_filter(arng.standard_normal(n), lo=220, hi=900) * 0.22 * (0.75 + 0.25 * np.sin(2 * np.pi * t / d * 2))
+    L = rumble + hum
+    R = np.roll(rumble, 900) + hum
+    for k, start in enumerate([0.7, 4.6, 8.9, 12.4]):
+        cd = 3.4
+        ct = np.arange(int(SR * cd)) / SR
+        e = np.exp(-((ct - cd / 2) / (cd / 5)) ** 2)
+        tire = fft_filter(arng.standard_normal(len(ct)), lo=300, hi=2200) * 0.5
+        f0 = (82 + 14 * k) * (1.05 - 0.1 * ct / cd)
+        eng = np.sin(2 * np.pi * np.cumsum(f0) / SR) + 0.4 * np.sin(4 * np.pi * np.cumsum(f0) / SR)
+        car = (tire + eng * 0.35) * e
+        pan = ct / cd if k % 2 == 0 else 1 - ct / cd
+        ring_add(L, car * (1 - pan) * 0.9, start)
+        ring_add(R, car * pan * 0.9, start)
+    save_loop("amb_city", L, R, 0.33)
+
+
+def amb_rain():
+    d = 16.0
+    n = int(SR * d)
+    t = np.arange(n) / SR
+    flutter = 0.85 + 0.15 * np.sin(2 * np.pi * t / d * 3)
+    hiss = fft_filter(arng.standard_normal(n), lo=1100, hi=5200) * 0.6 * flutter
+    body = fft_filter(arng.standard_normal(n), lo=160, hi=1100) * 0.55
+    L = hiss + body
+    R = np.roll(hiss, 1700) + body
+    for _ in range(160):
+        dt = 0.03
+        ct = np.arange(int(SR * dt)) / SR
+        f = arng.uniform(1400, 4200)
+        drop = np.sin(2 * np.pi * f * ct * (1 - ct * 6)) * np.exp(-ct * 160) * arng.uniform(0.15, 0.5)
+        pan = arng.uniform(0, 1)
+        st = arng.uniform(0, d)
+        ring_add(L, drop * (1 - pan), st)
+        ring_add(R, drop * pan, st)
+    save_loop("amb_rain", L, R, 0.3)
+
+
+def amb_waves():
+    # vagues : houle qui monte puis se brise en écume, trois vagues par boucle
+    d = 24.0
+    n = int(SR * d)
+    wash = fft_filter(arng.standard_normal(n), lo=90, hi=900) * 0.18
+    L = wash.copy()
+    R = np.roll(wash, 2500)
+    for k, start in enumerate([0.0, 8.2, 16.3]):
+        wd = 7.2
+        ct = np.arange(int(SR * wd)) / SR
+        surge = np.clip(ct / 3.2, 0, 1) ** 2 * np.exp(-np.clip(ct - 3.2, 0, None) * 0.9)
+        crash = np.where(ct > 3.0, np.exp(-(ct - 3.0) * 0.75), 0) * np.clip((ct - 3.0) / 0.25, 0, 1)
+        low = fft_filter(arng.standard_normal(len(ct)), lo=60, hi=650) * surge * 1.5
+        foam = fft_filter(arng.standard_normal(len(ct)), lo=700, hi=3600) * crash * 0.4
+        w = low + foam
+        pan = 0.35 + 0.3 * k / 2
+        ring_add(L, w * (1 - pan) * 1.4, start)
+        ring_add(R, w * pan * 1.4, start)
+    save_loop("amb_waves", L, R, 0.32)
+
+
+def amb_birds():
+    d = 20.0
+    n = int(SR * d)
+    t = np.arange(n) / SR
+    breeze = fft_filter(arng.standard_normal(n), lo=90, hi=550) * 0.16 * (0.7 + 0.3 * np.sin(2 * np.pi * t / d * 2))
+    L = breeze.copy()
+    R = np.roll(breeze, 1300)
+    for _ in range(24):
+        kind = arng.integers(0, 3)
+        if kind == 0:      # série de petites notes montantes
+            parts = []
+            for _q in range(arng.integers(3, 6)):
+                nd = arng.uniform(0.05, 0.08)
+                ct = np.arange(int(SR * nd)) / SR
+                f = np.linspace(3100, 4500, len(ct)) * (1 + 0.02 * np.sin(2 * np.pi * 32 * ct))
+                parts.append(np.sin(2 * np.pi * np.cumsum(f) / SR) * np.sin(np.pi * ct / nd))
+                parts.append(np.zeros(int(SR * 0.035)))
+            c = np.concatenate(parts)
+        elif kind == 1:    # « tui-tui » descendant
+            parts = []
+            for _q in range(2):
+                nd = 0.15
+                ct = np.arange(int(SR * nd)) / SR
+                f = np.linspace(2700, 1900, len(ct))
+                parts.append(np.sin(2 * np.pi * np.cumsum(f) / SR) * np.sin(np.pi * ct / nd) ** 2)
+                parts.append(np.zeros(int(SR * 0.09)))
+            c = np.concatenate(parts)
+        else:              # trille
+            nd = 0.4
+            ct = np.arange(int(SR * nd)) / SR
+            c = np.sin(2 * np.pi * 4900 * ct) * (0.5 + 0.5 * np.sin(2 * np.pi * 22 * ct)) * np.sin(np.pi * ct / nd)
+        c = c * arng.uniform(0.05, 0.16)
+        c = c + 0.25 * np.concatenate([np.zeros(int(SR * 0.09)), c])[: len(c)]
+        pan = arng.uniform(0.1, 0.9)
+        st = arng.uniform(0, d)
+        ring_add(L, c * (1 - pan), st)
+        ring_add(R, c * pan, st)
+    save_loop("amb_birds", L, R, 0.28)
+
+
+def amb_night():
+    # nuit : grillons (deux voix) + ville très lointaine
+    d = 16.0
+    n = int(SR * d)
+    t = np.arange(n) / SR
+    hum = fft_filter(arng.standard_normal(n), hi=200) * 0.5
+    L = hum.copy()
+    R = np.roll(hum, 1100)
+    for f, rate, pan, amp in [(4300, 0.58, 0.3, 0.09), (4950, 0.73, 0.75, 0.07)]:
+        st = arng.uniform(0, 0.3)
+        while st < d:
+            for p in range(3):
+                pd = 0.018
+                ct = np.arange(int(SR * pd)) / SR
+                pulse = np.sin(2 * np.pi * f * ct) * np.sin(np.pi * ct / pd) * amp
+                ring_add(L, pulse * (1 - pan), st + p * 0.032)
+                ring_add(R, pulse * pan, st + p * 0.032)
+            st += rate * arng.uniform(0.9, 1.1)
+    save_loop("amb_night", L, R, 0.26)
+
+
+def toby_sfx():
+    # halètement joyeux : souffles courts filtrés (voyelle « ha »)
+    x = np.zeros(int(SR * 1.2))
+    for k in range(6):
+        nd = 0.09
+        ct = np.arange(int(SR * nd)) / SR
+        b = fft_filter(arng.standard_normal(len(ct)), lo=700, hi=2600) * np.sin(np.pi * ct / nd) ** 1.5
+        mix_at(x, b * (1.0 if k % 2 == 0 else 0.7), 0.05 + k * 0.17)
+    save_wav("toby_pant", x, 0.35)
+    # petit ronflement doux (sieste)
+    d = 1.6
+    t = t_axis(d)
+    inh = fft_filter(arng.standard_normal(len(t)), lo=60, hi=420) * (0.6 + 0.4 * np.sin(2 * np.pi * 28 * t)) * np.sin(np.pi * np.clip(t / 0.9, 0, 1)) * (t < 0.9)
+    exh = fft_filter(arng.standard_normal(len(t)), lo=200, hi=1200) * 0.35 * np.sin(np.pi * np.clip((t - 1.0) / 0.5, 0, 1)) * (t >= 1.0)
+    save_wav("toby_snore", inh + exh, 0.3)
+
+
+def ambiences_v4():
+    amb_city()
+    amb_rain()
+    amb_waves()
+    amb_birds()
+    amb_night()
+    toby_sfx()
+
+
 if __name__ == "__main__":
     os.makedirs(os.path.join(ROOT, "sfx"), exist_ok=True)
     os.makedirs(os.path.join(ROOT, "music"), exist_ok=True)
+    import sys
+    if "v4" in sys.argv:
+        ambiences_v4()      # seulement les ambiances V4 (n'écrase pas le reste)
+        print("audio v4 ok")
+        raise SystemExit(0)
     sfx()
     # Thème cosy (studio) : Fmaj7 - Em7 - Dm7 - Cmaj7
     prog = [[hz(n) for n in c] for c in (("F3", "A3", "C4", "E4"), ("E3", "G3", "B3", "D4"), ("D3", "F3", "A3", "C4"), ("C3", "E3", "G3", "B3"))]
@@ -363,5 +550,5 @@ if __name__ == "__main__":
     # Thème célébration : I - V - vi - IV en Sol, plus rapide
     prog3 = [[hz(n) for n in c] for c in (("G3", "B3", "D4"), ("D3", "F#3", "A3"), ("E3", "G3", "B3"), ("C3", "E3", "G3"))]
     song("theme_celebration", 100, prog3, reps=1, crackle=False, mood_lp=6000)
-    ambience()
+    ambiences_v4()
     print("audio ok")
