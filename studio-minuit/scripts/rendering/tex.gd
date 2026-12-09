@@ -44,6 +44,23 @@ static func floor_tex(kind: String, base: Color, accent := Color("#A83CFF")) -> 
 						if (x + off) % 192 == 0:
 							c = base.darkened(0.28)
 						img.set_pixel(x, row * ph + y, c)
+		"herringbone":
+			# parquet en chevrons (lames 64x16, alternées à 90°)
+			var L := 64
+			var Wd := 16
+			for y in S:
+				for x in S:
+					var u := (x + y) % (L * 2)
+					var v := (x - y + S * 4) % (L * 2)
+					var horiz := (u / L + v / L) % 2 == 0
+					var a := u if horiz else v
+					var b := v if horiz else u
+					var plank := int(a / Wd) * 7 + int(b / L) * 13 + (0 if horiz else 5)
+					var c := base.lightened((_h(plank, 3, 5) - 0.5) * 0.16)
+					c = c.darkened(0.03 + sin(b * 0.35 + plank) * 0.02)
+					if a % Wd == 0 or b % L == 0:
+						c = base.darkened(0.3)
+					img.set_pixel(x, y, c)
 		"tile":
 			var tsz := 64
 			for y in S:
@@ -317,13 +334,13 @@ static func _landmark(img: Image, lm: String, cx: int, g: int, phase: String, sh
 					if x * x + y * y <= 676:
 						var line := (x + 26) % 7 == 0 or (y + 26) % 7 == 0
 						img.set_pixel(clampi(cx + x, 0, 191), clampi(g + y, 0, 191), dark if line else dc)
-		"tower":
+		"tower", "namsan":
 			_rect(img, cx - 2, g - 120, 4, 120, Color("#C9CCD8").lerp(shade, f))
 			_rect(img, cx - 8, g - 92, 16, 8, Color("#B0B4C4").lerp(shade, f))
 			_rect(img, cx - 1, g - 140, 2, 20, dark)
 			if phase != "day":
 				_disc(img, cx, g - 140, 2, Color("#FF5A6E"))
-		"iron_tower":
+		"iron_tower", "tokyo_tower":
 			var ic := Color("#6B4A3A").lerp(shade, f)
 			for y in range(g - 104, g):
 				var t := float(g - y) / 104.0

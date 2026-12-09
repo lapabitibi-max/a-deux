@@ -8,20 +8,20 @@ extends Node3D
 
 const T := {
 	"nova_bay": {"g": "#86B86A", "pal": ["#F2A48C", "#8FD1C4", "#86B6E8", "#F7D774", "#F4E3D3"], "town": true, "h": 1.4, "water": true, "lm": "lighthouse"},
-	"chambly": {"g": "#74AD5A", "pal": ["#D98B62", "#EBD3A8", "#B0603F", "#F3E2C2"], "town": true, "h": 1.2, "water": true, "lm": "fort", "trees": 1.6},
-	"montreal": {"g": "#E9EEF6", "mountains": "#D8E2EE", "pal": ["#A0614A", "#C7B9A8", "#7D8AA6", "#D9CFC0"], "h": 4.5, "water": true, "lm": "dome", "wx": "snow"},
-	"toronto": {"g": "#7AA86A", "pal": ["#5F86C2", "#93B4DE", "#4C668F", "#C2D5EE"], "h": 6.0, "water": true, "lm": "tower"},
+	"chambly": {"g": "#74AD5A", "pal": ["#D98B62", "#EBD3A8", "#B0603F", "#F3E2C2"], "town": true, "h": 1.2, "water": true, "lm": "fort", "trees": 1.6, "autumn": true},
+	"montreal": {"g": "#E9EEF6", "mountains": "#D8E2EE", "pal": ["#A0614A", "#C7B9A8", "#7D8AA6", "#D9CFC0"], "h": 4.5, "water": true, "lm": "dome", "wx": "snow", "roof": "#F4F6FA", "bus": "#2F6FB5", "deck": 1},
+	"toronto": {"g": "#7AA86A", "pal": ["#5F86C2", "#93B4DE", "#4C668F", "#C2D5EE"], "h": 6.0, "water": true, "lm": "tower", "bus": "#D8282E", "deck": 1, "tram": true},
 	"paris": {"g": "#9DB07A", "cafes": true, "pal": ["#E6D3AE", "#DCC59C", "#CDB48A", "#EFE1C4"], "h": 2.2, "water": true, "lm": "iron_tower", "roof": "#6E7A8C"},
-	"seoul": {"g": "#6E9A70", "mountains": "#5E8A6E", "pal": ["#5C6F9A", "#8E8BC0", "#4A4A6E", "#7FC4C0"], "h": 6.5, "water": true, "lm": "tower", "neon": 8},
+	"seoul": {"g": "#6E9A70", "mountains": "#5E8A6E", "pal": ["#5C6F9A", "#8FA3B8", "#55606E", "#7FC4C0", "#E6DED2"], "h": 6.5, "water": true, "lm": "namsan", "neon": 8, "bus": "#3BA55C", "deck": 1, "blossom": true},
 	"new_york": {"g": "#8A9A7A", "taxis": 2, "pal": ["#B07A5E", "#7A7068", "#C9A784", "#5E6A80"], "h": 9.0, "water": true, "lm": "skyline", "neon": 6},
 	"sydney": {"g": "#8CC06A", "pal": ["#F0E2CC", "#A8CBE6", "#E7B99A", "#8FBCD9"], "h": 5.0, "water": true, "lm": "sails", "palm": true},
-	"miami": {"g": "#E8D7A8", "pal": ["#FF9DBA", "#7EDDD3", "#FFD27A", "#C9B8FF"], "h": 4.0, "water": true, "lm": "palm", "palm": true, "neon": 5},
-	"london": {"g": "#7C9A6A", "pal": ["#A5634A", "#C9B79A", "#8C5440", "#D9CDB8"], "h": 3.2, "water": true, "lm": "clock", "wx": "rain", "roof": "#4E4A58", "bus": "#D8282E"},
+	"miami": {"g": "#E8D7A8", "pal": ["#FF9DBA", "#7EDDD3", "#FFD27A", "#F7E8D0"], "h": 4.0, "water": true, "lm": "palm", "palm": true, "neon": 5},
+	"london": {"g": "#7C9A6A", "pal": ["#A5634A", "#C9B79A", "#8C5440", "#D9CDB8"], "h": 3.2, "water": true, "lm": "clock", "wx": "rain", "roof": "#4E4A58", "bus": "#D8282E", "deck": 2},
 	"dubai": {"g": "#E3C48F", "pal": ["#E9DCC4", "#B8CCE0", "#D9C29A", "#94AFC8"], "h": 8.0, "water": true, "lm": "spire", "palm": true},
-	"tokyo": {"g": "#7FA070", "pal": ["#E9DDE6", "#9FA9C8", "#7D7AA0", "#F2B6C2"], "h": 7.0, "water": true, "lm": "pagoda", "neon": 9},
+	"tokyo": {"g": "#7FA070", "pal": ["#E9E1D6", "#9FA9B8", "#7E8796", "#F2C9C2"], "h": 7.0, "water": true, "lm": "tokyo_tower", "neon": 9, "blossom": true},
 	"los_angeles": {"g": "#C9B88A", "mountains": "#B89A6E", "pal": ["#F2D7B0", "#FFB89A", "#BFE2EA", "#F6E6C8"], "h": 2.6, "water": false, "lm": "hills", "palm": true},
 }
-const CAR_COLS := ["#E8434F", "#3D7BE0", "#F4F1FA", "#2B2440", "#5CC47A", "#FF9F43"]
+const CAR_COLS := ["#E8434F", "#3D7BE0", "#F2EEE6", "#2E3238", "#5CC47A", "#FF9F43"]
 const TAXI := "#FFC531"
 const SKIN := ["#F2D3B8", "#D9A57F", "#A8714C", "#6B4530", "#FFE0C8"]
 
@@ -124,7 +124,7 @@ func _road() -> void:
 		var sgn := -1.0 if k < 2 else 1.0
 		var sz := Vector3((ow + 0.8) * 2.0, 0.08, 0.8) if horiz else Vector3(0.8, 0.08, (ow + 0.8) * 2.0)
 		var pos := Vector3(0, -0.47, sgn * (ow + 0.4)) if horiz else Vector3(sgn * (ow + 0.4), -0.47, 0)
-		MK.add(self, _box(sz), MK.mat(Color("#C9C2D6"), "soft"), pos, Vector3.ZERO, Vector3.ONE, false)
+		MK.add(self, _box(sz), MK.mat(Color("#CFC8BE"), "soft"), pos, Vector3.ZERO, Vector3.ONE, false)
 	# voitures & taxis (2 voies, sens opposés)
 	var body := MK.rounded_box(Vector3(0.56, 0.16, 0.28), 0.06)
 	var cabin := MK.rounded_box(Vector3(0.3, 0.13, 0.24), 0.05)
@@ -137,11 +137,15 @@ func _road() -> void:
 		var taxi := i % int(th.get("taxis", 3)) == 0
 		var col := Color(TAXI) if taxi else Color(CAR_COLS[i % CAR_COLS.size()])
 		if th.has("bus") and i % 3 == 1:
-			# bus rouge à impériale (Londres)
+			# bus de la ville : impériale (Londres), tramway rouge (Toronto), bus urbain
 			var bc := MK.mat(Color(str(th.bus)), "gloss")
-			MK.add(car, MK.rounded_box(Vector3(0.9, 0.5, 0.3), 0.05), bc, Vector3(0, 0.32, 0), Vector3.ZERO, Vector3.ONE, false)
-			for yy in [0.24, 0.46]:
-				MK.add(car, _box(Vector3(0.8, 0.09, 0.31)), glass, Vector3(0, yy, 0), Vector3.ZERO, Vector3.ONE, false)
+			var two := int(th.get("deck", 2)) == 2
+			var bh := 0.5 if two else 0.34
+			MK.add(car, MK.rounded_box(Vector3(0.9 if two else 1.0, bh, 0.3), 0.05), bc, Vector3(0, 0.07 + bh / 2.0, 0), Vector3.ZERO, Vector3.ONE, false)
+			for yy in ([0.24, 0.46] if two else [0.27]):
+				MK.add(car, _box(Vector3(0.8 if two else 0.9, 0.09, 0.31)), glass, Vector3(0, yy, 0), Vector3.ZERO, Vector3.ONE, false)
+			if th.get("tram", false):
+				MK.add(car, MK.cyl_mesh(0.008, 0.008, 0.5, 4), dark, Vector3(-0.15, 0.6, 0), Vector3(0, 0, -50), Vector3.ONE, false)
 			MK.add(car, _box(Vector3(0.92, 0.03, 0.31)), MK.mat(Color("#F4E6C8")), Vector3(0, 0.36, 0), Vector3.ZERO, Vector3.ONE, false)
 			for wx in [-0.3, 0.3]:
 				for wz in [-0.14, 0.14]:
@@ -291,7 +295,7 @@ func _buildings() -> void:
 		far.add_child(rmi)
 	# néons animés sur les façades proches
 	var n_neon := int(th.get("neon", 2))
-	var cols := ["#FF4FD8", "#4FE8FF", "#FFD45C", "#7CFF6B", "#A86BFF"]
+	var cols := ["#FF4FD8", "#4FE8FF", "#FFD45C", "#7CFF6B", "#FF8A3D"]
 	var cand: Array = []
 	for p in xs:
 		var q: Vector3 = p
@@ -312,6 +316,13 @@ func _trees() -> void:
 	var palm := bool(th.get("palm", false))
 	var leaf := MK.mat(Color("#4FA45A") if city != "montreal" else Color("#3E7F5A"), "soft")
 	var leaf2 := MK.mat(Color("#6CC26A"), "soft")
+	# feuillage propre à la ville : érables d'automne, cerisiers en fleurs
+	var tints: Array = []
+	if th.get("autumn", false):
+		tints = [MK.mat(Color("#D9772E"), "soft"), MK.mat(Color("#E8B33A"), "soft"), MK.mat(Color("#C2452D"), "soft")]
+	elif th.get("blossom", false):
+		tints = [MK.mat(Color("#F4B9CB"), "soft"), MK.mat(Color("#F9D6E0"), "soft"), MK.mat(Color("#EFA3BC"), "soft")]
+	var snow := MK.mat(Color("#F6F8FF"), "soft")
 	var trunk := MK.mat(Color("#8A5A3C"), "soft")
 	var blob := MK.sphere_mesh(0.32, 1)
 	var pts: Array = []
@@ -336,13 +347,21 @@ func _trees() -> void:
 				var f := MK.add(t, _box(Vector3(0.6, 0.02, 0.14)), leaf2 if j % 2 == 0 else leaf, Vector3(0.12, 1.42, 0), Vector3(0, j * 51.4, -22), Vector3.ONE, false)
 				f.position += Vector3(cos(deg_to_rad(j * 51.4)) * 0.26, 0, -sin(deg_to_rad(j * 51.4)) * 0.26)
 			t.scale = Vector3.ONE * 0.8 * k
+		elif city == "montreal":
+			# sapins enneigés
+			MK.add(t, MK.cyl_mesh(0.04, 0.05, 0.3, 8), trunk, Vector3(0, 0.15, 0), Vector3.ZERO, Vector3.ONE, false)
+			for j in 3:
+				var cr := 0.42 - j * 0.11
+				MK.add(t, MK.cyl_mesh(0.0, cr, 0.42, 10), leaf, Vector3(0, 0.45 + j * 0.26, 0), Vector3.ZERO, Vector3.ONE, false)
+				MK.add(t, MK.cyl_mesh(0.0, cr * 0.62, 0.17, 10), snow, Vector3(0, 0.6 + j * 0.26, 0), Vector3.ZERO, Vector3.ONE, false)
+			t.scale = Vector3.ONE * 0.9 * k
 		else:
+			var l1: Material = leaf if tints.is_empty() else tints[i % tints.size()]
+			var l2: Material = leaf2 if tints.is_empty() else tints[(i + 1) % tints.size()]
 			MK.add(t, MK.cyl_mesh(0.05, 0.07, 0.4, 8), trunk, Vector3(0, 0.2, 0), Vector3.ZERO, Vector3.ONE, false)
-			MK.add(t, blob, leaf, Vector3(0, 0.55, 0), Vector3.ZERO, Vector3(1.0, 0.9, 1.0), false)
-			MK.add(t, blob, leaf2, Vector3(0.12, 0.72, 0.06), Vector3.ZERO, Vector3.ONE * 0.7, false)
-			MK.add(t, blob, leaf, Vector3(-0.1, 0.68, -0.08), Vector3.ZERO, Vector3.ONE * 0.65, false)
-			if city == "montreal":
-				MK.add(t, blob, MK.mat(Color("#F6F8FF"), "soft"), Vector3(0, 0.82, 0), Vector3.ZERO, Vector3(0.8, 0.35, 0.8), false)
+			MK.add(t, blob, l1, Vector3(0, 0.55, 0), Vector3.ZERO, Vector3(1.0, 0.9, 1.0), false)
+			MK.add(t, blob, l2, Vector3(0.12, 0.72, 0.06), Vector3.ZERO, Vector3.ONE * 0.7, false)
+			MK.add(t, blob, l1, Vector3(-0.1, 0.68, -0.08), Vector3.ZERO, Vector3.ONE * 0.65, false)
 			t.scale = Vector3.ONE * 0.85 * k
 		_hot(t, "tree", Vector3(0.6, 1.2, 0.6), Vector3(0, 0.6, 0))
 		_sway.append([t, _rng.randf() * TAU, 0.035 + _rng.randf() * 0.03])
@@ -479,6 +498,26 @@ func _landmark() -> void:
 			MK.add(lm, MK.cyl_mesh(0.6, 0.6, 0.12, 18), MK.mat(Color("#FFE7A0"), "glow", 1.4), Vector3(0, 4.3, 0), Vector3.ZERO, Vector3.ONE, false)
 			MK.add(lm, MK.cyl_mesh(0.02, 0.06, 1.6, 8), white, Vector3(0, 5.8, 0), Vector3.ZERO, Vector3.ONE, false)
 			_beacon = MK.add(lm, MK.sphere_mesh(0.08, 1), MK.mat(Color("#FF3B4E"), "glow", 3.0), Vector3(0, 6.65, 0), Vector3.ZERO, Vector3.ONE, false)
+		"namsan":
+			# colline boisée et tour de télévision (Séoul)
+			MK.add(lm, MK.sphere_mesh(2.2, 1), MK.mat(Color("#5E8A5E"), "soft"), Vector3(0, -0.5, 0), Vector3.ZERO, Vector3(1.2, 0.7, 1.0), false)
+			MK.add(lm, MK.cyl_mesh(0.12, 0.2, 3.6, 12), MK.mat(Color("#EDEAE4"), "soft"), Vector3(0, 2.6, 0), Vector3.ZERO, Vector3.ONE, false)
+			MK.add(lm, MK.cyl_mesh(0.42, 0.36, 0.5, 18), MK.mat(Color("#E6E2DA"), "gloss"), Vector3(0, 4.2, 0), Vector3.ZERO, Vector3.ONE, false)
+			MK.add(lm, MK.cyl_mesh(0.44, 0.44, 0.08, 18), MK.mat(Color("#FFE7A0"), "glow", 1.4), Vector3(0, 4.05, 0), Vector3.ZERO, Vector3.ONE, false)
+			MK.add(lm, MK.cyl_mesh(0.02, 0.06, 1.3, 8), white, Vector3(0, 5.1, 0), Vector3.ZERO, Vector3.ONE, false)
+			_beacon = MK.add(lm, MK.sphere_mesh(0.07, 1), MK.mat(Color("#FF3B4E"), "glow", 3.0), Vector3(0, 5.8, 0), Vector3.ZERO, Vector3.ONE, false)
+		"tokyo_tower":
+			# tour en treillis rouge-orangé et blanc, deux plateformes
+			var red := MK.mat(Color("#E8562E"), "soft")
+			for i in 4:
+				var a := deg_to_rad(45 + i * 90)
+				MK.add(lm, MK.cyl_mesh(0.05, 0.1, 3.0, 6), red if i % 2 == 0 else white, Vector3(cos(a) * 0.55, 1.4, sin(a) * 0.55), Vector3(-sin(a) * 10.0, 0, cos(a) * 10.0), Vector3.ONE, false)
+			for k in 5:
+				MK.add(lm, _box(Vector3(1.1 - k * 0.17, 0.05, 1.1 - k * 0.17)), red if k % 2 == 0 else white, Vector3(0, 0.4 + k * 0.6, 0), Vector3.ZERO, Vector3.ONE, false)
+			MK.add(lm, _box(Vector3(0.7, 0.3, 0.7)), white, Vector3(0, 2.2, 0), Vector3.ZERO, Vector3.ONE, false)
+			MK.add(lm, MK.cyl_mesh(0.03, 0.22, 2.4, 4), red, Vector3(0, 4.1, 0), Vector3(0, 45, 0), Vector3.ONE, false)
+			MK.add(lm, _box(Vector3(0.36, 0.18, 0.36)), white, Vector3(0, 3.8, 0), Vector3.ZERO, Vector3.ONE, false)
+			_beacon = MK.add(lm, MK.sphere_mesh(0.07, 1), MK.mat(Color("#FFE7A0"), "glow", 3.0), Vector3(0, 5.4, 0), Vector3.ZERO, Vector3.ONE, false)
 		"iron_tower":
 			for i in 4:
 				var a := deg_to_rad(45 + i * 90)
@@ -508,6 +547,20 @@ func _landmark() -> void:
 				var fv: Vector3 = f
 				MK.add(lm, MK.cyl_mesh(0.3, 0.3, 0.03, 20), MK.mat(Color("#FFF6D8"), "glow", 0.9), fv + Vector3(0, 3.2, 0), Vector3(90, 0, 0) if fv.z > 0 else Vector3(0, 0, 90), Vector3.ONE, false)
 			MK.add(lm, MK.cyl_mesh(0.02, 0.66, 1.2, 4), MK.mat(Color("#4E4A58"), "soft"), Vector3(0, 4.2, 0), Vector3(0, 45, 0), Vector3.ONE, false)
+			# grande roue d'observation au bord du fleuve
+			var wheel_n := Node3D.new()
+			wheel_n.position = Vector3(2.4, 2.0, 0.6)
+			wheel_n.rotation_degrees.y = 45
+			lm.add_child(wheel_n)
+			MK.add(wheel_n, MK.torus_mesh(1.45, 1.52, 40, 4), MK.mat(Color("#F2EEE6"), "metal"), Vector3.ZERO, Vector3(90, 0, 0), Vector3.ONE, false)
+			for k in 8:
+				var ang := k * PI / 8.0
+				MK.add(wheel_n, MK.cyl_mesh(0.012, 0.012, 2.95, 4), MK.mat(Color("#DCD6CC"), "metal"), Vector3.ZERO, Vector3(0, 0, rad_to_deg(ang)), Vector3.ONE, false)
+			for k in 16:
+				var ang2 := k * TAU / 16.0
+				MK.add(wheel_n, MK.sphere_mesh(0.08, 1), MK.mat(Color("#BFE3F2"), "gloss"), Vector3(cos(ang2) * 1.5, sin(ang2) * 1.5, 0), Vector3.ZERO, Vector3(1, 0.8, 1), false)
+			for sx in [-1, 1]:
+				MK.add(lm, MK.cyl_mesh(0.03, 0.05, 2.1, 6), MK.mat(Color("#DCD6CC"), "metal"), Vector3(2.4 + sx * 0.35, 1.0, 0.6 - sx * 0.35), Vector3(sx * 12.0, 45, 0), Vector3.ONE, false)
 		"spire":
 			for i in 6:
 				MK.add(lm, MK.cyl_mesh(0.5 - i * 0.075, 0.58 - i * 0.075, 1.3, 12), MK.mat(Color("#C8D6E8").lightened(i * 0.04), "gloss"), Vector3(0, 0.65 + i * 1.3, 0), Vector3.ZERO, Vector3.ONE, false)
@@ -525,6 +578,17 @@ func _landmark() -> void:
 				MK.add(lm, MK.sphere_mesh(2.4 - i * 0.5, 1), MK.mat(Color("#B9A07A").darkened(i * 0.08), "soft"), Vector3(i * 1.8 - 1.8, -0.6, -i * 0.6), Vector3.ZERO, Vector3(1.2, 0.6, 1.0), false)
 			MK.add(lm, MK.sphere_mesh(0.35, 1), white, Vector3(0, 0.95, 0), Vector3.ZERO, Vector3.ONE, false)
 			MK.add(lm, _box(Vector3(0.9, 0.35, 0.4)), white, Vector3(0, 0.7, 0), Vector3.ZERO, Vector3.ONE, false)
+			# grandes lettres blanches sur la colline
+			var sign_l := Label3D.new()
+			sign_l.text = "LOS ANGELES"
+			sign_l.font_size = 96
+			sign_l.pixel_size = 0.006
+			sign_l.modulate = Color("#F7F4EE")
+			sign_l.outline_size = 0
+			sign_l.shaded = true
+			sign_l.position = Vector3(-1.2, 0.55, 0.9)
+			sign_l.rotation_degrees = Vector3(-12, 45, 0)
+			lm.add_child(sign_l)
 	_hot(lm, "landmark", Vector3(2.2, 5.0, 2.2), Vector3(0, 2.4, 0))
 
 

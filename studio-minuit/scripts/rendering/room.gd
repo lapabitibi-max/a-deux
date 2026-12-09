@@ -37,8 +37,11 @@ var movables: Array[Node3D] = []
 var _links := {}               # clé -> [[spot, position locale, écart de lacet]]
 var style: Dictionary = {}
 var city_id := "nova_bay"       # vue des fenêtres assortie à la ville
-var primary := Color("#A83CFF")
-var accent := Color("#FF62D0")
+var primary := Color("#A83CFF")      # textile principal du logement (HomeLook.a)
+var accent := Color("#FF62D0")       # textile d'accent du logement (HomeLook.b)
+var fav_primary := Color("#A83CFF")  # couleurs préférées du joueur : néons et gaming
+var fav_accent := Color("#FF62D0")
+var look: Dictionary = {}            # direction artistique du logement (HomeLook)
 var spots := {}                # nom -> {"pos": Vector3, "yaw": float}
 var gear_nodes := {}           # slot -> Node3D (pour l'animation d'achat)
 var astar := AStarGrid2D.new()
@@ -90,14 +93,21 @@ func build(st: Dictionary) -> void:
 	style = DB.style(str(prof.get("room_style", "cosy")))
 	if style.is_empty():
 		style = DB.options.room_styles[0]
-	primary = _c(prof.get("color_primary", "#A83CFF"))
-	accent = _c(prof.get("color_accent", "#FF62D0"))
+	fav_primary = _c(prof.get("color_primary", "#A83CFF"))
+	fav_accent = _c(prof.get("color_accent", "#FF62D0"))
+	# V4 : palette et matériaux propres au logement (références graphiques)
+	look = HomeLook.get_look(home_id)
+	style = style.duplicate()
+	for k in ["wall", "wall2", "floor", "rug", "bed", "wood"]:
+		style[k] = str(look[k])
+	primary = HomeLook.col(look, "a")
+	accent = HomeLook.col(look, "b")
 	var extras: Array = lay.get("extras", [])
 	var decor_i := DB.tier_index("decor", str(st.gear.get("decor", "set_basic")))
 	_init_nav()
 
 	_plan_desk(decor_i, DB.tier_index("computer", str(st.gear.get("computer", "pc_old_laptop"))))
-	_build_shell(str(lay.get("floor", "wood")), int(lay.get("windows", 1)), extras)
+	_build_shell(str(look.get("floor_kind", lay.get("floor", "wood"))), int(lay.get("windows", 1)), extras)
 	_build_bed()
 	_build_nightstand()
 	_build_desk(decor_i, st)
@@ -413,24 +423,23 @@ func _build_shell(floor_kind: String, n_windows: int, extras: Array) -> void:
 	match floor_kind:
 		"wood_light": fbase = fbase.lightened(0.22)
 		"wood_dark": fbase = fbase.darkened(0.35)
-		"tile": fbase = Color("#E4DDD2")
 		"concrete": fbase = Color("#A9A39B")
-		"marble": fbase = Color("#F3EFE8")
 		"glow": fbase = Color("#1F1740")
 	var fl := BoxMesh.new()
 	fl.size = Vector3(W, 0.08, D)
-	MK.add(self, fl, Tex.tri_mat(Tex.floor_tex(floor_kind, fbase, primary), 0.55, "gloss" if floor_kind in ["marble", "tile", "glow", "wood", "wood_light", "wood_dark"] else "matte", 0.6 if floor_kind == "glow" else 0.0), Vector3(0, -0.04, 0))
+	MK.add(self, fl, Tex.tri_mat(Tex.floor_tex(floor_kind, fbase, primary), 0.55, "gloss" if floor_kind in ["marble", "tile", "glow", "wood", "wood_light", "wood_dark", "herringbone"] else "matte", 0.6 if floor_kind == "glow" else 0.0), Vector3(0, -0.04, 0))
 	# murs
-	var wkind := {"cosy": "stripes", "minimal": "paint", "gaming": "panels", "vintage": "stripes", "modern": "panels"}.get(str(style.get("id", "cosy")), "paint") as String
-	var wm := Tex.tri_mat(Tex.wall_tex(wkind, wall), 0.7, "toon")
+	var brick := str(look.get("brick", ""))
+	var wm := Tex.tri_mat(Tex.wall_tex("paint", wall), 0.7, "toon")
+	var brick_m := Tex.tri_mat(Tex.wall_tex("bricks", Color("#A9533A")), 0.9, "toon")
 	var back := BoxMesh.new()
 	back.size = Vector3(W + 0.22, H, 0.22)
-	MK.add(self, back, wm, Vector3(-0.11, H / 2.0, bz - 0.11))
+	MK.add(self, back, brick_m if brick in ["back", "both"] else wm, Vector3(-0.11, H / 2.0, bz - 0.11))
 	var left := BoxMesh.new()
 	left.size = Vector3(0.22, H, D)
 	var lm := wm
-	if "bricks" in extras:
-		lm = Tex.tri_mat(Tex.wall_tex("bricks", Color("#B5654A")), 0.9, "toon")
+	if "bricks" in extras or brick in ["left", "both"]:
+		lm = brick_m
 	MK.add(self, left, lm, Vector3(bx - 0.11, H / 2.0, 0))
 	# chapeaux de murs (lecture « maquette »)
 	MK.add(self, MK.rounded_box(Vector3(W + 0.3, 0.08, 0.3), 0.03), MK.mat(wall2.lightened(0.25), "soft"), Vector3(-0.15, H + 0.04, bz - 0.11))
@@ -439,9 +448,32 @@ func _build_shell(floor_kind: String, n_windows: int, extras: Array) -> void:
 	var wood := _c(style.wood)
 	MK.add(self, MK.rounded_box(Vector3(W, 0.1, 0.04), 0.015), MK.mat(wood.lightened(0.15)), Vector3(0, 0.05, bz + 0.02), Vector3.ZERO, Vector3.ONE, false)
 	MK.add(self, MK.rounded_box(Vector3(0.04, 0.1, D), 0.015), MK.mat(wood.lightened(0.15)), Vector3(bx + 0.02, 0.05, 0), Vector3.ZERO, Vector3.ONE, false)
-	# bandeau LED (couleur préférée)
-	MK.add(self, MK.rounded_box(Vector3(W - 0.1, 0.035, 0.035), 0.012), MK.mat(primary, "glow", 2.2), Vector3(0.05, H - 0.1, bz + 0.03), Vector3.ZERO, Vector3.ONE, false)
-	MK.add(self, MK.rounded_box(Vector3(0.035, 0.035, D - 0.1), 0.012), MK.mat(primary, "glow", 2.2), Vector3(bx + 0.03, H - 0.1, 0.05), Vector3.ZERO, Vector3.ONE, false)
+	# lambris, cimaise et corniche (sauf murs de briques et baies panoramiques)
+	var pano := "panorama" in extras or "bay_window" in extras
+	var lk_back := look.duplicate()
+	if brick in ["back", "both"] or pano:
+		lk_back["wains"] = ""
+		lk_back["mould"] = false
+	HomeLook.dress_wall(self, lk_back, bx, W, bz, true, H)
+	var lk_left := look.duplicate()
+	if brick in ["left", "both"] or "bricks" in extras:
+		lk_left["wains"] = ""
+		lk_left["mould"] = false
+	var door_z := D / 2.0 - 0.85
+	HomeLook.dress_wall(self, lk_left, bz, D, bx, false, H, [[door_z - 0.6, door_z + 0.6], [bz + 2.2, bz + 3.8]])
+	# éclairage d'ambiance : guirlande chaude, ou corniche lumineuse (luxe)
+	var top := H - 0.2
+	if str(look.get("lights", "fairy")) == "fairy":
+		HomeLook.fairy_lights(self, Vector3(bx + 0.2, top, bz + 0.07), Vector3(bx + W - 0.25, top, bz + 0.07))
+		HomeLook.fairy_lights(self, Vector3(bx + 0.07, top, bz + 0.2), Vector3(bx + 0.07, top, bz + D - 0.25))
+	else:
+		var warm := MK.mat(Color("#FFE2B0"), "glow", 1.3)
+		MK.add(self, MK.rounded_box(Vector3(W - 0.1, 0.025, 0.04), 0.01), warm, Vector3(0.05, H - 0.13, bz + 0.06), Vector3.ZERO, Vector3.ONE, false)
+		MK.add(self, MK.rounded_box(Vector3(0.04, 0.025, D - 0.1), 0.01), warm, Vector3(bx + 0.06, H - 0.13, 0.05), Vector3.ZERO, Vector3.ONE, false)
+	if str(style.get("id", "")) == "gaming":
+		# bandeau RGB réservé au style gaming (couleur préférée du joueur)
+		MK.add(self, MK.rounded_box(Vector3(W - 0.1, 0.03, 0.03), 0.01), MK.mat(fav_primary, "glow", 2.0), Vector3(0.05, H - 0.32, bz + 0.03), Vector3.ZERO, Vector3.ONE, false)
+		MK.add(self, MK.rounded_box(Vector3(0.03, 0.03, D - 0.1), 0.01), MK.mat(fav_primary, "glow", 2.0), Vector3(bx + 0.03, H - 0.32, 0.05), Vector3.ZERO, Vector3.ONE, false)
 	# fenêtres
 	var panorama := "panorama" in extras or "bay_window" in extras
 	var n_left := 0
@@ -1185,7 +1217,7 @@ func _build_neon(text: String, decor_i: int) -> void:
 	l.font = load("res://assets/fonts/fredoka-latin-700-normal.woff2")
 	l.font_size = 96
 	l.outline_size = 18
-	var c := accent
+	var c := fav_accent
 	l.modulate = Color(c.r * 1.7, c.g * 1.7, c.b * 1.7)
 	l.outline_modulate = Color(c.r, c.g, c.b, 0.55)
 	l.pixel_size = clampf(1.3 / maxf(1.0, t.length() * 58.0), 0.0014, 0.0036)
@@ -1327,13 +1359,30 @@ func _extra(kind: String, p: Vector3) -> void:
 			MK.add(n, MK.cyl_mesh(0.7, 0.7, 0.02, 36), Tex.tri_mat(Tex.fabric_tex(accent.lightened(0.2), primary.lightened(0.3)), 1.4, "toon"), Vector3(0, 0.012, 0))
 			fp = Vector2.ZERO
 		"armchair", "sofa":
-			var wide := 1.7 if kind == "sofa" else 0.85
-			var c := _c(style.bed).lightened(0.1)
-			MK.add(n, MK.rounded_box(Vector3(wide, 0.36, 0.8), 0.12), MK.mat(c, "soft"), Vector3(0, 0.22, 0))
-			MK.add(n, MK.rounded_box(Vector3(wide, 0.55, 0.22), 0.1), MK.mat(c.darkened(0.08), "soft"), Vector3(0, 0.55, -0.32))
+			var wide := 1.9 if kind == "sofa" else 0.9
+			var c := HomeLook.col(look, "sofa") if kind == "sofa" else HomeLook.col(look, "b").lerp(HomeLook.col(look, "sofa"), 0.3)
+			var fabric := Tex.tri_mat(Tex.fabric_tex(c, c.darkened(0.05)), 3.0, "soft")
+			var legc := HomeLook.col(look, "wood").darkened(0.2)
+			# socle, pieds en bois, accoudoirs arrondis
+			MK.add(n, MK.rounded_box(Vector3(wide, 0.22, 0.84), 0.07), MK.mat(c.darkened(0.1), "soft"), Vector3(0, 0.19, 0))
+			for lx in [-1, 1]:
+				for lz in [-1, 1]:
+					MK.add(n, MK.cyl_mesh(0.025, 0.018, 0.09, 8), MK.mat(legc), Vector3(lx * (wide / 2.0 - 0.09), 0.045, lz * 0.33))
 			for sx in [-1, 1]:
-				MK.add(n, MK.rounded_box(Vector3(0.2, 0.5, 0.8), 0.09), MK.mat(c.darkened(0.05), "soft"), Vector3(sx * (wide / 2.0 - 0.05), 0.3, 0))
-			MK.add(n, MK.rounded_box(Vector3(0.3, 0.26, 0.12), 0.1), MK.mat(accent.lightened(0.3), "soft"), Vector3(-wide / 4.0, 0.52, -0.18), Vector3(-10, 10, 0))
+				MK.add(n, MK.rounded_box(Vector3(0.18, 0.46, 0.84), 0.08), fabric, Vector3(sx * (wide / 2.0 - 0.09), 0.36, 0))
+			# dossier et coussins séparés (assise + dos)
+			MK.add(n, MK.rounded_box(Vector3(wide - 0.08, 0.5, 0.18), 0.08), MK.mat(c.darkened(0.06), "soft"), Vector3(0, 0.5, -0.34))
+			var nseat := 2 if kind == "sofa" else 1
+			var cw := (wide - 0.38) / nseat
+			for k in nseat:
+				var cx := -(wide - 0.38) / 2.0 + cw * (k + 0.5)
+				MK.add(n, MK.rounded_box(Vector3(cw - 0.03, 0.14, 0.6), 0.06), fabric, Vector3(cx, 0.36, 0.05))
+				MK.add(n, MK.rounded_box(Vector3(cw - 0.05, 0.36, 0.16), 0.08), fabric, Vector3(cx, 0.6, -0.22), Vector3(-10, 0, 0))
+			# coussins décoratifs + plaid
+			MK.add(n, MK.rounded_box(Vector3(0.32, 0.28, 0.1), 0.1), MK.mat(accent.lightened(0.15), "soft"), Vector3(-wide / 2.0 + 0.36, 0.56, -0.1), Vector3(-12, 18, 4))
+			if kind == "sofa":
+				MK.add(n, MK.rounded_box(Vector3(0.3, 0.26, 0.1), 0.1), MK.mat(Color("#F3EADB"), "soft"), Vector3(wide / 2.0 - 0.36, 0.55, -0.1), Vector3(-12, -18, -4))
+				MK.add(n, MK.rounded_box(Vector3(0.5, 0.04, 0.62), 0.02), Tex.tri_mat(Tex.fabric_tex(Color("#EFE4D0"), accent.lightened(0.2)), 3.0, "soft"), Vector3(wide / 2.0 - 0.32, 0.45, 0.06), Vector3(0, 0, -8))
 			fp = Vector2(wide + 0.1, 0.9)
 			if not spots.has("sofa"):
 				_spot("sofa", Vector3(p.x, 0, p.z + 0.05), 0.0)

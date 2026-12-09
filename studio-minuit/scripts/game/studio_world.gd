@@ -50,7 +50,7 @@ func _ready() -> void:
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
 	env.adjustment_enabled = true
 	env.adjustment_saturation = 1.12
-	env.adjustment_contrast = 1.06
+	env.adjustment_contrast = 1.1
 	we.environment = env
 	add_child(we)
 	sun = DirectionalLight3D.new()
@@ -204,10 +204,10 @@ func update_phase(force := false) -> void:
 	match p:
 		"day":
 			env.background_color = Color("#27335E")
-			env.ambient_light_color = Color("#EDEBF2")    # neutre (moins de violet)
-			env.ambient_light_energy = 0.62
-			sun.light_color = Color("#FFF1DC")
-			sun.light_energy = 1.2
+			env.ambient_light_color = Color("#EFE3D2")    # lumière chaude, matières lisibles
+			env.ambient_light_energy = 0.48
+			sun.light_color = Color("#FFE8C8")
+			sun.light_energy = 1.05
 			sun.rotation_degrees = Vector3(-55, 38, 0)
 		"sunset":
 			env.background_color = Color("#3A2E62")
@@ -220,8 +220,8 @@ func update_phase(force := false) -> void:
 			env.background_color = Color("#141B3D")
 			env.ambient_light_color = Color("#8E9BD6")    # bleu nuit
 			env.ambient_light_energy = 0.5
-			sun.light_color = Color("#B7A8FF")
-			sun.light_energy = 0.5
+			sun.light_color = Color("#A9B8E0")
+			sun.light_energy = 0.45
 			sun.rotation_degrees = Vector3(-60, 30, 0)
 	if _backdrop_mat:
 		var bg := env.background_color

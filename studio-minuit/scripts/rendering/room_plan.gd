@@ -22,6 +22,9 @@ const PLANS := {
 const OUTDOOR := ["pool", "terrace", "garden"]
 const WALL_H := 0.95
 const DOOR := 1.1
+const TALL := 2.15                       # cloisons de chambre / salle de bain (verrière)
+const PRIVATE := ["bath", "bedroom"]
+const OPEN_PLAN := ["living", "kitchen", "dining", "salon", "library"]
 
 
 ## Découpe du logement : dimensions du studio et liste des pièces.
@@ -101,9 +104,11 @@ static func _floor(room: Room, z: Dictionary) -> void:
 	var mat: Material
 	match kind:
 		"kitchen", "dining":
-			mat = Tex.tri_mat(Tex.floor_tex("tile", Color("#E9E1D2"), room.primary), 0.6, "gloss")
+			mat = Tex.tri_mat(Tex.floor_tex("tile", Color("#E2D3BC"), room.primary), 0.6, "gloss")
 		"bath":
-			mat = Tex.tri_mat(Tex.floor_tex("tile", Color("#CFE6F2"), room.primary), 0.45, "gloss")
+			mat = Tex.tri_mat(Tex.floor_tex("tile", Color("#ECE6DC"), room.primary), 0.45, "gloss")
+		"bedroom":
+			mat = Tex.tri_mat(Tex.floor_tex("wood", HomeLook.col(room.look, "floor").lightened(0.06), room.primary), 0.55, "gloss")
 		"pool":
 			mat = Tex.tri_mat(Tex.floor_tex("tile", Color("#F4EEE4"), room.primary), 0.5, "gloss")
 		"terrace":
@@ -111,9 +116,9 @@ static func _floor(room: Room, z: Dictionary) -> void:
 		"garden":
 			mat = MK.mat(Color("#7CC86A"), "toon")
 		"cinema", "gaming", "holo":
-			mat = Tex.tri_mat(Tex.fabric_tex(Color("#2E2A4A"), Color("#3A3460")), 1.6, "soft")
+			mat = Tex.tri_mat(Tex.fabric_tex(Color("#34302E"), Color("#3E3936")), 1.6, "soft")
 		"library", "salon":
-			mat = Tex.tri_mat(Tex.floor_tex("wood_dark", Color("#7A4E33"), room.primary), 0.55, "gloss")
+			mat = Tex.tri_mat(Tex.floor_tex("herringbone", Color("#7A4E33"), room.primary), 0.5, "gloss")
 		_:
 			return
 	MK.add(room, MK.rounded_box(Vector3(r.size.x - 0.02, 0.012, r.size.y - 0.02), 0.004, 1), mat, Vector3(r.get_center().x, 0.006, r.get_center().y), Vector3.ZERO, Vector3.ONE, false)
@@ -130,10 +135,12 @@ static func _walls(room: Room, zones: Array) -> void:
 		# bord droit (x = r.end.x) et bord avant (z = r.end.y) s'ils sont intérieurs
 		if r.end.x < W / 2.0 - 0.05:
 			var nb := _neighbor(zones, Vector2(r.end.x + 0.1, r.get_center().y), z)
-			_segment(room, Vector3(r.end.x, 0, r.position.y), Vector3(r.end.x, 0, r.end.y), wall, cap, _open(z, nb))
+			if not _open_plan(z, nb):
+				_segment(room, Vector3(r.end.x, 0, r.position.y), Vector3(r.end.x, 0, r.end.y), wall, cap, _open(z, nb), _private_side(z, nb))
 		if r.end.y < D / 2.0 - 0.05:
 			var nb2 := _neighbor(zones, Vector2(r.get_center().x, r.end.y + 0.1), z)
-			_segment(room, Vector3(r.position.x, 0, r.end.y), Vector3(r.end.x, 0, r.end.y), wall, cap, _open(z, nb2))
+			if not _open_plan(z, nb2):
+				_segment(room, Vector3(r.position.x, 0, r.end.y), Vector3(r.end.x, 0, r.end.y), wall, cap, _open(z, nb2), _private_side(z, nb2))
 
 
 static func _neighbor(zones: Array, p: Vector2, self_z: Dictionary) -> Dictionary:
@@ -147,7 +154,23 @@ static func _open(a: Dictionary, b: Dictionary) -> bool:
 	return str(a.get("kind", "")) in OUTDOOR or str(b.get("kind", "")) in OUTDOOR
 
 
-static func _segment(room: Room, p0: Vector3, p1: Vector3, wall: Color, cap: Color, glass: bool) -> void:
+## Salon, cuisine et salle à manger communiquent sans cloison (plan ouvert).
+static func _open_plan(a: Dictionary, b: Dictionary) -> bool:
+	return str(a.get("kind", "")) in OPEN_PLAN and str(b.get("kind", "")) in OPEN_PLAN
+
+
+## 0 : muret ; -1 / +1 : vraie cloison avec porte, ouverte du côté de la pièce privée.
+static func _private_side(a: Dictionary, b: Dictionary) -> int:
+	if _open(a, b):
+		return 0
+	if str(a.get("kind", "")) in PRIVATE:
+		return -1
+	if str(b.get("kind", "")) in PRIVATE:
+		return 1
+	return 0
+
+
+static func _segment(room: Room, p0: Vector3, p1: Vector3, wall: Color, cap: Color, glass: bool, priv := 0) -> void:
 	var along_x := absf(p1.x - p0.x) > absf(p1.z - p0.z)
 	var length := (p1 - p0).length()
 	if length < 0.6:
@@ -160,6 +183,8 @@ static func _segment(room: Room, p0: Vector3, p1: Vector3, wall: Color, cap: Col
 	parts.append([0.0, half])
 	parts.append([half + DOOR, length])
 	var dir := (p1 - p0).normalized()
+	if priv != 0:
+		_door(room, p0, dir, half, along_x, priv)
 	for pr in parts:
 		var a: float = pr[0]
 		var b: float = pr[1]
@@ -175,11 +200,57 @@ static func _segment(room: Room, p0: Vector3, p1: Vector3, wall: Color, cap: Col
 			for k in n_posts + 1:
 				var pp := p0 + dir * (a + seg_l * k / float(maxi(1, n_posts)))
 				MK.add(room, MK.cyl_mesh(0.025, 0.025, 1.0, 8), MK.mat(Color("#E8E2F0"), "metal"), pp + Vector3(0, 0.5, 0))
+		elif priv != 0:
+			# cloison pleine en bas + verrière à petits bois noirs (laisse voir la pièce)
+			var solid := Vector3(seg_l, 1.0, 0.12) if along_x else Vector3(0.12, 1.0, seg_l)
+			MK.add(room, MK.rounded_box(solid, 0.02), MK.mat(wall, "soft"), c + Vector3(0, 0.5, 0))
+			var frame := MK.mat(Color("#2A2624"), "metal")
+			var gh := TALL - 1.02
+			var gsz := Vector3(seg_l, gh, 0.02) if along_x else Vector3(0.02, gh, seg_l)
+			var frosted := Color(0.93, 0.95, 0.96, 0.42) if priv != 0 else Color(0.8, 0.9, 1.0, 0.25)
+			MK.add(room, MK.rounded_box(gsz, 0.005, 1), MK.mat(frosted, "alpha"), c + Vector3(0, 1.02 + gh / 2.0, 0), Vector3.ZERO, Vector3.ONE, false)
+			for yy in [1.02, 1.02 + gh * 0.55, TALL]:
+				var hb := Vector3(seg_l, 0.04, 0.05) if along_x else Vector3(0.05, 0.04, seg_l)
+				MK.add(room, MK.rounded_box(hb, 0.008, 1), frame, c + Vector3(0, yy, 0))
+			var nm := maxi(1, int(seg_l / 0.55))
+			for k in nm + 1:
+				var pp := p0 + dir * (a + seg_l * k / float(nm))
+				var vb := Vector3(0.035, gh, 0.05) if along_x else Vector3(0.05, gh, 0.035)
+				MK.add(room, MK.rounded_box(vb, 0.006, 1), frame, Vector3(pp.x, 1.02 + gh / 2.0, pp.z))
 		else:
 			MK.add(room, MK.rounded_box(size, 0.03), MK.mat(wall, "soft"), c + Vector3(0, WALL_H / 2.0, 0))
 			var cs := Vector3(seg_l + 0.04, 0.05, 0.18) if along_x else Vector3(0.18, 0.05, seg_l + 0.04)
 			MK.add(room, MK.rounded_box(cs, 0.02, 1), MK.mat(cap, "soft"), c + Vector3(0, WALL_H + 0.025, 0))
 		room._blk(c.x, c.z, size.x + 0.1, size.z + 0.1)
+
+
+## Encadrement de porte (montants + linteau) et battant ouvert vers la pièce privée.
+static func _door(room: Room, p0: Vector3, dir: Vector3, half: float, along_x: bool, side: int) -> void:
+	var wood := HomeLook.col(room.look, "wood")
+	var fm := MK.mat(Color("#F1E8DA"), "soft")
+	var j0 := p0 + dir * half
+	var j1 := p0 + dir * (half + DOOR)
+	for j in [j0, j1]:
+		var js := Vector3(0.07, TALL, 0.16) if along_x else Vector3(0.16, TALL, 0.07)
+		MK.add(room, MK.rounded_box(js, 0.015), fm, j + Vector3(0, TALL / 2.0, 0))
+	var mid := (j0 + j1) / 2.0
+	var ls := Vector3(DOOR + 0.1, 0.1, 0.16) if along_x else Vector3(0.16, 0.1, DOOR + 0.1)
+	MK.add(room, MK.rounded_box(ls, 0.015), fm, mid + Vector3(0, TALL - 0.05, 0))
+	# battant ouvert à ~100° contre la cloison, côté pièce privée
+	var nrm := Vector3(0, 0, 1) if along_x else Vector3(1, 0, 0)
+	var dl := DOOR - 0.12
+	var th := deg_to_rad(100.0)
+	var ldir := (-dir) * cos(th) + nrm * float(side) * sin(th)
+	var hinge := j1 - dir * 0.06 + nrm * float(side) * 0.05
+	var lc := hinge + ldir * (dl / 2.0)
+	var yaw := rad_to_deg(atan2(-ldir.z, ldir.x))
+	var leaf := MK.node(room, "DoorLeaf", Vector3(lc.x, 0, lc.z))
+	leaf.rotation_degrees.y = yaw
+	MK.add(leaf, MK.rounded_box(Vector3(dl, TALL - 0.14, 0.04), 0.01), MK.mat(wood.lightened(0.12)), Vector3(0, (TALL - 0.14) / 2.0, 0))
+	for py in [0.55, 1.45]:
+		MK.add(leaf, MK.rounded_box(Vector3(dl - 0.2, 0.6, 0.01), 0.008), MK.mat(wood.lightened(0.02)), Vector3(0, py, 0.024))
+	MK.add(leaf, MK.sphere_mesh(0.03), MK.mat(HomeLook.col(room.look, "metal"), "metal"), Vector3(-dl / 2.0 + 0.08, 1.0, 0.04))
+	room._blk(lc.x, lc.z, absf(ldir.x) * dl + 0.08, absf(ldir.z) * dl + 0.08)
 
 
 # =================================================================== mobilier par pièce
@@ -190,7 +261,7 @@ static func _furnish(room: Room, z: Dictionary) -> void:
 	var on_wall := absf(r.position.y - room.bz) < 0.01
 	match str(z.kind):
 		"living":
-			_rug(room, c + Vector3(0, 0, 0.1), Vector2(minf(2.6, r.size.x - 0.6), minf(1.9, r.size.y - 0.8)), room.accent.lightened(0.35), room.primary.lightened(0.45))
+			_rug(room, c + Vector3(0, 0, 0.1), Vector2(minf(2.6, r.size.x - 0.6), minf(1.9, r.size.y - 0.8)), HomeLook.col(room.look, "rug"), room.accent.lightened(0.2))
 			room._extra("sofa", Vector3(c.x, 0, back + 0.1))
 			_coffee_table(room, Vector3(c.x, 0, back + 1.05))
 			_tv_unit(room, Vector3(c.x, 0, minf(r.end.y - 0.4, back + 2.3)), 180.0)
@@ -233,7 +304,7 @@ static func _furnish(room: Room, z: Dictionary) -> void:
 		"music":
 			room._extra("music_corner", Vector3(c.x, 0, c.z - 0.3))
 			_amp(room, Vector3(c.x + 0.9, 0, c.z + 0.4))
-			_rug(room, c + Vector3(0, 0, 0.2), Vector2(minf(2.2, r.size.x - 0.5), 1.4), Color("#3D3560"), room.accent)
+			_rug(room, c + Vector3(0, 0, 0.2), Vector2(minf(2.2, r.size.x - 0.5), 1.4), HomeLook.col(room.look, "rug"), room.primary)
 		"holo":
 			room._extra("holo", Vector3(c.x, 0, c.z - 0.3))
 			room._extra("sofa", Vector3(c.x, 0, minf(r.end.y - 0.6, c.z + 1.2)))
@@ -274,8 +345,9 @@ static func _kitchen(room: Room, r: Rect2, on_wall: bool) -> void:
 	var x0 := r.position.x + 0.25
 	var z := r.position.y + 0.33
 	var n := MK.node(room, "Kitchen", Vector3(x0 + len / 2.0, 0, z))
-	var body := Color("#F4F1FA") if str(room.style.get("id", "")) != "gaming" else Color("#3A3458")
-	var top := Color(str(room.style.wood)).lightened(0.15)
+	var body := HomeLook.col(room.look, "kitchen")
+	var metal := HomeLook.col(room.look, "metal")
+	var top := Color("#EDE6DA") if body.get_luminance() < 0.5 else Color(str(room.style.wood)).lightened(0.15)
 	MK.add(n, MK.rounded_box(Vector3(len, 0.86, 0.6), 0.03), MK.mat(body), Vector3(0, 0.43, 0))
 	MK.add(n, MK.rounded_box(Vector3(len + 0.04, 0.05, 0.64), 0.015), MK.mat(top, "gloss"), Vector3(0, 0.885, 0))
 	# portes de placards
@@ -283,10 +355,13 @@ static func _kitchen(room: Room, r: Rect2, on_wall: bool) -> void:
 	for k in nd:
 		var dx := -len / 2.0 + (k + 0.5) * len / nd
 		MK.add(n, MK.rounded_box(Vector3(len / nd - 0.04, 0.7, 0.02), 0.01), MK.mat(body.darkened(0.04)), Vector3(dx, 0.43, 0.31))
-		MK.add(n, MK.rounded_box(Vector3(0.12, 0.02, 0.02), 0.008), MK.mat(Room.GREY, "metal"), Vector3(dx, 0.72, 0.33))
+		MK.add(n, MK.rounded_box(Vector3(0.14, 0.018, 0.02), 0.008), MK.mat(metal, "metal"), Vector3(dx, 0.74, 0.335))
+		for gy in [0.2, 0.66]:
+			MK.add(n, MK.rounded_box(Vector3(len / nd - 0.16, 0.015, 0.01), 0.004, 1), MK.mat(body.darkened(0.12)), Vector3(dx, gy, 0.322))
+	MK.add(n, MK.rounded_box(Vector3(len - 0.02, 0.08, 0.5), 0.01), MK.mat(Color("#2A2624")), Vector3(0, 0.04, 0.03))
 	# évier et plaques
 	MK.add(n, MK.rounded_box(Vector3(0.5, 0.02, 0.38), 0.02), MK.mat(Room.GREY.lightened(0.2), "metal"), Vector3(-len / 4.0, 0.915, 0))
-	MK.add(n, MK.strand([Vector3(-len / 4.0, 0.91, -0.22), Vector3(-len / 4.0, 1.2, -0.2), Vector3(-len / 4.0, 1.18, -0.05)], 0.012, 0.012, 1.0, 6, 6), MK.mat(Room.GREY, "metal"))
+	MK.add(n, MK.strand([Vector3(-len / 4.0, 0.91, -0.22), Vector3(-len / 4.0, 1.2, -0.2), Vector3(-len / 4.0, 1.18, -0.05)], 0.012, 0.012, 1.0, 6, 6), MK.mat(metal, "metal"))
 	MK.add(n, MK.rounded_box(Vector3(0.56, 0.015, 0.45), 0.02), MK.mat(Room.DARK, "gloss"), Vector3(len / 4.0, 0.915, 0))
 	for k in 4:
 		MK.add(n, MK.cyl_mesh(0.07, 0.07, 0.005, 16), MK.mat(Color("#FF7A4D"), "glow", 0.6), Vector3(len / 4.0 - 0.13 + (k % 2) * 0.26, 0.925, -0.1 + floorf(k / 2.0) * 0.2))
@@ -295,17 +370,23 @@ static func _kitchen(room: Room, r: Rect2, on_wall: bool) -> void:
 	for k in 3:
 		MK.add(n, MK.sphere_mesh(0.045), MK.mat([Color("#FF5A6E"), Color("#FFD45C"), Color("#7CC86A")][k], "gloss"), Vector3(-len / 2.0 + 0.2 + k * 0.08, 0.95, 0.12))
 	if on_wall:
-		MK.add(n, MK.rounded_box(Vector3(len * 0.6, 0.06, 0.25), 0.02), MK.mat(top), Vector3(0, 1.75, -0.18))
+		# crédence en zellige, étagère en bois, bocaux, suspension
+		MK.add(n, MK.rounded_box(Vector3(len, 0.62, 0.02), 0.005, 1), Tex.tri_mat(Tex.floor_tex("tile", Color("#EFE9DF"), room.primary), 1.6, "gloss"), Vector3(0, 1.22, -0.3), Vector3.ZERO, Vector3.ONE, false)
+		MK.add(n, MK.rounded_box(Vector3(len * 0.6, 0.05, 0.25), 0.015), MK.mat(Color(str(room.style.wood))), Vector3(0, 1.75, -0.18))
 		for k in 4:
-			MK.add(n, MK.cyl_mesh(0.04, 0.035, 0.11, 10), MK.mat([room.primary, room.accent, Room.OFFWHITE, Color("#4FE3C1")][k], "gloss"), Vector3(-len * 0.25 + k * len * 0.16, 1.84, -0.18))
+			MK.add(n, MK.cyl_mesh(0.045, 0.04, 0.13, 10), MK.mat(Color(0.95, 0.92, 0.85, 0.55), "alpha"), Vector3(-len * 0.25 + k * len * 0.16, 1.845, -0.18))
+			MK.add(n, MK.cyl_mesh(0.047, 0.047, 0.025, 10), MK.mat(Color(str(room.style.wood)).darkened(0.1)), Vector3(-len * 0.25 + k * len * 0.16, 1.92, -0.18))
+		# éclairage chaud sous l'étagère
+		MK.add(n, MK.rounded_box(Vector3(len * 0.56, 0.012, 0.03), 0.005, 1), MK.mat(Color("#FFE2B0"), "glow", 2.0), Vector3(0, 1.72, -0.1), Vector3.ZERO, Vector3.ONE, false)
 	room._blk(n.position.x, z, len, 0.65)
 	# réfrigérateur au bout
 	var fx := minf(r.end.x - 0.45, x0 + len + 0.42)
 	if fx - (x0 + len) > 0.3 or r.size.x - len > 1.2:
 		var f := MK.node(room, "Fridge", Vector3(fx, 0, z + 0.02))
-		MK.add(f, MK.rounded_box(Vector3(0.7, 1.85, 0.66), 0.06), MK.mat(Color("#E6E9F2"), "gloss"), Vector3(0, 0.925, 0))
-		MK.add(f, MK.rounded_box(Vector3(0.02, 0.5, 0.03), 0.01), MK.mat(Room.GREY, "metal"), Vector3(-0.28, 1.25, 0.34))
-		MK.add(f, MK.rounded_box(Vector3(0.66, 0.01, 0.01), 0.004), MK.mat(Room.GREY), Vector3(0, 1.2, 0.335))
+		MK.add(f, MK.rounded_box(Vector3(0.7, 1.85, 0.66), 0.08), MK.mat(Color("#EFE6D4"), "gloss"), Vector3(0, 0.925, 0))
+		MK.add(f, MK.rounded_box(Vector3(0.025, 0.5, 0.03), 0.01), MK.mat(metal, "metal"), Vector3(-0.28, 1.3, 0.345))
+		MK.add(f, MK.rounded_box(Vector3(0.025, 0.3, 0.03), 0.01), MK.mat(metal, "metal"), Vector3(-0.28, 0.8, 0.345))
+		MK.add(f, MK.rounded_box(Vector3(0.68, 0.012, 0.012), 0.004), MK.mat(Color("#CDBFA8")), Vector3(0, 1.05, 0.335))
 		room._blk(fx, z, 0.72, 0.7)
 	# îlot ou table selon la place
 	var c := Vector3(r.get_center().x, 0, r.get_center().y)
@@ -326,14 +407,16 @@ static func _dining(room: Room, p: Vector3, seats: int) -> void:
 			var cx := -tw / 2.0 + (k + 0.5) * tw / per
 			var ch := MK.node(n, "Chair", Vector3(cx, 0, side * 0.6))
 			ch.rotation_degrees.y = 0.0 if side < 0 else 180.0
-			MK.add(ch, MK.rounded_box(Vector3(0.4, 0.05, 0.4), 0.02), MK.mat(room.primary.lightened(0.25), "soft"), Vector3(0, 0.45, 0))
-			MK.add(ch, MK.rounded_box(Vector3(0.4, 0.42, 0.05), 0.02), MK.mat(wood), Vector3(0, 0.68, -0.18))
+			MK.add(ch, MK.rounded_box(Vector3(0.4, 0.05, 0.4), 0.02), Tex.tri_mat(Tex.fabric_tex(Color("#D9C7A6"), Color("#C9B48E")), 4.0, "soft"), Vector3(0, 0.45, 0))
+			for bx2 in [-0.15, -0.05, 0.05, 0.15]:
+				MK.add(ch, MK.cyl_mesh(0.012, 0.012, 0.4, 6), MK.mat(wood), Vector3(bx2, 0.66, -0.18))
+			MK.add(ch, MK.rounded_box(Vector3(0.42, 0.06, 0.05), 0.02), MK.mat(wood), Vector3(0, 0.87, -0.18))
 			for lx in [-1, 1]:
 				for lz in [-1, 1]:
 					MK.add(ch, MK.cyl_mesh(0.015, 0.015, 0.44, 6), MK.mat(wood.darkened(0.2)), Vector3(lx * 0.17, 0.22, lz * 0.17))
 	MK.add(n, MK.cyl_mesh(0.05, 0.06, 0.16, 12), MK.mat(Room.OFFWHITE, "gloss"), Vector3(0, 0.85, 0))
 	for k in 3:
-		MK.add(n, MK.sphere_mesh(0.05), MK.mat([room.accent, Color("#FFD45C"), Color("#FF8FA0")][k], "soft"), Vector3(-0.04 + k * 0.04, 0.96 + (k % 2) * 0.03, 0))
+		MK.add(n, MK.sphere_mesh(0.05), MK.mat([Color("#E8A23A"), Color("#D9774E"), Color("#9DB06A")][k], "soft"), Vector3(-0.04 + k * 0.04, 0.96 + (k % 2) * 0.03, 0))
 	room._blk(p.x, p.z, tw + 0.3, 1.7)
 
 
@@ -352,7 +435,7 @@ static func _bath(room: Room, r: Rect2, on_wall: bool) -> void:
 	MK.add(tub, MK.rounded_box(Vector3(1.35, 0.05, 0.58), 0.18), MK.mat(Color("#8FD3F0"), "gloss"), Vector3(0, 0.5, 0))
 	for k in 5:
 		MK.add(tub, MK.sphere_mesh(0.06), MK.mat(Room.OFFWHITE, "soft"), Vector3(-0.4 + k * 0.17, 0.55, -0.1 + (k % 2) * 0.16))
-	MK.add(tub, MK.strand([Vector3(0.7, 0.5, -0.3), Vector3(0.72, 0.85, -0.32), Vector3(0.6, 0.9, -0.3)], 0.015, 0.015, 1.0, 6, 6), MK.mat(Room.GREY, "metal"))
+	MK.add(tub, MK.strand([Vector3(0.7, 0.5, -0.3), Vector3(0.72, 0.85, -0.32), Vector3(0.6, 0.9, -0.3)], 0.015, 0.015, 1.0, 6, 6), MK.mat(HomeLook.col(room.look, "metal"), "metal"))
 	room._blk(tub.position.x, z, 1.6, 0.85)
 	# lavabo + miroir
 	var sx := minf(r.end.x - 0.45, r.position.x + 2.35)
@@ -360,12 +443,31 @@ static func _bath(room: Room, r: Rect2, on_wall: bool) -> void:
 		var sk := MK.node(room, "Sink", Vector3(sx, 0, r.position.y + 0.3))
 		MK.add(sk, MK.rounded_box(Vector3(0.7, 0.8, 0.45), 0.04), MK.mat(Color(str(room.style.wood)).lightened(0.1)), Vector3(0, 0.4, 0))
 		MK.add(sk, MK.cyl_mesh(0.2, 0.17, 0.1, 18), MK.mat(Room.OFFWHITE, "gloss"), Vector3(0, 0.85, 0.02))
+		MK.add(sk, MK.strand([Vector3(0, 0.88, -0.17), Vector3(0, 1.05, -0.16), Vector3(0, 1.03, -0.06)], 0.01, 0.01, 1.0, 6, 6), MK.mat(HomeLook.col(room.look, "metal"), "metal"))
+		for dx in [-0.17, 0.17]:
+			MK.add(sk, MK.rounded_box(Vector3(0.3, 0.68, 0.015), 0.01), MK.mat(Color(str(room.style.wood)).lightened(0.18)), Vector3(dx, 0.4, 0.23))
+			MK.add(sk, MK.cyl_mesh(0.012, 0.012, 0.03, 8), MK.mat(HomeLook.col(room.look, "metal"), "metal"), Vector3(dx * 0.2, 0.62, 0.25), Vector3(90, 0, 0))
 		if on_wall:
 			MK.add(sk, MK.rounded_box(Vector3(0.55, 0.7, 0.03), 0.06), MK.mat(Color("#CFE8F7"), "glass"), Vector3(0, 1.5, -0.21))
 		room._blk(sx, r.position.y + 0.3, 0.75, 0.5)
 	# tapis de bain, serviettes, plante
 	MK.add(room, MK.rounded_box(Vector3(0.8, 0.02, 0.5), 0.02, 1), MK.mat(room.accent.lightened(0.35), "soft"), Vector3(r.position.x + 0.95, 0.016, z + 0.75), Vector3.ZERO, Vector3.ONE, false)
-	MK.add(room, MK.rounded_box(Vector3(0.35, 0.5, 0.05), 0.03), MK.mat(Color("#FFB6C9"), "soft"), Vector3(c.x + 0.6, 0.9, r.end.y - 0.12))
+	MK.add(room, MK.rounded_box(Vector3(0.35, 0.5, 0.05), 0.03), MK.mat(Color("#E9DFCF"), "soft"), Vector3(c.x + 0.6, 0.9, r.end.y - 0.12))
+	MK.add(room, MK.rounded_box(Vector3(0.36, 0.06, 0.055), 0.02), MK.mat(room.primary, "soft"), Vector3(c.x + 0.6, 0.78, r.end.y - 0.12))
+	# douche à l'italienne vitrée (cadre noir) dans le coin arrière droit
+	if r.size.x >= 3.7:
+		var sh := MK.node(room, "Shower", Vector3(r.end.x - 0.55, 0, r.position.y + 0.55))
+		MK.add(sh, MK.rounded_box(Vector3(0.95, 0.04, 0.95), 0.02), MK.mat(Color("#E9E4DA"), "gloss"), Vector3(0, 0.02, 0))
+		MK.add(sh, MK.rounded_box(Vector3(0.95, 2.0, 0.02), 0.005, 1), MK.mat(Color(0.85, 0.93, 0.97, 0.22), "alpha"), Vector3(0, 1.02, 0.47), Vector3.ZERO, Vector3.ONE, false)
+		MK.add(sh, MK.rounded_box(Vector3(0.02, 2.0, 0.95), 0.005, 1), MK.mat(Color(0.85, 0.93, 0.97, 0.22), "alpha"), Vector3(-0.47, 1.02, 0), Vector3.ZERO, Vector3.ONE, false)
+		var bk := MK.mat(Color("#2A2624"), "metal")
+		MK.add(sh, MK.rounded_box(Vector3(0.97, 0.03, 0.03), 0.008), bk, Vector3(0, 2.03, 0.47))
+		MK.add(sh, MK.rounded_box(Vector3(0.03, 0.03, 0.97), 0.008), bk, Vector3(-0.47, 2.03, 0))
+		MK.add(sh, MK.rounded_box(Vector3(0.03, 2.03, 0.03), 0.008), bk, Vector3(-0.47, 1.015, 0.47))
+		MK.add(sh, MK.cyl_mesh(0.012, 0.012, 1.95, 8), MK.mat(HomeLook.col(room.look, "metal"), "metal"), Vector3(0.3, 1.0, -0.42))
+		MK.add(sh, MK.cyl_mesh(0.14, 0.14, 0.02, 18), MK.mat(HomeLook.col(room.look, "metal"), "metal"), Vector3(0.22, 1.96, -0.32))
+		MK.add(sh, MK.rounded_box(Vector3(0.95, 1.5, 0.02), 0.005, 1), Tex.tri_mat(Tex.floor_tex("tile", Color("#E4DCCF"), room.primary), 1.4, "gloss"), Vector3(0, 0.95, -0.46), Vector3.ZERO, Vector3.ONE, false)
+		room._blk(sh.position.x, sh.position.z, 1.0, 1.0)
 	room._build_plant(Vector3(r.end.x - 0.35, 0, r.end.y - 0.4), 0.8)
 
 
@@ -374,7 +476,10 @@ static func _bedroom(room: Room, r: Rect2) -> void:
 	var n := MK.node(room, "GuestBed", Vector3(c.x, 0, r.position.y + 1.15))
 	var wood := Color(str(room.style.wood))
 	MK.add(n, MK.rounded_box(Vector3(1.8, 0.32, 2.05), 0.06), MK.mat(wood), Vector3(0, 0.2, 0))
-	MK.add(n, MK.rounded_box(Vector3(1.9, 1.0, 0.1), 0.05), MK.mat(room.primary.darkened(0.2), "soft"), Vector3(0, 0.6, -1.02))
+	MK.add(n, MK.rounded_box(Vector3(1.9, 1.0, 0.1), 0.05), MK.mat(HomeLook.col(room.look, "sofa").darkened(0.08), "soft"), Vector3(0, 0.6, -1.02))
+	for k in 6:
+		MK.add(n, MK.rounded_box(Vector3(0.28, 0.82, 0.05), 0.04), MK.mat(HomeLook.col(room.look, "sofa"), "soft"), Vector3(-0.78 + k * 0.312, 0.62, -0.96))
+	MK.add(n, MK.rounded_box(Vector3(1.84, 0.06, 0.45), 0.03), MK.mat(room.accent, "soft"), Vector3(0, 0.6, 0.82))
 	MK.add(n, MK.rounded_box(Vector3(1.75, 0.18, 1.95), 0.08), MK.mat(Room.OFFWHITE, "soft"), Vector3(0, 0.44, 0.02))
 	MK.add(n, MK.rounded_box(Vector3(1.82, 0.12, 1.2), 0.06), Tex.tri_mat(Tex.fabric_tex(Color(str(room.style.bed)), room.accent), 1.6, "toon"), Vector3(0, 0.52, 0.38))
 	for sx in [-1, 1]:
@@ -382,7 +487,7 @@ static func _bedroom(room: Room, r: Rect2) -> void:
 		MK.add(n, MK.rounded_box(Vector3(0.42, 0.48, 0.4), 0.04), MK.mat(wood.lightened(0.08)), Vector3(sx * 1.2, 0.24, -0.8))
 		MK.add(n, MK.cyl_mesh(0.07, 0.12, 0.18, 14), MK.mat(Color("#FFE7B8"), "glow", 0.8), Vector3(sx * 1.2, 0.62, -0.8))
 	room._blk(c.x, r.position.y + 1.15, 2.8, 2.15)
-	_rug(room, Vector3(c.x, 0, r.position.y + 2.5), Vector2(minf(2.4, r.size.x - 0.4), 0.9), room.accent.lightened(0.3), Room.OFFWHITE)
+	_rug(room, Vector3(c.x, 0, r.position.y + 2.5), Vector2(minf(2.4, r.size.x - 0.4), 0.9), HomeLook.col(room.look, "rug"), room.accent.lightened(0.25))
 
 
 static func _cinema(room: Room, r: Rect2) -> void:
