@@ -6,7 +6,7 @@ extends Node3D
 
 const WHITE := Color("#C4BEB4")     # blanc cassé : ne « brûle » pas sous la lumière du studio
 const CREAM := Color("#D2C5AD")
-const EAR := Color("#E2CBA2")       # oreilles crème
+const EAR := Color("#D9B98C")       # oreilles crème (nettement plus chaudes que le corps)
 const NOSE := Color("#2A2228")
 const EYE := Color("#0E0B10")       # yeux noirs
 
@@ -60,8 +60,8 @@ func build(acc := "bandana", acc_color := Color("#FF62D0")) -> void:
 			MK.add(body, MK.torus_mesh(0.135, 0.15), MK.mat(Color("#7FA3C8"), "toon"), Vector3(0, 0.085, 0.25), Vector3(48, 0, 0))
 		"harness_vest":
 			# veste beige matelassée (couvre le dos) + harnais noir par-dessus
-			var beige := MK.mat(Color("#F2CF8E"), "soft")
-			var quilt := MK.mat(Color("#DDB577"), "soft")
+			var beige := MK.mat(Color("#D8C09A"), "soft")
+			var quilt := MK.mat(Color("#BFA27A"), "soft")
 			MK.add(body, MK.sphere_mesh(0.27, 2), beige, Vector3(0, 0.06, -0.01), Vector3.ZERO, Vector3(1.04, 0.78, 1.32))
 			MK.add(body, MK.torus_mesh(0.125, 0.175), beige, Vector3(0, 0.09, 0.25), Vector3(48, 0, 0))
 			for k in 4:
@@ -110,7 +110,7 @@ func build(acc := "bandana", acc_color := Color("#FF62D0")) -> void:
 		# oreille tombante couverte de longs poils légèrement beiges
 		var ear := MK.node(head, "Ear" + ("L" if sx > 0 else "R"), Vector3(sx * 0.15, 0.1, -0.02))
 		var em := MK.mat(EAR, "fur")
-		var em2 := MK.mat(EAR.lerp(WHITE, 0.45), "fur")
+		var em2 := MK.mat(EAR.lerp(WHITE, 0.3), "fur")
 		MK.add(ear, MK.fluff(0.075, 0.22, 14, 8.0, 40), em, Vector3(sx * 0.035, -0.04, 0.0), Vector3.ZERO, Vector3(0.7, 1.05, 1.0))
 		MK.add(ear, MK.fluff(0.07, 0.25, 12, 8.0, 41), em2, Vector3(sx * 0.055, -0.13, 0.01), Vector3.ZERO, Vector3(0.75, 1.1, 1.0))
 		for k in 4:

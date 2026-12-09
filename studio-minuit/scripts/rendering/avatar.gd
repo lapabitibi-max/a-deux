@@ -80,7 +80,8 @@ func build(avatar: Dictionary) -> void:
 	var neck := MK.node(torso, "Neck", Vector3(0, th, 0))
 	j.neck = neck
 	MK.add(neck, MK.cyl_mesh(0.06, 0.07, 0.08), MK.mat(skin, "toon"), Vector3(0, 0.02, 0))
-	var head := MK.node(neck, "Head", Vector3(0, 0.36, 0.0))
+	var head := MK.node(neck, "Head", Vector3(0, 0.33, 0.0))
+	head.scale = Vector3.ONE * 0.9   # proportions V5 : tête un peu moins dominante
 	j.head = head
 	_build_head(head, skin, hair_c, acc_c)
 
@@ -98,10 +99,12 @@ func build(avatar: Dictionary) -> void:
 		MK.add(el, MK.capsule_mesh(0.052, 0.2), MK.mat(top_c if sleeves else skin, "toon"), Vector3(0, -0.08, 0))
 		if sleeves:
 			MK.add(el, MK.cyl_mesh(0.056, 0.056, 0.03), MK.mat(top_c.darkened(0.15), "toon"), Vector3(0, -0.16, 0))
-		MK.add(el, MK.rounded_box(Vector3(0.1, 0.11, 0.075), 0.035), MK.mat(skin, "toon"), Vector3(0, -0.205, 0.0))
-		MK.add(el, MK.capsule_mesh(0.022, 0.075), MK.mat(skin, "toon"), Vector3(-0.045 * sx, -0.19, 0.03), Vector3(25, 0, 35.0 * sx))
-		for fi in 3:
-			MK.add(el, MK.capsule_mesh(0.019, 0.06), MK.mat(skin, "toon"), Vector3(-0.025 + fi * 0.025, -0.265, 0.0), Vector3.ZERO, Vector3.ONE, false)
+		# main : paume, pouce vers l'avant, quatre doigts légèrement repliés
+		var sk := MK.mat(skin, "toon")
+		MK.add(el, MK.rounded_box(Vector3(0.085, 0.095, 0.06), 0.03), sk, Vector3(0, -0.2, 0.0))
+		MK.add(el, MK.capsule_mesh(0.019, 0.07), sk, Vector3(-0.04 * sx, -0.19, 0.03), Vector3(30, 0, 30.0 * sx))
+		for fi in 4:
+			MK.add(el, MK.capsule_mesh(0.0145, 0.062), sk, Vector3(-0.03 + fi * 0.02, -0.258 + absf(fi - 1.5) * 0.004, 0.008), Vector3(14, 0, 0), Vector3.ONE, false)
 		var hand := MK.node(el, "Hand" + side, Vector3(0, -0.21, 0.02))
 		j["hand" + side] = hand
 
@@ -127,8 +130,16 @@ func build(avatar: Dictionary) -> void:
 				MK.add(foot, MK.rounded_box(Vector3(0.16, 0.08, 0.24), 0.04), MK.mat(Color("#FFD1E8"), "fur"), Vector3(0, -0.04, 0.04))
 				MK.add(foot, MK.sphere_mesh(0.05), MK.mat(Color.WHITE, "fur"), Vector3(0, 0.0, 0.12))
 			_:
-				MK.add(foot, MK.rounded_box(Vector3(0.14, 0.09, 0.23), 0.045), MK.mat(shoe_c, "toon"), Vector3(0, -0.03, 0.04))
-				MK.add(foot, MK.rounded_box(Vector3(0.145, 0.03, 0.235), 0.012), MK.mat(Color("#F4F0FF"), "toon"), Vector3(0, -0.07, 0.04))
+				# basket : semelle épaisse, tige arrondie, bout rond, languette, lacets, col
+				var up := MK.mat(shoe_c, "toon")
+				MK.add(foot, MK.rounded_box(Vector3(0.148, 0.04, 0.25), 0.018), MK.mat(Color("#F4F0FF"), "toon"), Vector3(0, -0.072, 0.045))
+				MK.add(foot, MK.rounded_box(Vector3(0.132, 0.085, 0.15), 0.04), up, Vector3(0, -0.025, 0.0))
+				MK.add(foot, MK.sphere_mesh(0.066, 1), up, Vector3(0, -0.04, 0.1), Vector3.ZERO, Vector3(1.0, 0.68, 1.12))
+				MK.add(foot, MK.rounded_box(Vector3(0.07, 0.03, 0.09), 0.014), up, Vector3(0, 0.01, 0.06), Vector3(-18, 0, 0))
+				for li in 3:
+					MK.add(foot, MK.capsule_mesh(0.007, 0.07), MK.mat(CREAM_C, "toon"), Vector3(0, 0.0 - li * 0.012, 0.035 + li * 0.028), Vector3(0, 0, 90), Vector3.ONE, false)
+				MK.add(foot, MK.rounded_box(Vector3(0.136, 0.025, 0.06), 0.01), MK.mat(acc_c, "toon"), Vector3(0, -0.045, -0.055))
+				MK.add(foot, MK.cyl_mesh(0.045, 0.045, 0.01, 12), MK.mat(Color("#2B2440")), Vector3(0, 0.018, -0.03), Vector3.ZERO, Vector3(1.0, 1, 1.2), false)
 	_build_anims()
 	play("idle")
 
