@@ -199,6 +199,8 @@ func _videos() -> void:
 		_list.add_child(e)
 		return
 	var now := Game.now()
+	var grid := UI.responsive_grid(600.0, 2, 14)
+	_list.add_child(grid)
 	for i in range(vids.size() - 1, maxi(-1, vids.size() - 41), -1):
 		var v: Dictionary = vids[i]
 		var row := Button.new()
@@ -232,7 +234,8 @@ func _videos() -> void:
 		row.add_child(h)
 		UI.press_fx(row)
 		row.pressed.connect(_open_video.bind(i))
-		_list.add_child(row)
+		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grid.add_child(row)
 	_refresh_video_rows()
 
 

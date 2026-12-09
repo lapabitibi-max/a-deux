@@ -157,6 +157,22 @@ static func vbox(sep := 16) -> VBoxContainer:
 	return b
 
 
+## Grille qui choisit son nombre de colonnes selon sa largeur réelle :
+## une colonne sur téléphone (ou Fold 7 plié), plusieurs sur l'écran déplié.
+## Se réajuste aussi quand on plie/déplie pendant la partie.
+static func responsive_grid(min_col_w: float, max_cols := 2, sep := 16) -> GridContainer:
+	var g := GridContainer.new()
+	g.columns = 1
+	g.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	g.add_theme_constant_override("h_separation", sep)
+	g.add_theme_constant_override("v_separation", sep)
+	g.resized.connect(func():
+		var c := clampi(int(g.size.x / min_col_w), 1, max_cols)
+		if c != g.columns:
+			g.columns = c)
+	return g
+
+
 static func hbox(sep := 16) -> HBoxContainer:
 	var b := HBoxContainer.new()
 	b.add_theme_constant_override("separation", sep)

@@ -661,10 +661,8 @@ func _trophy_sheet() -> void:
 	if not won.is_empty():
 		sh.body.add_child(UI.para(Loc.t("tr_wall_hint"), UI.XS, UI.LAVENDER))
 	var wall := UI.card(Color("#24305A"), 26, 14, Color("#3E4C78"), 2)
-	var grid := GridContainer.new()
-	grid.columns = 5 if get_viewport().get_visible_rect().size.x >= 800 else 3
-	grid.add_theme_constant_override("h_separation", 10)
-	grid.add_theme_constant_override("v_separation", 16)
+	var grid := UI.responsive_grid(200.0, 6, 12)
+	grid.columns = 3
 	wall.add_child(grid)
 	sh.body.add_child(wall)
 	for t in all:

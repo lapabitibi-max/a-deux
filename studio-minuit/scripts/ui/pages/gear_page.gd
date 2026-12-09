@@ -5,7 +5,7 @@ extends Control
 
 signal show_in_studio(slot: String)
 
-var _list: VBoxContainer
+var _list: GridContainer
 var _total: ProgressBar
 var _total_lbl: Label
 
@@ -35,7 +35,7 @@ func _ready() -> void:
 	tv.add_child(UI.para(Loc.t("gear_note"), UI.XS, UI.LAVENDER))
 	tc.add_child(tv)
 	v.add_child(tc)
-	_list = UI.vbox(16)
+	_list = UI.responsive_grid(620.0, 2, 16)
 	v.add_child(_list)
 	Game.coins_changed.connect(_on_coins)
 	rebuild()
@@ -54,7 +54,9 @@ func rebuild() -> void:
 	_total.value = clampf(float(g.total), 0.0, 1.0)
 	_total_lbl.text = Loc.t("gear_total", {"p": Loc.percent(float(g.total))})
 	for s in DB.slots:
-		_list.add_child(_slot_card(s))
+		var c := _slot_card(s)
+		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_list.add_child(c)
 
 
 func _slot_card(s: Dictionary) -> Control:
